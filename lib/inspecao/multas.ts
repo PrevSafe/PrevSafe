@@ -15,12 +15,19 @@
  *      valor de um relatorio ja feito.
  *   4. Valor arbitrado (auto ja lavrado, valor conhecido) substitui o calculo
  *      e nao e multiplicado por nada.
- *   5. E ESTIMATIVA. O valor real depende do agente, do numero de empregados
+ *   5. Regra com UF (Corpo de Bombeiros) so vale na inspecao daquela UF;
+ *      sem regra para a UF, o item fica "sem regra" - nunca se usa a lei de
+ *      outro estado.
+ *   6. Valores podem vir em unidade fiscal (UFESP, Ufemg, UPF-RS); o valor
+ *      da unidade fica na tabela (indexadores) e e convertido aqui.
+ *   7. E ESTIMATIVA. O valor real depende do agente, do numero de empregados
  *      relacionados no auto e das circunstancias - o relatorio diz isso.
  */
 
 import type {
   AreaInspecionada,
+  Indexador,
+  UF,
   InspecaoDeCampo,
   ItemInspecionado,
   ModeloDeChecklist,
@@ -31,22 +38,42 @@ import type {
   TabelaDeMultas,
 } from '@/types/inspecao';
 
-export const ORGAOS: OrgaoFiscalizador[] = ['MTE', 'CBMBA', 'ANP', 'MAPA_ADAB', 'AMBIENTAL'];
+export const ORGAOS: OrgaoFiscalizador[] = ['MTE', 'CBM', 'ANP', 'MAPA_ADAB', 'AMBIENTAL'];
+
+export const UFS: Array<{ uf: UF; nome: string }> = [
+  { uf: 'AC', nome: 'Acre' }, { uf: 'AL', nome: 'Alagoas' }, { uf: 'AP', nome: 'Amapá' }, { uf: 'AM', nome: 'Amazonas' },
+  { uf: 'BA', nome: 'Bahia' }, { uf: 'CE', nome: 'Ceará' }, { uf: 'DF', nome: 'Distrito Federal' }, { uf: 'ES', nome: 'Espírito Santo' },
+  { uf: 'GO', nome: 'Goiás' }, { uf: 'MA', nome: 'Maranhão' }, { uf: 'MT', nome: 'Mato Grosso' }, { uf: 'MS', nome: 'Mato Grosso do Sul' },
+  { uf: 'MG', nome: 'Minas Gerais' }, { uf: 'PA', nome: 'Pará' }, { uf: 'PB', nome: 'Paraíba' }, { uf: 'PR', nome: 'Paraná' },
+  { uf: 'PE', nome: 'Pernambuco' }, { uf: 'PI', nome: 'Piauí' }, { uf: 'RJ', nome: 'Rio de Janeiro' }, { uf: 'RN', nome: 'Rio Grande do Norte' },
+  { uf: 'RS', nome: 'Rio Grande do Sul' }, { uf: 'RO', nome: 'Rondônia' }, { uf: 'RR', nome: 'Roraima' }, { uf: 'SC', nome: 'Santa Catarina' },
+  { uf: 'SP', nome: 'São Paulo' }, { uf: 'SE', nome: 'Sergipe' }, { uf: 'TO', nome: 'Tocantins' },
+];
+
+/** 'ba', 'Bahia ' -> 'BA'; o que nao for UF vira undefined. */
+export function normalizarUf(valor: unknown): UF | undefined {
+  const texto = String(valor ?? '').trim();
+  if (!texto) return undefined;
+  const sigla = texto.toUpperCase();
+  if (UFS.some((u) => u.uf === sigla)) return sigla as UF;
+  const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return UFS.find((u) => semAcento(u.nome) === semAcento(texto))?.uf;
+}
 
 export const ROTULO_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
   MTE: 'MTE — Inspeção do Trabalho',
-  CBMBA: 'CBMBA — Corpo de Bombeiros',
+  CBM: 'Corpo de Bombeiros Militar (estadual)',
   ANP: 'ANP — Combustíveis',
-  MAPA_ADAB: 'MAPA/ADAB — Agrotóxicos',
-  AMBIENTAL: 'Ambiental — INEMA/IBAMA',
+  MAPA_ADAB: 'MAPA / defesa agropecuária — Agrotóxicos',
+  AMBIENTAL: 'Ambiental — órgão estadual / IBAMA',
 };
 
 export const SIGLA_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
   MTE: 'MTE',
-  CBMBA: 'CBMBA',
+  CBM: 'CBM',
   ANP: 'ANP',
-  MAPA_ADAB: 'MAPA/ADAB',
-  AMBIENTAL: 'INEMA/IBAMA',
+  MAPA_ADAB: 'MAPA',
+  AMBIENTAL: 'Ambiental',
 };
 
 /** Posicao do patamar dentro da faixa minimo-maximo. */
@@ -63,6 +90,18 @@ export const ROTULO_DO_PATAMAR: Record<PatamarDaMulta, string> = {
   MEDIO: 'Médio (metade da faixa)',
   MAXIMO: 'Máximo',
 };
+
+/** Nome do orgao com a UF quando e estadual. */
+export function rotuloDoOrgao(orgao: OrgaoFiscalizador, uf?: string | null): string {
+  if (orgao === 'CBM' && uf) return `Corpo de Bombeiros Militar — ${uf}`;
+  return ROTULO_DO_ORGAO[orgao] || orgao;
+}
+
+/** Sigla com a UF quando o orgao e estadual: 'CBM-BA'. */
+export function siglaDoOrgao(orgao: OrgaoFiscalizador, uf?: string | null): string {
+  if (orgao === 'CBM' && uf) return `CBM-${uf}`;
+  return SIGLA_DO_ORGAO[orgao] || orgao;
+}
 
 const DINHEIRO = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -119,6 +158,7 @@ export function congelarTabela(tabela: TabelaDeMultas, agora = new Date().toISOS
     vigencia_inicio: tabela.vigencia_inicio,
     ato_normativo: tabela.ato_normativo,
     regras: JSON.parse(JSON.stringify(tabela.regras || [])),
+    indexadores: JSON.parse(JSON.stringify(tabela.indexadores || [])),
     congelada_em: agora,
   };
 }
@@ -142,11 +182,36 @@ export function tabelaDaInspecao(
   return tabelaVigenteEm(tabelas, inspecao.data_inspecao);
 }
 
+/**
+ * A regra do codigo para a UF: a da propria UF; senao a nacional (sem UF).
+ * Regra de outra UF nunca serve.
+ */
 export function regraPorCodigo(
   tabela: Pick<TabelaDeMultas, 'regras'> | null | undefined,
-  codigo: string
+  codigo: string,
+  uf?: string | null
 ): RegraDeMulta | undefined {
-  return (tabela?.regras || []).find((r) => r.codigo === codigo);
+  const candidatas = (tabela?.regras || []).filter((r) => r.codigo === codigo);
+  if (uf) {
+    const daUf = candidatas.find((r) => r.uf === uf);
+    if (daUf) return daUf;
+  }
+  return candidatas.find((r) => !r.uf);
+}
+
+/** UFs que tem regra propria para o codigo. */
+export function ufsComRegra(tabela: Pick<TabelaDeMultas, 'regras'> | null | undefined, codigo: string): UF[] {
+  return Array.from(new Set((tabela?.regras || []).filter((r) => r.codigo === codigo && r.uf).map((r) => r.uf as UF))).sort();
+}
+
+/** UFs com alguma regra do Corpo de Bombeiros na tabela. */
+export function ufsDosBombeiros(tabela: Pick<TabelaDeMultas, 'regras'> | null | undefined): UF[] {
+  return Array.from(new Set((tabela?.regras || []).filter((r) => r.orgao === 'CBM' && r.uf).map((r) => r.uf as UF))).sort();
+}
+
+function indexadorDe(indexadores: Indexador[] | undefined, codigo?: string): Indexador | undefined {
+  if (!codigo) return undefined;
+  return (indexadores || []).find((i) => i.codigo === codigo);
 }
 
 // ---------------------------------------------------------------------------
@@ -159,19 +224,32 @@ export interface EstimativaDoItem {
   valorComDesconto: number;
   /** Texto curto que explica a conta, para a tela e o relatorio. */
   memoria: string;
-  /** Item nao conforme cuja regra nao existe na tabela. */
+  /** Item nao conforme cuja regra nao existe na tabela (ou nao para a UF). */
   semRegra: boolean;
 }
 
+export interface ContextoDoCalculo {
+  empregadosPadrao: number;
+  patamarPadrao: PatamarDaMulta;
+  uf?: string | null;
+  areaM2?: number | null;
+  indexadores?: Indexador[];
+}
+
 const ZERO: EstimativaDoItem = { valor: 0, valorComDesconto: 0, memoria: '', semRegra: false };
+
+function quantia(valor: number, unidade: string | undefined): string {
+  if (!unidade) return emReais(valor);
+  return `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 4 })} ${unidade}`;
+}
 
 export function estimarItem(
   item: Pick<
     ItemInspecionado,
     'situacao' | 'codigo_regra' | 'empregados_expostos' | 'patamar' | 'reincidente' | 'valor_arbitrado'
-  >,
+  > & { orgao?: OrgaoFiscalizador },
   regra: RegraDeMulta | undefined,
-  contexto: { empregadosPadrao: number; patamarPadrao: PatamarDaMulta }
+  contexto: ContextoDoCalculo
 ): EstimativaDoItem {
   if (item.situacao !== 'NAO_CONFORME') return ZERO;
 
@@ -187,12 +265,30 @@ export function estimarItem(
   }
 
   if (!regra) {
-    return { valor: 0, valorComDesconto: 0, memoria: `Regra ${item.codigo_regra || '—'} ausente da tabela`, semRegra: true };
+    const estadual = item.orgao === 'CBM';
+    const memoria = estadual
+      ? contexto.uf
+        ? `Sem regra do Corpo de Bombeiros de ${contexto.uf} na tabela — cadastre a regra da UF ou informe o valor`
+        : 'Informe a UF da inspeção para calcular a multa do Corpo de Bombeiros'
+      : `Regra ${item.codigo_regra || '—'} ausente da tabela`;
+    return { valor: 0, valorComDesconto: 0, memoria, semRegra: true };
+  }
+
+  // Unidade fiscal: a regra fala em UFESP/Ufemg/UPF; a conta sai em reais.
+  let paraReais = 1;
+  let sufixoUnidade = '';
+  if (regra.unidade) {
+    const ind = indexadorDe(contexto.indexadores, regra.unidade);
+    if (!ind || !(ind.valor > 0)) {
+      return { valor: 0, valorComDesconto: 0, memoria: `Valor da unidade ${regra.unidade} não informado na tabela`, semRegra: true };
+    }
+    paraReais = ind.valor;
+    sufixoUnidade = ` × ${emReais(ind.valor)}/${regra.unidade}`;
   }
 
   const fator = item.reincidente ? Math.max(1, numero(regra.fator_reincidencia) ?? 1) : 1;
   const sufixoReinc = item.reincidente && fator > 1 ? ` × ${fator} (reincidência)` : '';
-  let base = 0;
+  let base = 0; // na unidade da regra
   let memoria = '';
 
   if (regra.tipo === 'POR_EMPREGADO') {
@@ -200,11 +296,11 @@ export function estimarItem(
     const informados = numero(item.empregados_expostos);
     const empregados = Math.max(1, Math.round(informados ?? contexto.empregadosPadrao ?? 1));
     base = unitario * empregados;
-    memoria = `${emReais(unitario)} × ${empregados} empregado(s)`;
+    memoria = `${quantia(unitario, regra.unidade)} × ${empregados} empregado(s)`;
     const teto = numero(regra.teto);
     if (teto !== undefined && teto > 0 && base > teto) {
       base = teto;
-      memoria += ` (limitado ao teto de ${emReais(teto)})`;
+      memoria += ` (limitado ao teto de ${quantia(teto, regra.unidade)})`;
     }
   } else if (regra.tipo === 'FAIXA') {
     const minimo = numero(regra.valor_minimo) ?? 0;
@@ -212,19 +308,28 @@ export function estimarItem(
     const patamar = item.patamar || contexto.patamarPadrao || 'MINIMO';
     base = minimo + (maximo - minimo) * FRACAO_DO_PATAMAR[patamar];
     memoria = minimo === maximo
-      ? `Valor fixado em ${emReais(minimo)}`
-      : `Faixa ${emReais(minimo)} a ${emReais(maximo)}, patamar ${ROTULO_DO_PATAMAR[patamar].toLowerCase()}`;
+      ? `Valor fixado em ${quantia(minimo, regra.unidade)}`
+      : `Faixa ${quantia(minimo, regra.unidade)} a ${quantia(maximo, regra.unidade)}, patamar ${ROTULO_DO_PATAMAR[patamar].toLowerCase()}`;
+    if (regra.unidade) memoria += ` = ${quantia(arredondar(base), regra.unidade)}`;
+  } else if (regra.tipo === 'POR_AREA') {
+    const faixas = [...(regra.faixas_area || [])].sort((a, b) => (a.ate_m2 ?? Infinity) - (b.ate_m2 ?? Infinity));
+    const area = numero(contexto.areaM2);
+    const faixa = area === undefined ? faixas[0] : faixas.find((f) => f.ate_m2 === null || area <= f.ate_m2) || faixas[faixas.length - 1];
+    base = numero(faixa?.valor) ?? 0;
+    memoria = area === undefined
+      ? `Área não informada: menor faixa, ${quantia(base, regra.unidade)}`
+      : `Área de ${area.toLocaleString('pt-BR')} m²: ${quantia(base, regra.unidade)}`;
   } else {
     base = numero(regra.valor_unitario) ?? 0;
-    memoria = `Valor fixo de ${emReais(base)}`;
+    memoria = `Valor fixo de ${quantia(base, regra.unidade)}`;
   }
 
-  const valor = arredondar(base * fator);
+  const valor = arredondar(base * paraReais * fator);
   const desconto = regra.desconto_percentual || 0;
   return {
     valor,
     valorComDesconto: arredondar(valor * (1 - desconto)),
-    memoria: memoria + sufixoReinc,
+    memoria: memoria + sufixoUnidade + sufixoReinc,
     semRegra: false,
   };
 }
@@ -276,15 +381,25 @@ function itensDaArea(area: AreaInspecionada): ItemInspecionado[] {
   return area.nao_se_aplica ? [] : (area.itens || []);
 }
 
-export function resumirInspecao(
-  inspecao: Pick<InspecaoDeCampo, 'areas' | 'empregados_padrao' | 'patamar_padrao'>,
-  tabela: Pick<TabelaDeMultas, 'regras'> | null
-): ResumoDaInspecao {
-  const porOrgao = Object.fromEntries(ORGAOS.map((o) => [o, totaisVazios()])) as Record<OrgaoFiscalizador, TotaisDoGrupo>;
-  const contexto = {
+export function contextoDaInspecao(
+  inspecao: Pick<InspecaoDeCampo, 'empregados_padrao' | 'patamar_padrao' | 'uf' | 'area_construida_m2'>,
+  tabela: Pick<TabelaDeMultas, 'indexadores'> | null
+): ContextoDoCalculo {
+  return {
     empregadosPadrao: Math.max(1, Math.round(numero(inspecao.empregados_padrao) ?? 1)),
     patamarPadrao: inspecao.patamar_padrao || 'MINIMO',
+    uf: inspecao.uf || null,
+    areaM2: numero(inspecao.area_construida_m2) ?? null,
+    indexadores: tabela?.indexadores || [],
   };
+}
+
+export function resumirInspecao(
+  inspecao: Pick<InspecaoDeCampo, 'areas' | 'empregados_padrao' | 'patamar_padrao' | 'uf' | 'area_construida_m2'>,
+  tabela: Pick<TabelaDeMultas, 'regras' | 'indexadores'> | null
+): ResumoDaInspecao {
+  const porOrgao = Object.fromEntries(ORGAOS.map((o) => [o, totaisVazios()])) as Record<OrgaoFiscalizador, TotaisDoGrupo>;
+  const contexto = contextoDaInspecao(inspecao, tabela);
 
   let totalDeItens = 0;
   let conformes = 0;
@@ -315,7 +430,7 @@ export function resumirInspecao(
         naoSeAplica += 1;
       } else if (item.situacao === 'NAO_CONFORME') {
         naoConformes += 1;
-        const regra = regraPorCodigo(tabela, item.codigo_regra);
+        const regra = regraPorCodigo(tabela, item.codigo_regra, contexto.uf);
         const estimativa = estimarItem(item, regra, contexto);
         const registro: ItemNaoConforme = { areaId: area.id, areaNome: area.nome, item, regra, estimativa };
         itensNaoConformes.push(registro);
@@ -364,24 +479,39 @@ export function resumirInspecao(
 // ---------------------------------------------------------------------------
 
 /** Problemas que impedem publicar. Lista vazia = pode publicar. */
-export function problemasDaTabela(tabela: Pick<TabelaDeMultas, 'regras' | 'vigencia_inicio' | 'ato_normativo' | 'versao'>): string[] {
+export function problemasDaTabela(
+  tabela: Pick<TabelaDeMultas, 'regras' | 'vigencia_inicio' | 'ato_normativo' | 'versao' | 'indexadores'>
+): string[] {
   const problemas: string[] = [];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tabela.vigencia_inicio || '')) problemas.push('Informe a data de início da vigência.');
   if (!String(tabela.versao || '').trim()) problemas.push('Informe o rótulo da versão.');
   if (!String(tabela.ato_normativo || '').trim()) {
     problemas.push('Informe o ato normativo que fixa os valores (portaria, lei ou decreto).');
   }
+  const indexadores = tabela.indexadores || [];
+  const codigosInd = new Set<string>();
+  indexadores.forEach((ind) => {
+    if (!String(ind.codigo || '').trim()) problemas.push('Unidade fiscal sem código.');
+    else if (codigosInd.has(ind.codigo)) problemas.push(`Unidade fiscal ${ind.codigo} repetida.`);
+    codigosInd.add(ind.codigo);
+    if (!(numero(ind.valor) !== undefined && (ind.valor as number) > 0)) problemas.push(`Unidade fiscal ${ind.codigo}: informe o valor em reais.`);
+  });
+
   const regras = Array.isArray(tabela.regras) ? tabela.regras : [];
   if (regras.length === 0) problemas.push('A tabela não tem nenhuma regra.');
 
   const vistos = new Set<string>();
   regras.forEach((r, i) => {
-    const nome = r.codigo ? `Regra ${r.codigo}` : `Regra da linha ${i + 1}`;
+    const nome = r.codigo ? `Regra ${r.codigo}${r.uf ? ` (${r.uf})` : ''}` : `Regra da linha ${i + 1}`;
+    const chave = `${r.codigo}|${r.uf || ''}`;
     if (!String(r.codigo || '').trim()) problemas.push(`${nome}: falta o código.`);
-    else if (vistos.has(r.codigo)) problemas.push(`${nome}: código repetido.`);
-    vistos.add(r.codigo);
+    else if (vistos.has(chave)) problemas.push(`${nome}: código repetido para a mesma UF.`);
+    vistos.add(chave);
     if (!ORGAOS.includes(r.orgao)) problemas.push(`${nome}: órgão inválido.`);
+    if (r.orgao === 'CBM' && !r.uf) problemas.push(`${nome}: regra do Corpo de Bombeiros precisa da UF (a lei é estadual).`);
+    if (r.uf && !UFS.some((u) => u.uf === r.uf)) problemas.push(`${nome}: UF inválida.`);
     if (!String(r.base_legal || '').trim()) problemas.push(`${nome}: falta a base legal.`);
+    if (r.unidade && !codigosInd.has(r.unidade)) problemas.push(`${nome}: a unidade ${r.unidade} não está cadastrada nas unidades fiscais da tabela.`);
     const unit = numero(r.valor_unitario);
     const min = numero(r.valor_minimo);
     const max = numero(r.valor_maximo);
@@ -391,6 +521,11 @@ export function problemasDaTabela(tabela: Pick<TabelaDeMultas, 'regras' | 'vigen
       if (min === undefined || min < 0) problemas.push(`${nome}: informe o valor mínimo.`);
       if (max === undefined || max <= 0) problemas.push(`${nome}: informe o valor máximo.`);
       if (min !== undefined && max !== undefined && min > max) problemas.push(`${nome}: mínimo maior que o máximo.`);
+    } else if (r.tipo === 'POR_AREA') {
+      const faixas = r.faixas_area || [];
+      if (faixas.length === 0) problemas.push(`${nome}: informe as faixas de área.`);
+      if (faixas.some((f) => !(numero(f.valor) !== undefined && (f.valor as number) > 0))) problemas.push(`${nome}: faixa de área sem valor.`);
+      if (faixas.filter((f) => f.ate_m2 === null).length !== 1) problemas.push(`${nome}: a última faixa de área deve ficar em aberto ("acima de").`);
     } else {
       problemas.push(`${nome}: tipo de cálculo inválido.`);
     }
@@ -417,24 +552,37 @@ export function codigosSemRegra(tabela: Pick<TabelaDeMultas, 'regras'>, modelos:
   return Array.from(faltando).sort();
 }
 
-/** Diferencas de valor entre duas versoes, para mostrar antes de publicar. */
+/** Descricao curta do valor da regra, para telas e relatorio. */
+export function descreverValorDaRegra(r: RegraDeMulta): string {
+  const q = (v?: number) => quantia(numero(v) ?? 0, r.unidade);
+  if (r.tipo === 'FAIXA') return r.valor_minimo === r.valor_maximo ? q(r.valor_minimo) : `${q(r.valor_minimo)} a ${q(r.valor_maximo)}`;
+  if (r.tipo === 'POR_EMPREGADO') return `${q(r.valor_unitario)} por empregado`;
+  if (r.tipo === 'POR_AREA') {
+    const fs = [...(r.faixas_area || [])].sort((a, b) => (a.ate_m2 ?? Infinity) - (b.ate_m2 ?? Infinity));
+    return fs.length ? `${q(fs[0].valor)} a ${q(fs[fs.length - 1].valor)} conforme a área` : '—';
+  }
+  return q(r.valor_unitario);
+}
+
+/** Diferencas entre duas versoes, para mostrar antes de publicar. */
 export function diferencasEntreVersoes(
-  anterior: Pick<TabelaDeMultas, 'regras'> | null,
-  nova: Pick<TabelaDeMultas, 'regras'>
+  anterior: Pick<TabelaDeMultas, 'regras' | 'indexadores'> | null,
+  nova: Pick<TabelaDeMultas, 'regras' | 'indexadores'>
 ): Array<{ codigo: string; mudanca: string }> {
-  const antes = new Map((anterior?.regras || []).map((r) => [r.codigo, r]));
-  const depois = new Map((nova.regras || []).map((r) => [r.codigo, r]));
+  const chave = (r: RegraDeMulta) => `${r.codigo}${r.uf ? ` (${r.uf})` : ''}`;
+  const antes = new Map((anterior?.regras || []).map((r) => [chave(r), r]));
+  const depois = new Map((nova.regras || []).map((r) => [chave(r), r]));
   const saida: Array<{ codigo: string; mudanca: string }> = [];
-  const valorDe = (r: RegraDeMulta) =>
-    r.tipo === 'FAIXA' ? `${emReais(r.valor_minimo)} a ${emReais(r.valor_maximo)}` : emReais(r.valor_unitario);
 
   depois.forEach((r, codigo) => {
     const a = antes.get(codigo);
     if (!a) {
-      saida.push({ codigo, mudanca: `nova regra: ${valorDe(r)}` });
+      saida.push({ codigo, mudanca: `nova regra: ${descreverValorDaRegra(r)}` });
       return;
     }
-    if (valorDe(a) !== valorDe(r) || a.tipo !== r.tipo) saida.push({ codigo, mudanca: `${valorDe(a)} → ${valorDe(r)}` });
+    if (descreverValorDaRegra(a) !== descreverValorDaRegra(r) || a.tipo !== r.tipo) {
+      saida.push({ codigo, mudanca: `${descreverValorDaRegra(a)} → ${descreverValorDaRegra(r)}` });
+    }
     if ((a.fator_reincidencia || 1) !== (r.fator_reincidencia || 1)) {
       saida.push({ codigo, mudanca: `reincidência ×${a.fator_reincidencia || 1} → ×${r.fator_reincidencia || 1}` });
     }
@@ -442,6 +590,13 @@ export function diferencasEntreVersoes(
   antes.forEach((_r, codigo) => {
     if (!depois.has(codigo)) saida.push({ codigo, mudanca: 'regra removida' });
   });
+
+  const indAntes = new Map((anterior?.indexadores || []).map((i) => [i.codigo, i]));
+  for (const ind of nova.indexadores || []) {
+    const a = indAntes.get(ind.codigo);
+    if (!a) saida.push({ codigo: ind.codigo, mudanca: `nova unidade fiscal: ${emReais(ind.valor)}` });
+    else if (a.valor !== ind.valor) saida.push({ codigo: ind.codigo, mudanca: `${emReais(a.valor)} → ${emReais(ind.valor)}` });
+  }
   return saida;
 }
 
@@ -477,7 +632,7 @@ export function progressoDaArea(area: AreaInspecionada): { avaliados: number; to
 
 /** O que falta para concluir. Lista vazia = pode concluir. */
 export function pendenciasParaConcluir(
-  inspecao: Pick<InspecaoDeCampo, 'areas' | 'inspetor_nome' | 'client_id' | 'data_inspecao'>,
+  inspecao: Pick<InspecaoDeCampo, 'areas' | 'inspetor_nome' | 'client_id' | 'data_inspecao' | 'uf'>,
   tabela: Pick<TabelaDeMultas, 'regras'> | null
 ): string[] {
   const pendencias: string[] = [];
@@ -485,6 +640,7 @@ export function pendenciasParaConcluir(
   if (!String(inspecao.inspetor_nome || '').trim()) pendencias.push('Informe o nome do inspetor.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(inspecao.data_inspecao || '')) pendencias.push('Informe a data da inspeção.');
   if (!tabela) pendencias.push('Não há tabela de multas publicada que cubra a data da inspeção.');
+  if (!inspecao.uf) pendencias.push('Informe a UF do estabelecimento (a multa do Corpo de Bombeiros é estadual).');
   let semAvaliacao = 0;
   for (const area of inspecao.areas || []) {
     for (const item of itensDaArea(area)) if (item.situacao === 'NAO_AVALIADO') semAvaliacao += 1;

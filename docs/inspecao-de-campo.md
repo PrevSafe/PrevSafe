@@ -33,6 +33,29 @@ inspeção.
 - **Fixo**: valor único (ex.: licença do CBMBA vencida).
 - Reincidência multiplica pelo fator da regra; valor arbitrado substitui tudo.
 
+## Corpo de Bombeiros: regras por estado
+
+Não existe multa nacional do Corpo de Bombeiros: cada estado tem a sua lei. As
+regras do órgão `CBM` têm UF, e a inspeção também (vem do cadastro da unidade ou
+do cliente e pode ser trocada na aba Dados). Vale a regra da UF da inspeção; se
+a tabela não tem regra para a UF, o item fica "sem regra" e a tela avisa. A lei
+de outro estado nunca é usada.
+
+| UF | Base | Cálculo |
+|---|---|---|
+| BA | Lei 12.929/2013 (red. Lei 15.066/2025) | R$ 718,57 a R$ 7.185,70; licença vencida R$ 718,57 |
+| MG | Decreto 47.998/2020, arts. 14 e 15 | por área construída, 150 a 2.400 Ufemg |
+| SP | Decreto 69.118/2024, arts. 44 e 45 | 10 a 10.000 UFESP |
+| RS | Decreto 51.803/2014, art. 14 | 110 (média) a 140 (grave) UPF-RS |
+
+Valores em unidade fiscal (UFESP, Ufemg, UPF-RS) são convertidos pelo valor
+cadastrado em **Unidades fiscais** da tabela — atualizar o valor do ano basta
+para recalcular todas as regras que usam a unidade.
+
+Para incluir outro estado: nova versão da tabela → **Nova regra** com o mesmo
+código (`CBM-SEM-LICENCA`, `CBM-LICENCA-VENCIDA`, `CBM-MEDIDAS-AUSENTES`,
+`CBM-SEM-MANUTENCAO`, `CBM-INFLAMAVEIS`) e a UF, ou pela planilha (coluna `uf`).
+
 ## Quando a lei mudar os valores
 
 1. Inspeções de campo → **Tabelas de multas**.

@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardCheck, FileText, ListChecks, Lock, Plus, Scale, Search, Trash2, UploadCloud, WifiOff } from 'lucide-react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
-import type { InspecaoDeCampo, PatamarDaMulta } from '@/types/inspecao';
-import { areasDoModelo, emReais, progressoDaArea, resumirInspecao, tabelaDaInspecao, tabelaVigenteEm } from '@/lib/inspecao/multas';
+import type { InspecaoDeCampo, PatamarDaMulta, UF } from '@/types/inspecao';
+import { UFS, areasDoModelo, emReais, normalizarUf, progressoDaArea, resumirInspecao, tabelaDaInspecao, tabelaVigenteEm, ufsDosBombeiros } from '@/lib/inspecao/multas';
 import { apagarFoto, enviarFotosPendentes, idDoDispositivo, type FotoPendente } from '@/lib/inspecao/fotosOffline';
 import { prepararFotosDaInspecao } from '@/lib/inspecao/fotosParaPdf';
 import { gerarRelatorioDaInspecao, nomeDoArquivo } from '@/lib/inspecao/relatorioPdf';
@@ -318,6 +318,7 @@ export function InspecoesView() {
           registro={currentProfile?.professional_register || ''}
           inspetorId={currentProfile?.id}
           temTabela={(data) => Boolean(tabelaVigenteEm(fineTables, data))}
+          ufsComBombeiros={(data) => ufsDosBombeiros(tabelaVigenteEm(fineTables, data))}
         />
       )}
     </div>
@@ -336,6 +337,7 @@ function NovaInspecao({
   registro,
   inspetorId,
   temTabela,
+  ufsComBombeiros,
 }: {
   aoFechar: () => void;
   aoCriar: (i: InspecaoDeCampo) => void;
@@ -348,6 +350,7 @@ function NovaInspecao({
   registro: string;
   inspetorId?: string;
   temTabela: (data: string) => boolean;
+  ufsComBombeiros: (data: string) => UF[];
 }) {
   const ativos = clientes.filter((c) => c.status !== 'INACTIVE');
   const [clienteId, setClienteId] = useState(ativos.some((c) => c.id === clientePadrao) ? clientePadrao || '' : ativos[0]?.id || '');
@@ -356,12 +359,18 @@ function NovaInspecao({
   const [data, setData] = useState(dataDeHoje());
   const [empregados, setEmpregados] = useState('');
   const [patamar, setPatamar] = useState<PatamarDaMulta>('MINIMO');
+  // UF escolhida a mao; vazia = a do cadastro (unidade, senao cliente).
+  const [ufEscolhida, setUfEscolhida] = useState<UF | ''>('');
+  const [area, setArea] = useState('');
 
   const cliente = clientes.find((c) => c.id === clienteId);
   const unidadesDoCliente = unidades.filter((u) => u.client_id === clienteId);
   const unidade = unidadesDoCliente.find((u) => u.id === unidadeId);
   const sugestao = Math.max(1, unidade?.employee_count || cliente?.employee_count || 1);
   const modelo = modelos.find((m) => m.id === modeloId);
+  const ufDoCadastro = normalizarUf(unidade?.state) || normalizarUf(cliente?.state);
+  const uf = (ufEscolhida || ufDoCadastro || '') as UF | '';
+  const ufsCbm = ufsComBombeiros(data);
 
   const criar = () => {
     if (!cliente || !modelo) return;
@@ -380,6 +389,8 @@ function NovaInspecao({
       inspetor_nome: inspetor,
       inspetor_registro: registro || undefined,
       inspetor_profile_id: inspetorId,
+      uf: uf || undefined,
+      area_construida_m2: Number(area) > 0 ? Number(area) : undefined,
       empregados_padrao: n,
       patamar_padrao: patamar,
       areas: areasDoModelo(modelo),
@@ -442,8 +453,31 @@ function NovaInspecao({
                 className={CLASSE_CAMPO}
               />
             </label>
+            <label className="block">
+              <span className={CLASSE_ROTULO}>UF do estabelecimento</span>
+              <select value={uf} onChange={(e) => setUfEscolhida(e.target.value as UF | '')} className={CLASSE_CAMPO}>
+                <option value="">— Selecione —</option>
+                {UFS.map((u) => (
+                  <option key={u.uf} value={u.uf}>
+                    {u.uf} — {u.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className={CLASSE_ROTULO}>Área construída (m², opcional)</span>
+              <input inputMode="decimal" value={area} onChange={(e) => setArea(e.target.value.replace(/[^\d.]/g, ''))} placeholder="Ex.: 850" className={CLASSE_CAMPO} />
+            </label>
+            <p className="sm:col-span-2 text-[11px] text-tinta-2 -mt-1">
+              A multa do Corpo de Bombeiros segue a lei do estado: não existe valor nacional.
+              {uf && !ufsCbm.includes(uf as UF)
+                ? ` A tabela vigente ainda não tem as regras de ${uf} (tem: ${ufsCbm.join(', ') || 'nenhuma'}); cadastre-as em Tabelas de multas ou use valor arbitrado.`
+                : uf
+                  ? ` Regras de ${uf} disponíveis na tabela vigente.`
+                  : ''}
+            </p>
             <label className="block sm:col-span-2">
-              <span className={CLASSE_ROTULO}>Patamar padrão nas faixas de multa (CBMBA, ANP, MAPA, ambiental)</span>
+              <span className={CLASSE_ROTULO}>Patamar padrão nas faixas de multa (Corpo de Bombeiros, ANP, MAPA, ambiental)</span>
               <select value={patamar} onChange={(e) => setPatamar(e.target.value as PatamarDaMulta)} className={CLASSE_CAMPO}>
                 <option value="MINIMO">Mínimo — o mais comum sem antecedentes</option>
                 <option value="BAIXO">Baixo — 10% da faixa</option>
@@ -460,7 +494,7 @@ function NovaInspecao({
               Nenhuma tabela de multas publicada cobre esta data. A inspeção pode ser feita, mas a estimativa só aparece com uma tabela vigente.
             </p>
           )}
-          <button type="button" disabled={!cliente || !modelo} onClick={criar} className={`${CLASSE_BOTAO_PRIMARIO} w-full`}>
+          <button type="button" disabled={!cliente || !modelo || !uf} onClick={criar} className={`${CLASSE_BOTAO_PRIMARIO} w-full`}>
             Abrir checklist
           </button>
         </div>

@@ -2,11 +2,14 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, BadgeCheck, CopyPlus, Download, FileUp, Plus, Scale, Send, Trash2 } from 'lucide-react';
-import type { ModeloDeChecklist, OrgaoFiscalizador, RegraDeMulta, TabelaDeMultas, TipoDeCalculo } from '@/types/inspecao';
+import type { FaixaDeArea, Indexador, ModeloDeChecklist, OrgaoFiscalizador, RegraDeMulta, TabelaDeMultas, TipoDeCalculo, UF } from '@/types/inspecao';
 import {
   ORGAOS,
   SIGLA_DO_ORGAO,
+  UFS,
   codigosSemRegra,
+  descreverValorDaRegra,
+  siglaDoOrgao,
   diferencasEntreVersoes,
   emReais,
   fimDaVigencia,
@@ -14,7 +17,7 @@ import {
   tabelaVigenteEm,
   tabelasPublicadas,
 } from '@/lib/inspecao/multas';
-import { aplicarLinhas, exportarTabela, lerPlanilha } from '@/lib/inspecao/planilhaDeTabela';
+import { aplicarLinhas, aplicarUnidades, exportarTabela, lerPlanilha } from '@/lib/inspecao/planilhaDeTabela';
 import { dataDeHoje, novoId } from '@/lib/datas';
 import {
   CampoTexto,
@@ -31,17 +34,13 @@ const ROTULO_DO_TIPO: Record<TipoDeCalculo, string> = {
   POR_EMPREGADO: 'Por empregado',
   FAIXA: 'Faixa (mín.–máx.)',
   FIXO: 'Valor fixo',
+  POR_AREA: 'Por área construída',
 };
+
+const chaveDaRegra = (r: Pick<RegraDeMulta, 'codigo' | 'uf'>) => `${r.codigo}|${r.uf || ''}`;
 
 function dataBR(iso?: string | null) {
   return iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—';
-}
-
-function valorDaRegra(r: RegraDeMulta) {
-  if (r.tipo === 'FAIXA') {
-    return r.valor_minimo === r.valor_maximo ? emReais(r.valor_minimo) : `${emReais(r.valor_minimo)} a ${emReais(r.valor_maximo)}`;
-  }
-  return r.tipo === 'POR_EMPREGADO' ? `${emReais(r.valor_unitario)} / empregado` : emReais(r.valor_unitario);
 }
 
 export function TabelasDeMultas({
@@ -65,6 +64,7 @@ export function TabelasDeMultas({
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [regraEditada, setRegraEditada] = useState<RegraDeMulta | null>(null);
   const [regraNova, setRegraNova] = useState(false);
+  const [filtroUf, setFiltroUf] = useState<string>('');
   const entradaDePlanilha = useRef<HTMLInputElement | null>(null);
 
   const ordenadas = useMemo(() => {
@@ -142,11 +142,12 @@ export function TabelasDeMultas({
   const importar = async (arquivo: File | undefined) => {
     if (!arquivo || !selecionada || !editavel) return;
     try {
-      const linhas = await lerPlanilha(arquivo);
-      const r = aplicarLinhas(selecionada.regras, linhas);
-      alterar((t) => ({ ...t, regras: r.regras }));
+      const planilha = await lerPlanilha(arquivo);
+      const r = aplicarLinhas(selecionada.regras, planilha.regras);
+      const u = aplicarUnidades(selecionada.indexadores || [], planilha.unidades);
+      alterar((t) => ({ ...t, regras: r.regras, indexadores: u.indexadores }));
       setMensagem(
-        `Planilha importada: ${r.atualizadas.length} regra(s) atualizada(s), ${r.novas.length} nova(s).` +
+        `Planilha importada: ${r.atualizadas.length} regra(s) atualizada(s), ${r.novas.length} nova(s), ${u.alteradas.length} unidade(s) fiscal(is) alterada(s).` +
           (r.ignoradas.length ? ` Ignoradas: ${r.ignoradas.join('; ')}.` : '')
       );
     } catch (e: any) {
@@ -157,11 +158,12 @@ export function TabelasDeMultas({
   };
 
   const salvarRegra = (regra: RegraDeMulta, original?: string) => {
+    const chave = original ?? chaveDaRegra(regra);
     alterar((t) => {
-      const existe = t.regras.some((r) => r.codigo === (original ?? regra.codigo));
+      const existe = t.regras.some((r) => chaveDaRegra(r) === chave);
       return {
         ...t,
-        regras: existe ? t.regras.map((r) => (r.codigo === (original ?? regra.codigo) ? regra : r)) : [...t.regras, regra],
+        regras: existe ? t.regras.map((r) => (chaveDaRegra(r) === chave ? regra : r)) : [...t.regras, regra],
       };
     });
     setRegraEditada(null);
@@ -354,7 +356,30 @@ export function TabelasDeMultas({
               </div>
             )}
 
+            <IndexadoresDaTabela
+              indexadores={selecionada.indexadores || []}
+              editavel={editavel}
+              alterar={(lista) => alterar((t) => ({ ...t, indexadores: lista }))}
+            />
+
             <div className={`${CLASSE_CARTAO} overflow-hidden`}>
+              <div className="p-3 border-b border-borda flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold text-tinta-2">Mostrar regras de</span>
+                <select value={filtroUf} onChange={(e) => setFiltroUf(e.target.value)} className="bg-fundo border border-borda rounded-lg px-2 py-1 text-xs text-tinta">
+                  <option value="">Todas as UFs</option>
+                  <option value="NACIONAL">Nacionais (sem UF)</option>
+                  {UFS.map((u) => (
+                    <option key={u.uf} value={u.uf}>
+                      {u.uf} — {u.nome}
+                      {selecionada.regras.some((r) => r.uf === u.uf) ? '' : ' (sem regras)'}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[11px] text-tinta-2">
+                  Corpo de Bombeiros cadastrado para:{' '}
+                  {Array.from(new Set(selecionada.regras.filter((r) => r.orgao === 'CBM' && r.uf).map((r) => r.uf))).sort().join(', ') || 'nenhuma UF'}
+                </span>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-superficie-2 text-tinta-2">
@@ -368,9 +393,11 @@ export function TabelasDeMultas({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-borda">
-                    {selecionada.regras.map((r) => (
-                      <tr key={r.codigo} className="align-top">
-                        <td className="px-3 py-2 font-bold text-tinta whitespace-nowrap">{SIGLA_DO_ORGAO[r.orgao]}</td>
+                    {selecionada.regras
+                      .filter((r) => !filtroUf || (filtroUf === 'NACIONAL' ? !r.uf : r.uf === filtroUf))
+                      .map((r) => (
+                      <tr key={chaveDaRegra(r)} className="align-top">
+                        <td className="px-3 py-2 font-bold text-tinta whitespace-nowrap">{siglaDoOrgao(r.orgao, r.uf)}</td>
                         <td className="px-3 py-2 min-w-[16rem]">
                           <span className="block font-semibold text-tinta">{r.descricao}</span>
                           <span className="block text-tinta-2">
@@ -378,7 +405,7 @@ export function TabelasDeMultas({
                           </span>
                         </td>
                         <td className="px-3 py-2 whitespace-nowrap text-tinta">
-                          {valorDaRegra(r)}
+                          {descreverValorDaRegra(r)}
                           <span className="block text-tinta-2">{ROTULO_DO_TIPO[r.tipo]}</span>
                         </td>
                         <td className="px-3 py-2 text-tinta">×{r.fator_reincidencia || 1}</td>
@@ -391,7 +418,10 @@ export function TabelasDeMultas({
                             <button
                               type="button"
                               className="text-red-700 font-bold"
-                              onClick={() => confirm(`Remover a regra ${r.codigo}?`) && alterar((t) => ({ ...t, regras: t.regras.filter((x) => x.codigo !== r.codigo) }))}
+                              onClick={() =>
+                                confirm(`Remover a regra ${r.codigo}${r.uf ? ` (${r.uf})` : ''}?`) &&
+                                alterar((t) => ({ ...t, regras: t.regras.filter((x) => chaveDaRegra(x) !== chaveDaRegra(r)) }))
+                              }
                             >
                               Remover
                             </button>
@@ -423,7 +453,8 @@ export function TabelasDeMultas({
       {(regraEditada || regraNova) && (
         <EditorDeRegra
           regra={regraEditada}
-          codigosExistentes={(selecionada?.regras || []).map((r) => r.codigo)}
+          chavesExistentes={(selecionada?.regras || []).map(chaveDaRegra)}
+          unidades={(selecionada?.indexadores || []).map((i) => i.codigo)}
           aoFechar={() => {
             setRegraEditada(null);
             setRegraNova(false);
@@ -435,14 +466,31 @@ export function TabelasDeMultas({
   );
 }
 
+function textoDasFaixas(faixas?: FaixaDeArea[]): string {
+  return (faixas || []).map((f) => `${f.ate_m2 === null ? '*' : f.ate_m2}=${String(f.valor).replace('.', ',')}`).join('\n');
+}
+
+function lerFaixas(texto: string): FaixaDeArea[] {
+  return texto
+    .split(/\n|;/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [ate, valor] = l.split('=').map((x) => x.trim());
+      return { ate_m2: ate === '*' || ate === '' ? null : lerNumero(ate) ?? null, valor: lerNumero(valor) ?? 0 };
+    });
+}
+
 function EditorDeRegra({
   regra,
-  codigosExistentes,
+  chavesExistentes,
+  unidades,
   aoFechar,
   aoSalvar,
 }: {
   regra: RegraDeMulta | null;
-  codigosExistentes: string[];
+  chavesExistentes: string[];
+  unidades: string[];
   aoFechar: () => void;
   aoSalvar: (r: RegraDeMulta, codigoOriginal?: string) => void;
 }) {
@@ -457,7 +505,10 @@ function EditorDeRegra({
     }
   );
   const num = (v: number | undefined) => (v === undefined ? '' : String(v).replace('.', ','));
-  const codigoRepetido = !regra && codigosExistentes.includes(f.codigo.trim());
+  const chaveOriginal = regra ? chaveDaRegra(regra) : undefined;
+  const novaChave = chaveDaRegra({ codigo: f.codigo.trim(), uf: f.uf });
+  const codigoRepetido = novaChave !== chaveOriginal && chavesExistentes.includes(novaChave);
+  const [faixasTexto, setFaixasTexto] = useState(textoDasFaixas(f.faixas_area));
 
   return (
     <Modal titulo={regra ? `Editar regra ${regra.codigo}` : 'Nova regra'} aoFechar={aoFechar}>
@@ -469,9 +520,9 @@ function EditorDeRegra({
             disabled={Boolean(regra)}
             onChange={(e) => setF({ ...f, codigo: e.target.value.toUpperCase().replace(/\s+/g, '-') })}
             className={CLASSE_CAMPO}
-            placeholder="Ex.: CBMBA-ART12-II"
+            placeholder="Ex.: CBM-SEM-LICENCA"
           />
-          {codigoRepetido && <span className="text-[11px] text-red-700">Código já existe nesta tabela.</span>}
+          {codigoRepetido && <span className="text-[11px] text-red-700">Já existe regra com este código para esta UF.</span>}
         </label>
         <label className="block">
           <span className={CLASSE_ROTULO}>Órgão</span>
@@ -479,6 +530,29 @@ function EditorDeRegra({
             {ORGAOS.map((o) => (
               <option key={o} value={o}>
                 {SIGLA_DO_ORGAO[o]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className={CLASSE_ROTULO}>UF onde a regra vale</span>
+          <select value={f.uf || ''} onChange={(e) => setF({ ...f, uf: (e.target.value || undefined) as UF | undefined })} className={CLASSE_CAMPO}>
+            <option value="">Todo o país (regra nacional)</option>
+            {UFS.map((u) => (
+              <option key={u.uf} value={u.uf}>
+                {u.uf} — {u.nome}
+              </option>
+            ))}
+          </select>
+          {f.orgao === 'CBM' && !f.uf && <span className="text-[11px] text-red-700">Corpo de Bombeiros é estadual: escolha a UF.</span>}
+        </label>
+        <label className="block">
+          <span className={CLASSE_ROTULO}>Valores expressos em</span>
+          <select value={f.unidade || ''} onChange={(e) => setF({ ...f, unidade: e.target.value || undefined })} className={CLASSE_CAMPO}>
+            <option value="">Reais (R$)</option>
+            {unidades.map((u) => (
+              <option key={u} value={u}>
+                {u}
               </option>
             ))}
           </select>
@@ -501,7 +575,19 @@ function EditorDeRegra({
             ))}
           </select>
         </label>
-        {f.tipo === 'FAIXA' ? (
+        {f.tipo === 'POR_AREA' ? (
+          <label className="block sm:col-span-2">
+            <span className={CLASSE_ROTULO}>Faixas de área — uma por linha: &quot;até m² = valor&quot;; a última com * (acima de)</span>
+            <textarea
+              rows={5}
+              value={faixasTexto}
+              placeholder={'200=150\n930=400\n1500=950\n5000=1600\n*=2400'}
+              onChange={(e) => setFaixasTexto(e.target.value)}
+              onBlur={() => setF({ ...f, faixas_area: lerFaixas(faixasTexto) })}
+              className={CLASSE_CAMPO}
+            />
+          </label>
+        ) : f.tipo === 'FAIXA' ? (
           <>
             <label className="block">
               <span className={CLASSE_ROTULO}>Mínimo (R$)</span>
@@ -556,12 +642,93 @@ function EditorDeRegra({
       </div>
       <button
         type="button"
-        disabled={!f.codigo.trim() || codigoRepetido}
+        disabled={!f.codigo.trim() || codigoRepetido || (f.orgao === 'CBM' && !f.uf)}
         className={`${CLASSE_BOTAO_PRIMARIO} w-full`}
-        onClick={() => aoSalvar({ ...f, codigo: f.codigo.trim() }, regra?.codigo)}
+        onClick={() =>
+          aoSalvar(
+            { ...f, codigo: f.codigo.trim(), faixas_area: f.tipo === 'POR_AREA' ? lerFaixas(faixasTexto) : undefined },
+            chaveOriginal
+          )
+        }
       >
         Salvar regra
       </button>
     </Modal>
+  );
+}
+
+function IndexadoresDaTabela({
+  indexadores,
+  editavel,
+  alterar,
+}: {
+  indexadores: Indexador[];
+  editavel: boolean;
+  alterar: (lista: Indexador[]) => void;
+}) {
+  const [novo, setNovo] = useState('');
+  if (indexadores.length === 0 && !editavel) return null;
+  const mudar = (codigo: string, campos: Partial<Indexador>) =>
+    alterar(indexadores.map((i) => (i.codigo === codigo ? { ...i, ...campos } : i)));
+  return (
+    <div className={`${CLASSE_CARTAO} p-4 space-y-2`}>
+      <p className="text-sm font-bold text-tinta">Unidades fiscais</p>
+      <p className="text-[11px] text-tinta-2">
+        Regras estaduais costumam vir em unidade fiscal (UFESP, Ufemg, UPF-RS…), que muda todo ano. Atualize aqui o valor do ano numa nova
+        versão: todas as regras que usam a unidade são recalculadas.
+      </p>
+      <div className="divide-y divide-borda">
+        {indexadores.map((i) => (
+          <div key={i.codigo} className="py-2 grid grid-cols-1 sm:grid-cols-[8rem_9rem_1fr_auto] gap-2 items-center text-xs">
+            <span className="font-bold text-tinta">{i.codigo}</span>
+            {editavel ? (
+              <CampoTexto
+                valor={String(i.valor).replace('.', ',')}
+                aoSalvar={(v) => mudar(i.codigo, { valor: lerNumero(v) ?? 0 })}
+                className={CLASSE_CAMPO}
+              />
+            ) : (
+              <span className="text-tinta">R$ {i.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</span>
+            )}
+            {editavel ? (
+              <CampoTexto valor={i.fonte} placeholder="Ato que fixou o valor" aoSalvar={(v) => mudar(i.codigo, { fonte: v })} className={CLASSE_CAMPO} />
+            ) : (
+              <span className="text-tinta-2">
+                {i.descricao}
+                {i.fonte ? ` · ${i.fonte}` : ''}
+              </span>
+            )}
+            {editavel ? (
+              <button type="button" className="text-red-700 font-bold" onClick={() => alterar(indexadores.filter((x) => x.codigo !== i.codigo))}>
+                Remover
+              </button>
+            ) : (
+              <span />
+            )}
+          </div>
+        ))}
+      </div>
+      {editavel && (
+        <div className="flex gap-2">
+          <input
+            value={novo}
+            onChange={(e) => setNovo(e.target.value.toUpperCase().replace(/\s+/g, '-'))}
+            placeholder="Nova unidade, ex.: UFIR-RJ"
+            className={`${CLASSE_CAMPO} max-w-[14rem]`}
+          />
+          <button
+            type="button"
+            className={CLASSE_BOTAO_SECUNDARIO}
+            disabled={!novo || indexadores.some((i) => i.codigo === novo)}
+            onClick={() => {
+              alterar([...indexadores, { codigo: novo, descricao: novo, valor: 0 }]);
+              setNovo('');
+            }}
+          >
+            <Plus className="w-4 h-4" /> Incluir
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { ModeloDeChecklist, TabelaDeMultas, InspecaoDeCampo } from '@/types/inspecao';
-import { modelosAoCarregar, tabelasAoCarregar, MODELOS_DO_SISTEMA, TABELAS_DO_SISTEMA } from '@/lib/inspecao/padroes';
+import { modelosAoCarregar, tabelasAoCarregar, inspecoesAoCarregar, MODELOS_DO_SISTEMA, TABELAS_DO_SISTEMA } from '@/lib/inspecao/padroes';
 import { 
   Organization, 
   Profile, 
@@ -1188,7 +1188,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     // nova publicada pelo sistema chega tambem a quem ja usava o modulo.
     apply(setInspectionTemplates, modelosAoCarregar(list<ModeloDeChecklist>(parsed.inspectionTemplates, MODELOS_DO_SISTEMA, 'inspectionTemplates')));
     apply(setFineTables, tabelasAoCarregar(list<TabelaDeMultas>(parsed.fineTables, TABELAS_DO_SISTEMA, 'fineTables')));
-    apply(setFieldInspections, list(parsed.fieldInspections, []));
+    apply(setFieldInspections, inspecoesAoCarregar(list<InspecaoDeCampo>(parsed.fieldInspections, [])));
     apply(setTrainingRequirements, list(parsed.trainingRequirements, []));
     apply(setErgonomicAssessments, list(parsed.ergonomicAssessments, []));
     apply(setPgrActionPlan, list(parsed.pgrActionPlan, []));

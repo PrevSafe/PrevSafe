@@ -15,8 +15,17 @@
  * da tabela que valia quando foram feitos.
  */
 
-/** Orgao que aplica a multa. */
-export type OrgaoFiscalizador = 'MTE' | 'CBMBA' | 'ANP' | 'MAPA_ADAB' | 'AMBIENTAL';
+/**
+ * Orgao que aplica a multa. CBM e o Corpo de Bombeiros Militar: a legislacao
+ * e as multas sao de cada estado (Lei federal 13.425/2017 so traz normas
+ * gerais), entao as regras do CBM sao por UF (RegraDeMulta.uf).
+ */
+export type OrgaoFiscalizador = 'MTE' | 'CBM' | 'ANP' | 'MAPA_ADAB' | 'AMBIENTAL';
+
+/** Unidades da federacao. */
+export type UF =
+  | 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA'
+  | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
 
 /**
  * Como a regra calcula:
@@ -25,7 +34,27 @@ export type OrgaoFiscalizador = 'MTE' | 'CBMBA' | 'ANP' | 'MAPA_ADAB' | 'AMBIENT
  *   FAIXA          entre minimo e maximo, pelo patamar escolhido;
  *   FIXO           valor unico.
  */
-export type TipoDeCalculo = 'POR_EMPREGADO' | 'FAIXA' | 'FIXO';
+export type TipoDeCalculo = 'POR_EMPREGADO' | 'FAIXA' | 'FIXO' | 'POR_AREA';
+
+/** POR_AREA: valor pela area construida (ex.: CBMMG, Decreto 47.998/2020, art. 15, § 7o). */
+export interface FaixaDeArea {
+  /** Limite superior da faixa, em m2; null = acima da ultima faixa. */
+  ate_m2: number | null;
+  valor: number;
+}
+
+/**
+ * Unidade fiscal que expressa valores (UFESP, Ufemg, UPF-RS...). Muda todo
+ * ano: atualizar o valor do indexador atualiza todas as regras que o usam.
+ */
+export interface Indexador {
+  codigo: string;
+  descricao: string;
+  /** Valor em reais da unidade. */
+  valor: number;
+  /** Ato que fixou o valor, ex.: 'Resolucao SEF 5.969/2025 (exercicio 2026)'. */
+  fonte?: string;
+}
 
 /** Onde, dentro da faixa, a estimativa se posiciona. */
 export type PatamarDaMulta = 'MINIMO' | 'BAIXO' | 'MEDIO' | 'MAXIMO';
@@ -34,9 +63,18 @@ export interface RegraDeMulta {
   /** Chave estavel, usada pelos itens dos modelos. Nao muda entre versoes. */
   codigo: string;
   orgao: OrgaoFiscalizador;
+  /**
+   * Estado em que a regra vale. Vazio = vale em todo o pais. Uma tabela pode
+   * ter o mesmo codigo para varias UFs; vale a da UF da inspecao.
+   */
+  uf?: UF;
   descricao: string;
   base_legal: string;
   tipo: TipoDeCalculo;
+  /** Valores expressos nesta unidade fiscal (codigo do indexador); vazio = reais. */
+  unidade?: string;
+  /** POR_AREA. */
+  faixas_area?: FaixaDeArea[];
   /** POR_EMPREGADO e FIXO. */
   valor_unitario?: number;
   /** FAIXA. */
@@ -75,6 +113,8 @@ export interface TabelaDeMultas {
   fonte_url?: string;
   situacao: SituacaoDaTabela;
   regras: RegraDeMulta[];
+  /** Unidades fiscais usadas pelas regras, com o valor em reais. */
+  indexadores?: Indexador[];
   /** Versao de origem, quando criada a partir de outra. */
   derivada_de?: string;
   origem: 'PADRAO_DO_SISTEMA' | 'USUARIO';
@@ -179,6 +219,7 @@ export interface TabelaCongelada {
   vigencia_inicio: string;
   ato_normativo: string;
   regras: RegraDeMulta[];
+  indexadores?: Indexador[];
   congelada_em: string;
 }
 
@@ -187,6 +228,10 @@ export interface InspecaoDeCampo {
   organization_id: string;
   client_id: string;
   unit_id?: string;
+  /** Estado do estabelecimento: escolhe as regras estaduais (Corpo de Bombeiros). */
+  uf?: UF;
+  /** Area construida, para regras POR_AREA e para o relatorio. */
+  area_construida_m2?: number;
   titulo: string;
   /** AAAA-MM-DD: escolhe a tabela de multas vigente. */
   data_inspecao: string;

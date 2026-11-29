@@ -814,7 +814,7 @@ const AREAS: AreaDoModelo[] = [
         "id": "nr31-072",
         "requisito": "Medidas de prevenção de incêndio conforme a legislação estadual",
         "referencia": "31.16.9",
-        "acao_sugerida": "Adequar ao projeto do CBMBA",
+        "acao_sugerida": "Adequar ao projeto aprovado pelo Corpo de Bombeiros",
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
@@ -843,20 +843,20 @@ const AREAS: AreaDoModelo[] = [
       {
         "id": "nr31-075",
         "requisito": "Extintores instalados, sinalizados e com marcação de piso",
-        "referencia": "CBMBA IT 20 e IT 21",
+        "referencia": "Legislação estadual de SCI — ITs de extintores e sinalização",
         "acao_sugerida": "Instalar e sinalizar extintores",
         "gravidade": "ALTA",
-        "orgao": "CBMBA",
-        "codigo_regra": "CBMBA-ART12-I"
+        "orgao": "CBM",
+        "codigo_regra": "CBM-MEDIDAS-AUSENTES"
       },
       {
         "id": "nr31-076",
         "requisito": "Sinalização de emergência (rotas, saídas, telefones)",
-        "referencia": "CBMBA IT 20",
+        "referencia": "Legislação estadual de SCI — IT de sinalização de emergência",
         "acao_sugerida": "Instalar placas EM",
         "gravidade": "ALTA",
-        "orgao": "CBMBA",
-        "codigo_regra": "CBMBA-ART12-I"
+        "orgao": "CBM",
+        "codigo_regra": "CBM-MEDIDAS-AUSENTES"
       },
       {
         "id": "nr31-077",
@@ -872,41 +872,41 @@ const AREAS: AreaDoModelo[] = [
   {
     "id": "area-14-licencas-outros-orgaos",
     "nome": "Licenças e outros órgãos",
-    "descricao": "Corpo de Bombeiros, ANP, MAPA/ADAB e órgão ambiental",
+    "descricao": "Corpo de Bombeiros (regras da UF do estabelecimento), ANP, MAPA/defesa agropecuária e órgão ambiental",
     "itens": [
       {
         "id": "orgaos-001",
-        "orgao": "CBMBA",
-        "codigo_regra": "CBMBA-ART12-VI",
-        "requisito": "Edificações e áreas de risco com licença do Corpo de Bombeiros (AVCB, CLCB, DDRCB ou TAAC)",
-        "referencia": "Lei 12.929/2013, art. 12, VI",
-        "acao_sugerida": "Protocolar o processo de licenciamento no CBMBA",
+        "orgao": "CBM",
+        "codigo_regra": "CBM-SEM-LICENCA",
+        "requisito": "Edificações e áreas de risco com licença do Corpo de Bombeiros (AVCB, CLCB, APPCI ou equivalente da UF)",
+        "referencia": "Legislação estadual de SCI — licenciamento",
+        "acao_sugerida": "Protocolar o processo de licenciamento no Corpo de Bombeiros",
         "gravidade": "ALTA"
       },
       {
         "id": "orgaos-002",
-        "orgao": "CBMBA",
-        "codigo_regra": "CBMBA-ART12-VII",
+        "orgao": "CBM",
+        "codigo_regra": "CBM-LICENCA-VENCIDA",
         "requisito": "Licença do Corpo de Bombeiros dentro da validade",
-        "referencia": "Lei 12.929/2013, art. 12, VII",
+        "referencia": "Legislação estadual de SCI — validade da licença",
         "acao_sugerida": "Renovar a licença antes do vencimento",
         "gravidade": "MEDIA"
       },
       {
         "id": "orgaos-003",
-        "orgao": "CBMBA",
-        "codigo_regra": "CBMBA-ART12-MANUT",
+        "orgao": "CBM",
+        "codigo_regra": "CBM-SEM-MANUTENCAO",
         "requisito": "Medidas de segurança contra incêndio com manutenção em dia (extintores na validade, iluminação e sinalização funcionando)",
-        "referencia": "Lei 12.929/2013, art. 12; Decreto 16.302/2015, art. 21",
+        "referencia": "Legislação estadual de SCI — manutenção das medidas",
         "acao_sugerida": "Implantar inspeção mensal dos sistemas",
         "gravidade": "MEDIA"
       },
       {
         "id": "orgaos-004",
-        "orgao": "CBMBA",
-        "codigo_regra": "CBMBA-ART12-I",
-        "requisito": "GLP e inflamáveis armazenados conforme as instruções técnicas do CBMBA",
-        "referencia": "Lei 12.929/2013, art. 12, I; ITs do CBMBA",
+        "orgao": "CBM",
+        "codigo_regra": "CBM-INFLAMAVEIS",
+        "requisito": "GLP e inflamáveis armazenados conforme as instruções técnicas do Corpo de Bombeiros",
+        "referencia": "Legislação estadual de SCI — ITs de GLP e líquidos inflamáveis",
         "acao_sugerida": "Adequar a central de GLP e o armazenamento de inflamáveis",
         "gravidade": "ALTA"
       },
@@ -992,7 +992,7 @@ export function modeloPadraoNr31(organizationId = ''): ModeloDeChecklist {
     organization_id: organizationId,
     nome: 'Inspeção NR-31 — Fazenda (por área)',
     descricao:
-      'Checklist de campo para estabelecimentos rurais: NR-31 por área, com os itens de Corpo de Bombeiros, ANP, MAPA/ADAB e órgão ambiental.',
+      'Checklist de campo para estabelecimentos rurais: NR-31 por área, com os itens de Corpo de Bombeiros (regras da UF do estabelecimento), ANP, MAPA/defesa agropecuária e órgão ambiental.',
     norma_principal: 'NR-31',
     versao: '2026.1',
     areas: JSON.parse(JSON.stringify(AREAS)),

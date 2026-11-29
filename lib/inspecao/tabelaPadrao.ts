@@ -11,21 +11,103 @@
  *  - MTE: Lei 5.889/1973, art. 18; NR-28, item 28.3.2 (Portaria MTE 104/2026);
  *    valor do Anexo I da Portaria MTP 667/2021, na redacao da Portaria MTE
  *    1.131/2025 (R$ 392,89 por empregado em situacao irregular).
- *  - CBMBA: Lei estadual 12.929/2013, art. 12, na redacao da Lei 15.066/2025
- *    (1a multa de ocupacoes em geral entre R$ 718,57 e R$ 7.185,70; licenca
- *    vencida R$ 718,57; multas sucessivas em dobro).
+ *  - Corpo de Bombeiros (estadual, por UF): BA (Lei 12.929/2013, red. Lei
+ *    15.066/2025), MG (Decreto 47.998/2020, em Ufemg por area), SP (Decreto
+ *    69.118/2024, 10 a 10.000 UFESP) e RS (Decreto 51.803/2014, 110/140
+ *    UPF-RS). Demais UFs: cadastrar numa nova versao.
  *  - ANP: Lei 9.847/1999, arts. 3o, 4o e 8o.
  *  - MAPA/ADAB: Lei 14.785/2023, art. 55. Sem tabela de valores da ADAB
  *    publicada; usa-se a faixa federal.
  *  - Ambiental: Decreto 6.514/2008, arts. 11, 61, 62 e 64.
  */
-import type { RegraDeMulta, TabelaDeMultas } from '@/types/inspecao';
+import type { Indexador, RegraDeMulta, TabelaDeMultas } from '@/types/inspecao';
 
 export const ID_DA_TABELA_PADRAO = 'tabela-multas-2026-1';
 
-const CBMBA_FAIXA = { valor_minimo: 718.57, valor_maximo: 7185.7 };
-const CBMBA_SANCOES =
+// ---------------------------------------------------------------------------
+// Corpo de Bombeiros: uma regra por UF. Os codigos sao os mesmos em todos os
+// estados (o item do checklist aponta para o codigo); a UF da inspecao escolhe
+// qual vale. Estado sem regra aqui: o item fica "sem regra" ate alguem
+// cadastrar a da UF numa nova versao da tabela - nunca se usa a lei de outro
+// estado.
+// ---------------------------------------------------------------------------
+
+const CODIGOS_CBM = {
+  MEDIDAS: { codigo: 'CBM-MEDIDAS-AUSENTES', descricao: 'Medidas de segurança contra incêndio e pânico não instaladas' },
+  LICENCA: { codigo: 'CBM-SEM-LICENCA', descricao: 'Edificação ou área de risco sem licença do Corpo de Bombeiros' },
+  VENCIDA: { codigo: 'CBM-LICENCA-VENCIDA', descricao: 'Licença do Corpo de Bombeiros vencida' },
+  MANUT: { codigo: 'CBM-SEM-MANUTENCAO', descricao: 'Medidas instaladas sem manutenção ou inoperantes' },
+  INFLAM: { codigo: 'CBM-INFLAMAVEIS', descricao: 'GLP ou inflamáveis armazenados em desacordo com as ITs' },
+} as const;
+
+// BA — Lei 12.929/2013, art. 12, na redacao da Lei 15.066/2025.
+const BA_FAIXA = { valor_minimo: 718.57, valor_maximo: 7185.7 };
+const BA_SANCOES =
   'Multas sucessivas em dobro se não regularizar no prazo dado (intervalo mínimo de 120 dias, até 3 vezes); interdição possível. Valores reajustáveis anualmente até o IPCA.';
+const REGRAS_CBM_BA: RegraDeMulta[] = [
+  { ...CODIGOS_CBM.MEDIDAS, orgao: 'CBM', uf: 'BA', base_legal: 'Lei BA 12.929/2013, art. 12, I (red. Lei 15.066/2025)', tipo: 'FAIXA', ...BA_FAIXA, fator_reincidencia: 2, outras_sancoes: BA_SANCOES,
+    observacao: 'O Regulamento (Decreto 16.302/2015) gradua por risco, área e altura; aqui vale a faixa geral da 1ª multa.' },
+  { ...CODIGOS_CBM.LICENCA, orgao: 'CBM', uf: 'BA', base_legal: 'Lei BA 12.929/2013, art. 12, VI (red. Lei 15.066/2025)', tipo: 'FAIXA', ...BA_FAIXA, fator_reincidencia: 2, outras_sancoes: BA_SANCOES },
+  { ...CODIGOS_CBM.VENCIDA, orgao: 'CBM', uf: 'BA', base_legal: 'Lei BA 12.929/2013, art. 12, VII (red. Lei 15.066/2025)', tipo: 'FIXO', valor_unitario: 718.57, fator_reincidencia: 2,
+    outras_sancoes: 'Cumulável com outras infrações (até 3). ' + BA_SANCOES },
+  { ...CODIGOS_CBM.MANUT, orgao: 'CBM', uf: 'BA', base_legal: 'Lei BA 12.929/2013, art. 12; Decreto 16.302/2015, art. 21', tipo: 'FAIXA', ...BA_FAIXA, fator_reincidencia: 2, outras_sancoes: BA_SANCOES,
+    observacao: 'Confira o enquadramento na IT 02/2016 (processo administrativo infracional).' },
+  { ...CODIGOS_CBM.INFLAM, orgao: 'CBM', uf: 'BA', base_legal: 'Lei BA 12.929/2013, art. 12, I (red. Lei 15.066/2025) e ITs do CBMBA', tipo: 'FAIXA', ...BA_FAIXA, fator_reincidencia: 2, outras_sancoes: BA_SANCOES },
+];
+
+// MG — Lei 14.130/2001; Decreto 47.998/2020, arts. 14 e 15 (§ 7o na redacao do
+// Decreto 48.028/2020). A multa vem pela area da edificacao, em Ufemg.
+const MG_FAIXAS = [
+  { ate_m2: 200, valor: 150 },
+  { ate_m2: 930, valor: 400 },
+  { ate_m2: 1500, valor: 950 },
+  { ate_m2: 5000, valor: 1600 },
+  { ate_m2: null, valor: 2400 },
+];
+const MG_SANCOES =
+  'A multa só vem depois de advertência escrita e 60 dias sem regularizar (art. 15, §§ 1º e 2º). Persistindo 30 dias, nova multa em dobro e cumulativa (§ 3º); depois, cassação do AVCB e interdição. F-6 e F-7 pagam sempre a faixa máxima.';
+const regraMg = (c: { codigo: string; descricao: string }, inciso: string, obs?: string): RegraDeMulta => ({
+  ...c, orgao: 'CBM', uf: 'MG', base_legal: `Lei MG 14.130/2001; Decreto 47.998/2020, art. 14, ${inciso}, e art. 15, § 7º`,
+  tipo: 'POR_AREA', unidade: 'UFEMG', faixas_area: MG_FAIXAS, fator_reincidencia: 2, outras_sancoes: MG_SANCOES, observacao: obs,
+});
+const REGRAS_CBM_MG: RegraDeMulta[] = [
+  regraMg(CODIGOS_CBM.MEDIDAS, 'I'),
+  regraMg(CODIGOS_CBM.LICENCA, 'I', 'Sem AVCB, enquadra-se nos incisos I ou II do art. 14.'),
+  regraMg(CODIGOS_CBM.VENCIDA, 'I', 'Enquadramento da licença vencida a confirmar com o CBMMG (IT 45).'),
+  regraMg(CODIGOS_CBM.MANUT, 'III'),
+  regraMg(CODIGOS_CBM.INFLAM, 'II'),
+];
+
+// SP — Lei Complementar 1.257/2015; Decreto 69.118/2024 (revogou o 63.911/2018),
+// art. 44: 10 a 10.000 UFESP; art. 45: reincidencia em dobro.
+const SP_OBS =
+  'O Anexo C do decreto calcula por grupo de infração (Anexo B), fator de risco e fator de área; aqui vale a faixa geral do art. 44. Prazo para corrigir de até 180 dias antes da multa.';
+const regraSp = (c: { codigo: string; descricao: string }): RegraDeMulta => ({
+  ...c, orgao: 'CBM', uf: 'SP', base_legal: 'LC SP 1.257/2015; Decreto 69.118/2024, arts. 44 e 45',
+  tipo: 'FAIXA', unidade: 'UFESP', valor_minimo: 10, valor_maximo: 10000, fator_reincidencia: 2,
+  outras_sancoes: 'Persistindo a infração após o prazo, reincidência com multa em dobro (art. 45); depois, embargo ou interdição.',
+  observacao: SP_OBS,
+});
+const REGRAS_CBM_SP: RegraDeMulta[] = Object.values(CODIGOS_CBM).map(regraSp);
+
+// RS — Lei Complementar 14.376/2013; Decreto 51.803/2014, art. 14 (red. Decreto
+// 57.103/2023): media 110 UPF-RS, grave 140 UPF-RS; leve so advertencia.
+// Desconto de 60% (Decreto 58.888/2026, art. 20, § 2o).
+const regraRs = (c: { codigo: string; descricao: string }): RegraDeMulta => ({
+  ...c, orgao: 'CBM', uf: 'RS', base_legal: 'LC RS 14.376/2013; Decreto 51.803/2014, art. 14 (red. Decreto 57.103/2023)',
+  tipo: 'FAIXA', unidade: 'UPF-RS', valor_minimo: 110, valor_maximo: 140, fator_reincidencia: 1,
+  desconto_percentual: 0.6,
+  desconto_condicao: 'Reconhecer a infração e pagar no prazo da defesa (Decreto 58.888/2026, art. 20, § 2º); não acumula com as atenuantes',
+  outras_sancoes: 'Infração leve: advertência. Multa diária de 1/100 da multa após 30 dias, até 90 dias; interdição. Atenuante de 50% para MEI, ME e EPP.',
+  observacao: 'Mínimo = infração média (110 UPF-RS); máximo = grave (140 UPF-RS). Confira a natureza na RTCBMRS nº 05, parte 06.',
+});
+const REGRAS_CBM_RS: RegraDeMulta[] = Object.values(CODIGOS_CBM).map(regraRs);
+
+export const INDEXADORES_PADRAO: Indexador[] = [
+  { codigo: 'UFESP', descricao: 'Unidade Fiscal do Estado de São Paulo', valor: 38.42, fonte: 'Comunicado DICAR 88/2025 — exercício 2026' },
+  { codigo: 'UFEMG', descricao: 'Unidade Fiscal do Estado de Minas Gerais', valor: 5.7899, fonte: 'Resolução SEF 5.969/2025 — exercício 2026' },
+  { codigo: 'UPF-RS', descricao: 'Unidade Padrão Fiscal do Rio Grande do Sul', valor: 28.3264, fonte: 'IN RE 111/2025 — exercício 2026' },
+];
 
 export const REGRAS_PADRAO: RegraDeMulta[] = [
   {
@@ -41,48 +123,10 @@ export const REGRAS_PADRAO: RegraDeMulta[] = [
     observacao:
       'Cada item corresponde a um código de ementa e pode gerar auto próprio. A tabela do MTE não prevê dobra em valor para esta linha: se o auto vier agravado, use o valor arbitrado.',
   },
-  {
-    codigo: 'CBMBA-ART12-I',
-    orgao: 'CBMBA',
-    descricao: 'Medidas de segurança contra incêndio e pânico não adotadas',
-    base_legal: 'Lei 12.929/2013, art. 12, I (red. Lei 15.066/2025)',
-    tipo: 'FAIXA',
-    ...CBMBA_FAIXA,
-    fator_reincidencia: 2,
-    outras_sancoes: CBMBA_SANCOES,
-    observacao: 'O Regulamento (Decreto 16.302/2015) gradua por risco, área e altura; aqui vale a faixa geral da 1ª multa.',
-  },
-  {
-    codigo: 'CBMBA-ART12-VI',
-    orgao: 'CBMBA',
-    descricao: 'Edificação ou área de risco sem licença do CBMBA (AVCB, CLCB, DDRCB ou TAAC)',
-    base_legal: 'Lei 12.929/2013, art. 12, VI (red. Lei 15.066/2025)',
-    tipo: 'FAIXA',
-    ...CBMBA_FAIXA,
-    fator_reincidencia: 2,
-    outras_sancoes: CBMBA_SANCOES,
-  },
-  {
-    codigo: 'CBMBA-ART12-VII',
-    orgao: 'CBMBA',
-    descricao: 'Licença do CBMBA vencida',
-    base_legal: 'Lei 12.929/2013, art. 12, VII (red. Lei 15.066/2025)',
-    tipo: 'FIXO',
-    valor_unitario: 718.57,
-    fator_reincidencia: 2,
-    outras_sancoes: 'Cumulável com outras infrações (até 3). ' + CBMBA_SANCOES,
-  },
-  {
-    codigo: 'CBMBA-ART12-MANUT',
-    orgao: 'CBMBA',
-    descricao: 'Medidas instaladas sem manutenção ou inoperantes',
-    base_legal: 'Lei 12.929/2013, art. 12; Decreto 16.302/2015, art. 21',
-    tipo: 'FAIXA',
-    ...CBMBA_FAIXA,
-    fator_reincidencia: 2,
-    outras_sancoes: CBMBA_SANCOES,
-    observacao: 'Confira o enquadramento na IT 02/2016 (processo administrativo infracional).',
-  },
+  ...REGRAS_CBM_BA,
+  ...REGRAS_CBM_MG,
+  ...REGRAS_CBM_SP,
+  ...REGRAS_CBM_RS,
   {
     codigo: 'ANP-ART3-I',
     orgao: 'ANP',
@@ -168,12 +212,13 @@ export function tabelaPadrao(organizationId = ''): TabelaDeMultas {
     versao: '2026.1',
     vigencia_inicio: '2026-01-30',
     ato_normativo:
-      'Portaria MTE 1.131/2025 e NR-28 (Portaria MTE 104/2026); Lei BA 12.929/2013 (red. Lei 15.066/2025); Lei 9.847/1999; Lei 14.785/2023; Decreto 6.514/2008',
+      'Portaria MTE 1.131/2025 e NR-28 (Portaria MTE 104/2026); Corpo de Bombeiros: Lei BA 12.929/2013 (red. Lei 15.066/2025), Decreto MG 47.998/2020, Decreto SP 69.118/2024, Decreto RS 51.803/2014; Lei 9.847/1999; Lei 14.785/2023; Decreto 6.514/2008',
     situacao: 'PUBLICADA',
     regras: JSON.parse(JSON.stringify(REGRAS_PADRAO)),
+    indexadores: JSON.parse(JSON.stringify(INDEXADORES_PADRAO)),
     origem: 'PADRAO_DO_SISTEMA',
     notas_da_versao:
-      'Versão inicial, levantada em novembro de 2026. Os valores do CBMBA da Lei 15.066/2025 vigoram 90 dias após a publicação (DOE-BA de 20/12/2025).',
+      'Versão inicial, levantada em novembro de 2026. Os valores do CBM-BA da Lei 15.066/2025 vigoram 90 dias após a publicação (DOE-BA de 20/12/2025).',
     publicada_em: '2026-11-29T00:00:00.000Z',
     publicada_por: 'PrevSafe',
     created_at: '2026-11-29T00:00:00.000Z',

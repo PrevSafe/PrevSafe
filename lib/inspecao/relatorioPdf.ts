@@ -15,14 +15,16 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { Client, ClientUnit, Organization } from '@/types';
-import type { InspecaoDeCampo, RegraDeMulta, TabelaCongelada, TabelaDeMultas } from '@/types/inspecao';
+import type { InspecaoDeCampo, TabelaCongelada, TabelaDeMultas } from '@/types/inspecao';
 import { paraWinAnsi } from '@/lib/propostaPdf';
 import {
   ORGAOS,
-  ROTULO_DO_ORGAO,
   ROTULO_DO_PATAMAR,
-  SIGLA_DO_ORGAO,
+  UFS,
+  descreverValorDaRegra,
   emReais,
+  rotuloDoOrgao,
+  siglaDoOrgao,
   resumirInspecao,
 } from '@/lib/inspecao/multas';
 import type { FotoParaPdf } from '@/lib/inspecao/fotosParaPdf';
@@ -232,6 +234,8 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
       ['Inscrição', documentoDe(cliente, unidade)],
       ['Estabelecimento', unidade?.name || 'Empresa inteira'],
       ['Endereço', enderecoDe(cliente, unidade)],
+      ['UF (legislação estadual aplicada)', inspecao.uf ? `${inspecao.uf} — ${UFS.find((u) => u.uf === inspecao.uf)?.nome || ''}` : 'Não informada'],
+      ['Área construída', inspecao.area_construida_m2 ? `${inspecao.area_construida_m2.toLocaleString('pt-BR')} m²` : 'Não informada'],
       ['CNAE / grau de risco', [unidade?.cnae || cliente?.main_cnae, (unidade?.risk_degree || cliente?.risk_degree) ? `grau ${unidade?.risk_degree || cliente?.risk_degree}` : ''].filter(Boolean).join(' — ') || '—'],
       ['Data da inspeção', dataBR(inspecao.data_inspecao)],
       ['Inspetor', [inspecao.inspetor_nome, inspecao.inspetor_registro].filter(Boolean).join(' — ') || '—'],
@@ -285,7 +289,7 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
   tabelaPdf(
     ['Órgão', 'Não conformes', 'Estimativa', 'Com reduções'],
     [
-      ...ORGAOS.map((o) => [ROTULO_DO_ORGAO[o], resumo.porOrgao[o].naoConformes, emReais(resumo.porOrgao[o].valor), emReais(resumo.porOrgao[o].valorComDesconto)]),
+      ...ORGAOS.map((o) => [rotuloDoOrgao(o, inspecao.uf), resumo.porOrgao[o].naoConformes, emReais(resumo.porOrgao[o].valor), emReais(resumo.porOrgao[o].valorComDesconto)]),
       ['Total', resumo.naoConformes, emReais(resumo.valorTotal), emReais(resumo.valorComDesconto)],
     ],
     {
@@ -307,7 +311,7 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
     subtitulo('Maiores exposições');
     tabelaPdf(
       ['#', 'Requisito', 'Órgão', 'Estimativa'],
-      resumo.itensNaoConformes.slice(0, 5).map((nc, i) => [i + 1, nc.item.requisito, SIGLA_DO_ORGAO[nc.item.orgao], nc.estimativa.semRegra ? 'Sem regra' : emReais(nc.estimativa.valor)]),
+      resumo.itensNaoConformes.slice(0, 5).map((nc, i) => [i + 1, nc.item.requisito, siglaDoOrgao(nc.item.orgao, inspecao.uf), nc.estimativa.semRegra ? 'Sem regra' : emReais(nc.estimativa.valor)]),
       { columnStyles: { 0: { cellWidth: 8 }, 2: { cellWidth: 24 }, 3: { halign: 'right', cellWidth: 32 } } }
     );
   }
@@ -329,7 +333,7 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.setTextColor(...VERMELHO);
-    doc.text(t(`NC ${String(indice + 1).padStart(2, '0')} · ${nc.areaNome} · ${SIGLA_DO_ORGAO[it.orgao]} · gravidade ${it.gravidade.toLowerCase()}`), MARGEM + 4, y + 3.5);
+    doc.text(t(`NC ${String(indice + 1).padStart(2, '0')} · ${nc.areaNome} · ${siglaDoOrgao(it.orgao, inspecao.uf)} · gravidade ${it.gravidade.toLowerCase()}`), MARGEM + 4, y + 3.5);
     doc.setFontSize(10.5);
     doc.setTextColor(...PETROLEO);
     const reqLinhas = doc.splitTextToSize(t(it.requisito), UTIL - 8) as string[];
@@ -452,14 +456,15 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
   secao('6. Metodologia, base legal e tabela de multas');
   texto(
     'A inspeção foi feita em campo, área por área, com checklist baseado na NR-31 (segurança e saúde no trabalho na agricultura, pecuária, ' +
-      'silvicultura, exploração florestal e aquicultura) e nas exigências do Corpo de Bombeiros Militar da Bahia, da ANP, do MAPA/ADAB e do órgão ambiental. ' +
+      'silvicultura, exploração florestal e aquicultura) e nas exigências do Corpo de Bombeiros Militar do estado, da ANP, do MAPA e da defesa agropecuária estadual e do órgão ambiental. ' +
       'Cada requisito foi classificado como conforme, não conforme ou não aplicável, com registro fotográfico das evidências.'
   );
   texto(
     'A estimativa de multa de cada não conformidade aplica a regra do órgão competente: no MTE, para atividade rural, o valor por empregado em situação ' +
       'irregular (Lei 5.889/1973, art. 18) multiplicado pelos empregados expostos; nos demais órgãos, a faixa legal, posicionada pelo patamar escolhido ' +
       `(${Object.values(ROTULO_DO_PATAMAR).join('; ').toLowerCase()}). Na reincidência aplica-se o fator previsto na regra. ` +
-      'Valor arbitrado, quando informado, substitui o cálculo.',
+      'Valor arbitrado, quando informado, substitui o cálculo. As multas do Corpo de Bombeiros seguem a lei do estado do estabelecimento ' +
+      `(${inspecao.uf || 'UF não informada'}); valores em unidade fiscal estadual são convertidos pelo valor da unidade no ano.`,
     { espaco: 4 }
   );
   if (tabela) {
@@ -470,26 +475,27 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
       { tamanho: 8.5, cor: TINTA_2 }
     );
     const usadas = new Set(resumo.itensNaoConformes.map((nc) => nc.item.codigo_regra));
-    const regras = (tabela.regras || []).filter((r) => usadas.has(r.codigo));
-    const descreverValor = (r: RegraDeMulta) =>
-      r.tipo === 'FAIXA'
-        ? r.valor_minimo === r.valor_maximo
-          ? emReais(r.valor_minimo)
-          : `${emReais(r.valor_minimo)} a ${emReais(r.valor_maximo)}`
-        : r.tipo === 'POR_EMPREGADO'
-          ? `${emReais(r.valor_unitario)} por empregado`
-          : emReais(r.valor_unitario);
+    const regras = (tabela.regras || []).filter((r) => usadas.has(r.codigo) && (!r.uf || r.uf === inspecao.uf));
     if (regras.length > 0) {
       tabelaPdf(
         ['Regra aplicada', 'Base legal', 'Valor', 'Reincid.', 'Redução'],
         regras.map((r) => [
-          r.descricao,
+          r.uf ? `${r.descricao} (${r.uf})` : r.descricao,
           r.base_legal,
-          descreverValor(r),
+          descreverValorDaRegra(r),
           `×${r.fator_reincidencia || 1}`,
           r.desconto_percentual ? `${Math.round(r.desconto_percentual * 100)}%${r.desconto_condicao ? ` — ${r.desconto_condicao}` : ''}` : '—',
         ]),
         { columnStyles: { 2: { cellWidth: 30 }, 3: { cellWidth: 15, halign: 'center' } } }
+      );
+    }
+    const unidadesUsadas = new Set(regras.map((r) => r.unidade).filter(Boolean));
+    const indexadores = (tabela.indexadores || []).filter((i) => unidadesUsadas.has(i.codigo));
+    if (indexadores.length > 0) {
+      tabelaPdf(
+        ['Unidade fiscal', 'Valor usado', 'Fonte'],
+        indexadores.map((i) => [`${i.codigo} — ${i.descricao}`, `R$ ${i.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`, i.fonte || '—']),
+        { columnStyles: { 1: { halign: 'right', cellWidth: 28 } } }
       );
     }
   } else {

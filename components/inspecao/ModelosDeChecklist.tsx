@@ -241,7 +241,8 @@ function EditorDeItem({
   aoFechar: () => void;
   aoSalvar: (item: ItemDoModelo) => void;
 }) {
-  const regras = tabela?.regras || [];
+  // Uma opcao por codigo: regras estaduais (Corpo de Bombeiros) repetem o codigo em cada UF.
+  const regras = (tabela?.regras || []).filter((r, i, todas) => todas.findIndex((x) => x.codigo === r.codigo) === i);
   const [f, setF] = useState<ItemDoModelo>(
     item || {
       id: novoId('item'),
@@ -281,7 +282,7 @@ function EditorDeItem({
             {!regras.some((r) => r.codigo === f.codigo_regra) && <option value={f.codigo_regra}>{f.codigo_regra || '—'} (não está na tabela vigente)</option>}
             {regras.map((r) => (
               <option key={r.codigo} value={r.codigo}>
-                {SIGLA_DO_ORGAO[r.orgao]} · {r.descricao}
+                {SIGLA_DO_ORGAO[r.orgao]} · {r.descricao}{r.uf ? ' (regra estadual: vale a da UF da inspeção)' : ''}
               </option>
             ))}
           </select>

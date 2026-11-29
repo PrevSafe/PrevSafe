@@ -21,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type {
+  UF,
   AreaInspecionada,
   FotoDaInspecao,
   InspecaoDeCampo,
@@ -33,10 +34,14 @@ import type {
 import type { Client, ClientUnit } from '@/types';
 import {
   ORGAOS,
-  ROTULO_DO_ORGAO,
   ROTULO_DO_PATAMAR,
-  SIGLA_DO_ORGAO,
+  UFS,
   congelarTabela,
+  contextoDaInspecao,
+  descreverValorDaRegra,
+  rotuloDoOrgao,
+  siglaDoOrgao,
+  ufsDosBombeiros,
   emReais,
   estimarItem,
   pendenciasParaConcluir,
@@ -68,7 +73,7 @@ type Aba = 'CHECKLIST' | 'DADOS' | 'RESUMO';
 
 const COR_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
   MTE: 'bg-slate-100 text-slate-700 border-slate-200',
-  CBMBA: 'bg-red-50 text-red-700 border-red-200',
+  CBM: 'bg-red-50 text-red-700 border-red-200',
   ANP: 'bg-orange-50 text-orange-700 border-orange-200',
   MAPA_ADAB: 'bg-green-50 text-green-700 border-green-200',
   AMBIENTAL: 'bg-teal-50 text-teal-700 border-teal-200',
@@ -118,7 +123,12 @@ export function ColetaDaInspecao({
   const area = inspecao.areas.find((a) => a.id === areaId) || inspecao.areas[0];
   const cliente = clientes.find((c) => c.id === inspecao.client_id);
   const unidade = unidades.find((u) => u.id === inspecao.unit_id);
-  const contexto = { empregadosPadrao: inspecao.empregados_padrao || 1, patamarPadrao: inspecao.patamar_padrao };
+  const contexto = contextoDaInspecao(inspecao, tabela);
+  const uf = inspecao.uf;
+  // A tabela cobre o Corpo de Bombeiros desta UF?
+  const ufsCbm = ufsDosBombeiros(tabela);
+  const temItemCbm = inspecao.areas.some((a) => !a.nao_se_aplica && a.itens.some((i) => i.orgao === 'CBM'));
+  const cbmSemRegra = temItemCbm && Boolean(uf) && !ufsCbm.includes(uf as UF);
 
   const agora = () => new Date().toISOString();
 
@@ -298,6 +308,18 @@ export function ColetaDaInspecao({
             {inspecao.tabela_congelada?.versao}.
           </p>
         )}
+        {!uf && (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            Informe a UF do estabelecimento na aba Dados: a multa do Corpo de Bombeiros depende da lei de cada estado.
+          </p>
+        )}
+        {cbmSemRegra && (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            A tabela de multas não tem regras do Corpo de Bombeiros de {uf}
+            {ufsCbm.length ? ` (tem: ${ufsCbm.join(', ')})` : ''}. Esses itens ficam sem estimativa até a regra da UF ser cadastrada em Tabelas de
+            multas — ou informe o valor arbitrado.
+          </p>
+        )}
         {!tabela && (
           <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
             Nenhuma tabela de multas publicada cobre a data desta inspeção. A estimativa fica zerada até haver uma.
@@ -391,7 +413,7 @@ export function ColetaDaInspecao({
           {!area.nao_se_aplica && (
             <div className="space-y-3">
               {area.itens.map((it, indice) => {
-                const regra = regraPorCodigo(tabela, it.codigo_regra);
+                const regra = regraPorCodigo(tabela, it.codigo_regra, uf);
                 const estimativa = estimarItem(it, regra, contexto);
                 const expandido = aberto === it.id;
                 return (
@@ -406,12 +428,17 @@ export function ColetaDaInspecao({
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-tinta font-semibold leading-snug">{it.requisito}</p>
                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${COR_DO_ORGAO[it.orgao]}`}>{SIGLA_DO_ORGAO[it.orgao]}</span>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${COR_DO_ORGAO[it.orgao] || ''}`}>{siglaDoOrgao(it.orgao, uf)}</span>
                           <span className="text-[11px] text-tinta-2">{it.referencia}</span>
                           {it.ementa && <span className="text-[11px] text-tinta-3">· ementa {it.ementa}</span>}
                           <span className={`text-[11px] font-semibold ${COR_DA_GRAVIDADE[it.gravidade]}`}>· {it.gravidade.toLowerCase()}</span>
                           {it.avulso && <span className="text-[10px] font-bold text-purple-700">· avulso</span>}
                         </div>
+                        {it.orgao === 'CBM' && regra && (
+                          <p className="text-[11px] text-tinta-3 mt-0.5">
+                            {regra.base_legal} · {descreverValorDaRegra(regra)}
+                          </p>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -545,6 +572,33 @@ export function ColetaDaInspecao({
                   ))}
               </select>
             </label>
+            <label className="block">
+              <span className={CLASSE_ROTULO}>UF do estabelecimento (regras do Corpo de Bombeiros)</span>
+              <select
+                disabled={bloqueada}
+                value={inspecao.uf || ''}
+                onChange={(e) => atualizar((i) => ({ ...i, uf: (e.target.value || undefined) as UF | undefined, updated_at: agora() }))}
+                className={CLASSE_CAMPO}
+              >
+                <option value="">— Selecione —</option>
+                {UFS.map((u) => (
+                  <option key={u.uf} value={u.uf}>
+                    {u.uf} — {u.nome}
+                    {ufsDosBombeiros(tabela).includes(u.uf) ? '' : ' (sem regra de bombeiros na tabela)'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <CampoTexto
+              rotulo="Área construída (m²) — usada quando a multa varia pela área"
+              tipo="number"
+              valor={inspecao.area_construida_m2}
+              placeholder="Ex.: 850"
+              aoSalvar={(v) => {
+                const n = lerNumero(v);
+                if (!bloqueada) atualizar((i) => ({ ...i, area_construida_m2: n === undefined ? undefined : Math.max(0, n), updated_at: agora() }));
+              }}
+            />
             <CampoTexto rotulo="Inspetor" valor={inspecao.inspetor_nome} aoSalvar={(v) => atualizar((i) => ({ ...i, inspetor_nome: v, updated_at: agora() }))} />
             <CampoTexto
               rotulo="Registro profissional do inspetor"
@@ -649,7 +703,7 @@ export function ColetaDaInspecao({
             <div className="divide-y divide-borda">
               {ORGAOS.map((o) => (
                 <div key={o} className="flex items-center justify-between py-2 text-sm">
-                  <span className="text-tinta">{ROTULO_DO_ORGAO[o]}</span>
+                  <span className="text-tinta">{rotuloDoOrgao(o, uf)}</span>
                   <span className="text-right">
                     <span className="font-bold text-tinta">{emReais(resumo.porOrgao[o].valor)}</span>
                     <span className="block text-[11px] text-tinta-2">{resumo.porOrgao[o].naoConformes} não conforme(s)</span>
@@ -685,7 +739,7 @@ export function ColetaDaInspecao({
                     >
                       <span className="block text-sm text-tinta font-semibold">{nc.item.requisito}</span>
                       <span className="block text-[11px] text-tinta-2">
-                        {nc.areaNome} · {SIGLA_DO_ORGAO[nc.item.orgao]} · {nc.item.referencia} · {(nc.item.fotos || []).length} foto(s)
+                        {nc.areaNome} · {siglaDoOrgao(nc.item.orgao, uf)} · {nc.item.referencia} · {(nc.item.fotos || []).length} foto(s)
                       </span>
                     </button>
                     <span className={`text-sm font-bold shrink-0 ${nc.estimativa.semRegra ? 'text-amber-700' : 'text-red-700'}`}>
@@ -746,6 +800,7 @@ export function ColetaDaInspecao({
       {novoAvulso && (
         <ItemAvulsoModal
           tabela={tabela}
+          uf={uf}
           aoFechar={() => setNovoAvulso(false)}
           aoIncluir={(item) => {
             alterarArea(area.id, (a) => ({ ...a, itens: [...a.itens, item] }));
@@ -818,6 +873,11 @@ function DetalhesDaNaoConformidade({
           }}
         />
       )}
+      {tipo === 'POR_AREA' && (
+        <p className="text-[11px] text-tinta-2 sm:col-span-2">
+          A multa desta UF varia pela área construída: informe a área na aba Dados.
+        </p>
+      )}
       {tipo === 'FAIXA' && (
         <label className="block">
           <span className={CLASSE_ROTULO}>Patamar da multa</span>
@@ -863,14 +923,17 @@ function DetalhesDaNaoConformidade({
 
 function ItemAvulsoModal({
   tabela,
+  uf,
   aoFechar,
   aoIncluir,
 }: {
   tabela: { regras: TabelaDeMultas['regras'] } | null;
+  uf?: string;
   aoFechar: () => void;
   aoIncluir: (item: ItemInspecionado) => void;
 }) {
-  const regras = tabela?.regras || [];
+  // Uma opcao por codigo: a regra da UF da inspecao, ou a nacional.
+  const regras = (tabela?.regras || []).filter((r) => !r.uf || r.uf === uf);
   const [requisito, setRequisito] = useState('');
   const [referencia, setReferencia] = useState('');
   const [codigo, setCodigo] = useState(regras[0]?.codigo || '');
@@ -893,7 +956,7 @@ function ItemAvulsoModal({
           <select value={codigo} onChange={(e) => setCodigo(e.target.value)} className={CLASSE_CAMPO}>
             {regras.map((r) => (
               <option key={r.codigo} value={r.codigo}>
-                {SIGLA_DO_ORGAO[r.orgao]} · {r.descricao}
+                {siglaDoOrgao(r.orgao, r.uf)} · {r.descricao}
               </option>
             ))}
           </select>
