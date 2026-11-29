@@ -206,6 +206,16 @@ export const NAVIGATION_CODES: NavigationCodeItem[] = [
     badge: 'NR-07'
   },
 
+  {
+    code: '230',
+    aliases: ['inspecao', 'vistoria', 'multas', 'checklist'],
+    viewId: 'field-inspections',
+    title: 'Inspeções de Campo & Estimativa de Multas',
+    category: 'PROTEÇÃO & CIPA',
+    description: 'Checklist por área com fotos (offline), relatório PDF e tabelas de multas versionadas',
+    badge: 'NR-31'
+  },
+
   // ==========================================
   // 300 a 390 - SINISTRALIDADE & EVENTOS eSOCIAL
   // ==========================================

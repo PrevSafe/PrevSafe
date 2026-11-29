@@ -1,6 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import type { ModeloDeChecklist, TabelaDeMultas, InspecaoDeCampo } from '@/types/inspecao';
+import { modelosAoCarregar, tabelasAoCarregar, inspecoesAoCarregar, MODELOS_DO_SISTEMA, TABELAS_DO_SISTEMA } from '@/lib/inspecao/padroes';
 import { 
   Organization, 
   Profile, 
@@ -903,6 +905,13 @@ interface PrevSafeContextType {
   machinesEquipment: MachineEquipment[];
   chemicalProducts: ChemicalProduct[];
   trainingRequirements: TrainingRequirement[];
+  /** Inspecao de campo com estimativa de multas (types/inspecao.ts). */
+  inspectionTemplates: ModeloDeChecklist[];
+  setInspectionTemplates: React.Dispatch<React.SetStateAction<ModeloDeChecklist[]>>;
+  fineTables: TabelaDeMultas[];
+  setFineTables: React.Dispatch<React.SetStateAction<TabelaDeMultas[]>>;
+  fieldInspections: InspecaoDeCampo[];
+  setFieldInspections: React.Dispatch<React.SetStateAction<InspecaoDeCampo[]>>;
   ergonomicAssessments: ErgonomicAssessment[];
   addCipaProcess: (data: Omit<CipaManagementProcess, 'id'>) => CipaManagementProcess;
   updateCipaProcess: (id: string, updates: Partial<CipaManagementProcess>) => void;
@@ -1065,6 +1074,10 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   const [technicalResponsibilities, setTechnicalResponsibilities] = useState<TechnicalResponsibility[]>([]);
   const [machinesEquipment, setMachinesEquipment] = useState<MachineEquipment[]>([]);
   const [chemicalProducts, setChemicalProducts] = useState<ChemicalProduct[]>([]);
+  // Modelos e tabela de multas do sistema nascem presentes; as inspecoes, vazias.
+  const [inspectionTemplates, setInspectionTemplates] = useState<ModeloDeChecklist[]>(MODELOS_DO_SISTEMA);
+  const [fineTables, setFineTables] = useState<TabelaDeMultas[]>(TABELAS_DO_SISTEMA);
+  const [fieldInspections, setFieldInspections] = useState<InspecaoDeCampo[]>([]);
   const [trainingRequirements, setTrainingRequirements] = useState<TrainingRequirement[]>([]);
   const [ergonomicAssessments, setErgonomicAssessments] = useState<ErgonomicAssessment[]>([]);
   const [pgrActionPlan, setPgrActionPlan] = useState<PgrActionPlanItem[]>([]);
@@ -1171,6 +1184,11 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     apply(setTechnicalResponsibilities, list(parsed.technicalResponsibilities, []));
     apply(setMachinesEquipment, list(parsed.machinesEquipment, []));
     apply(setChemicalProducts, list(parsed.chemicalProducts, []));
+    // Os padroes do sistema entram sempre que faltarem: uma tabela de multas
+    // nova publicada pelo sistema chega tambem a quem ja usava o modulo.
+    apply(setInspectionTemplates, modelosAoCarregar(list<ModeloDeChecklist>(parsed.inspectionTemplates, MODELOS_DO_SISTEMA, 'inspectionTemplates')));
+    apply(setFineTables, tabelasAoCarregar(list<TabelaDeMultas>(parsed.fineTables, TABELAS_DO_SISTEMA, 'fineTables')));
+    apply(setFieldInspections, inspecoesAoCarregar(list<InspecaoDeCampo>(parsed.fieldInspections, [])));
     apply(setTrainingRequirements, list(parsed.trainingRequirements, []));
     apply(setErgonomicAssessments, list(parsed.ergonomicAssessments, []));
     apply(setPgrActionPlan, list(parsed.pgrActionPlan, []));
@@ -1261,7 +1279,10 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     chemicalProducts,
     trainingRequirements,
     ergonomicAssessments,
-    pgrActionPlan
+    pgrActionPlan,
+    inspectionTemplates,
+    fineTables,
+    fieldInspections
   }), [
     organization,
     esocialConfig,
@@ -1311,7 +1332,10 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     chemicalProducts,
     trainingRequirements,
     ergonomicAssessments,
-    pgrActionPlan
+    pgrActionPlan,
+    inspectionTemplates,
+    fineTables,
+    fieldInspections
   ]);
 
   // Cache local: nao e mais a fonte da verdade, e sim a copia que permite abrir
@@ -8363,6 +8387,9 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     setSstSignatures(INITIAL_SST_DOCUMENT_SIGNATURES);
     setCipaProcesses(INITIAL_CIPA_PROCESSES);
     setPgrActionPlan([]);
+    setInspectionTemplates(MODELOS_DO_SISTEMA);
+    setFineTables(TABELAS_DO_SISTEMA);
+    setFieldInspections([]);
     setEsocialConfig(INITIAL_ESOCIAL_CONFIG);
     setActiveTenantContext(null);
     if (typeof localStorage !== 'undefined') {
@@ -8483,6 +8510,12 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     deleteMachineEquipment,
     chemicalProducts,
     addChemicalProduct,
+    inspectionTemplates,
+    setInspectionTemplates,
+    fineTables,
+    setFineTables,
+    fieldInspections,
+    setFieldInspections,
     updateChemicalProduct,
     deleteChemicalProduct,
     trainingRequirements,
@@ -8806,6 +8839,12 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     deleteMachineEquipment,
     chemicalProducts,
     addChemicalProduct,
+    inspectionTemplates,
+    setInspectionTemplates,
+    fineTables,
+    setFineTables,
+    fieldInspections,
+    setFieldInspections,
     updateChemicalProduct,
     deleteChemicalProduct,
     trainingRequirements,

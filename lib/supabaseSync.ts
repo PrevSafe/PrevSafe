@@ -72,6 +72,10 @@ export const SYNCED_COLLECTIONS = [
   'trainingRequirements',
   'ergonomicAssessments',
   'pgrActionPlan',
+  // Inspecao de campo com estimativa de multas (types/inspecao.ts).
+  'inspectionTemplates',
+  'fineTables',
+  'fieldInspections',
 ] as const;
 
 export type SyncedCollection = (typeof SYNCED_COLLECTIONS)[number];

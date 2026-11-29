@@ -41,6 +41,7 @@ import {
   UserCheck,
   Users,
   Vote,
+  ClipboardCheck,
 } from 'lucide-react';
 
 export interface MenuItem {
@@ -171,6 +172,15 @@ export function montarCatalogo({
           code: '210',
           badge: 'NR-05/31/22',
           badgeColor: 'bg-teal-500',
+          highlight: true
+        },
+        {
+          id: 'field-inspections',
+          label: 'Inspeções de Campo & Multas',
+          icon: ClipboardCheck,
+          code: '230',
+          badge: 'NR-31 · offline',
+          badgeColor: 'bg-rose-500',
           highlight: true
         },
       ]
