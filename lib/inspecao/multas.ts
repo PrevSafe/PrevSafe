@@ -26,6 +26,7 @@
 
 import type {
   AreaInspecionada,
+  FaixaDeEmpregados,
   Indexador,
   UF,
   InspecaoDeCampo,
@@ -38,7 +39,7 @@ import type {
   TabelaDeMultas,
 } from '@/types/inspecao';
 
-export const ORGAOS: OrgaoFiscalizador[] = ['MTE', 'CBM', 'ANP', 'MAPA_ADAB', 'AMBIENTAL'];
+export const ORGAOS: OrgaoFiscalizador[] = ['MTE', 'CBM', 'VISA', 'ANP', 'MAPA_ADAB', 'AMBIENTAL'];
 
 export const UFS: Array<{ uf: UF; nome: string }> = [
   { uf: 'AC', nome: 'Acre' }, { uf: 'AL', nome: 'Alagoas' }, { uf: 'AP', nome: 'Amapá' }, { uf: 'AM', nome: 'Amazonas' },
@@ -66,6 +67,7 @@ export const ROTULO_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
   ANP: 'ANP — Combustíveis',
   MAPA_ADAB: 'MAPA / defesa agropecuária — Agrotóxicos',
   AMBIENTAL: 'Ambiental — órgão estadual / IBAMA',
+  VISA: 'Vigilância Sanitária (ANVISA / estadual / municipal)',
 };
 
 export const SIGLA_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
@@ -74,6 +76,7 @@ export const SIGLA_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
   ANP: 'ANP',
   MAPA_ADAB: 'MAPA',
   AMBIENTAL: 'Ambiental',
+  VISA: 'VISA',
 };
 
 /** Posicao do patamar dentro da faixa minimo-maximo. */
@@ -229,7 +232,10 @@ export interface EstimativaDoItem {
 }
 
 export interface ContextoDoCalculo {
+  /** Expostos: vale para regras POR_EMPREGADO (a area pode mudar). */
   empregadosPadrao: number;
+  /** Empregados do estabelecimento: faixa do Anexo I da NR-28 (a area nao muda). */
+  empregadosDoEstabelecimento?: number;
   patamarPadrao: PatamarDaMulta;
   uf?: string | null;
   areaM2?: number | null;
@@ -283,10 +289,12 @@ export function estimarItem(
       return { valor: 0, valorComDesconto: 0, memoria: `Valor da unidade ${regra.unidade} não informado na tabela`, semRegra: true };
     }
     paraReais = ind.valor;
-    sufixoUnidade = ` × ${emReais(ind.valor)}/${regra.unidade}`;
+    sufixoUnidade = ` × R$ ${ind.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}/${regra.unidade}`;
   }
 
-  const fator = item.reincidente ? Math.max(1, numero(regra.fator_reincidencia) ?? 1) : 1;
+  const fator = item.reincidente && !(regra.tipo === 'FAIXA_POR_EMPREGADOS' && (numero(regra.valor_reincidencia) ?? 0) > 0)
+    ? Math.max(1, numero(regra.fator_reincidencia) ?? 1)
+    : 1;
   const sufixoReinc = item.reincidente && fator > 1 ? ` × ${fator} (reincidência)` : '';
   let base = 0; // na unidade da regra
   let memoria = '';
@@ -310,6 +318,29 @@ export function estimarItem(
     memoria = minimo === maximo
       ? `Valor fixado em ${quantia(minimo, regra.unidade)}`
       : `Faixa ${quantia(minimo, regra.unidade)} a ${quantia(maximo, regra.unidade)}, patamar ${ROTULO_DO_PATAMAR[patamar].toLowerCase()}`;
+    if (regra.unidade) memoria += ` = ${quantia(arredondar(base), regra.unidade)}`;
+  } else if (regra.tipo === 'FAIXA_POR_EMPREGADOS') {
+    const total = Math.max(1, Math.round(numero(contexto.empregadosDoEstabelecimento) ?? contexto.empregadosPadrao ?? 1));
+    const faixa = faixaDeEmpregados(regra.faixas_empregados, total);
+    const reincidenciaFixa = numero(regra.valor_reincidencia);
+    if (item.reincidente && reincidenciaFixa !== undefined && reincidenciaFixa > 0) {
+      const valorR = arredondar(reincidenciaFixa * paraReais);
+      const descontoR = regra.desconto_percentual || 0;
+      return {
+        valor: valorR,
+        valorComDesconto: arredondar(valorR * (1 - descontoR)),
+        memoria: `Reincidência: valor fixo de ${quantia(reincidenciaFixa, regra.unidade)}${sufixoUnidade}`,
+        semRegra: false,
+      };
+    }
+    if (!faixa) {
+      return { valor: 0, valorComDesconto: 0, memoria: 'Regra sem faixas de empregados', semRegra: true };
+    }
+    const patamar = item.patamar || contexto.patamarPadrao || 'MINIMO';
+    const minimo = numero(faixa.minimo) ?? 0;
+    const maximo = Math.max(minimo, numero(faixa.maximo) ?? minimo);
+    base = minimo + (maximo - minimo) * FRACAO_DO_PATAMAR[patamar];
+    memoria = `${total} empregado(s) no estabelecimento: faixa ${rotuloDaFaixaDeEmpregados(regra.faixas_empregados, faixa)}, ${quantia(minimo, regra.unidade)} a ${quantia(maximo, regra.unidade)}, patamar ${ROTULO_DO_PATAMAR[patamar].toLowerCase()}`;
     if (regra.unidade) memoria += ` = ${quantia(arredondar(base), regra.unidade)}`;
   } else if (regra.tipo === 'POR_AREA') {
     const faixas = [...(regra.faixas_area || [])].sort((a, b) => (a.ate_m2 ?? Infinity) - (b.ate_m2 ?? Infinity));
@@ -381,12 +412,66 @@ function itensDaArea(area: AreaInspecionada): ItemInspecionado[] {
   return area.nao_se_aplica ? [] : (area.itens || []);
 }
 
+/** Faixas em ordem crescente; a ultima (ate = null) cobre o resto. */
+function faixasOrdenadas(faixas: FaixaDeEmpregados[] | undefined): FaixaDeEmpregados[] {
+  return [...(faixas || [])].sort((a, b) => (a.ate ?? Infinity) - (b.ate ?? Infinity));
+}
+
+export function faixaDeEmpregados(faixas: FaixaDeEmpregados[] | undefined, total: number): FaixaDeEmpregados | undefined {
+  const fs = faixasOrdenadas(faixas);
+  return fs.find((f) => f.ate === null || total <= f.ate) || fs[fs.length - 1];
+}
+
+/** "101 a 250", "1 a 10", "mais de 1000". */
+export function rotuloDaFaixaDeEmpregados(faixas: FaixaDeEmpregados[] | undefined, faixa: FaixaDeEmpregados): string {
+  const fs = faixasOrdenadas(faixas);
+  const i = fs.indexOf(faixa);
+  const de = i <= 0 ? 1 : (fs[i - 1].ate ?? 0) + 1;
+  return faixa.ate === null ? `mais de ${de - 1}` : `${de} a ${faixa.ate}`;
+}
+
+/** "10=630-729; 25=730-830; *=1508-1646" (ate empregados = minimo-maximo). */
+export function faixasDeEmpregadosParaTexto(faixas?: FaixaDeEmpregados[], separador = '; '): string {
+  const n = (v: number) => String(v).replace('.', ',');
+  return faixasOrdenadas(faixas)
+    .map((f) => `${f.ate === null ? '*' : f.ate}=${n(f.minimo)}-${n(f.maximo)}`)
+    .join(separador);
+}
+
+export function textoParaFaixasDeEmpregados(texto: string): FaixaDeEmpregados[] | undefined {
+  const lerN = (x: string) => {
+    const t = String(x || '').trim().replace(/\s/g, '');
+    if (!t) return undefined;
+    const v = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+    return Number.isFinite(v) ? v : undefined;
+  };
+  const faixas = String(texto || '')
+    .split(/;|\n/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => {
+      const [ate, valores = ''] = x.split('=').map((y) => y.trim());
+      const [min, max] = valores.split(/\s*[-–]\s*/);
+      const minimo = lerN(min) ?? 0;
+      return { ate: ate === '*' || ate === '' ? null : lerN(ate) ?? null, minimo, maximo: lerN(max) ?? minimo };
+    });
+  return faixas.length ? faixas : undefined;
+}
+
+/** Orgaos com algum item na inspecao (os demais nao aparecem no resumo). */
+export function orgaosDaInspecao(inspecao: Pick<InspecaoDeCampo, 'areas'>): OrgaoFiscalizador[] {
+  const presentes = new Set((inspecao.areas || []).flatMap((a) => (a.itens || []).map((i) => i.orgao)));
+  const lista = ORGAOS.filter((o) => presentes.has(o));
+  return lista.length ? lista : ORGAOS;
+}
+
 export function contextoDaInspecao(
   inspecao: Pick<InspecaoDeCampo, 'empregados_padrao' | 'patamar_padrao' | 'uf' | 'area_construida_m2'>,
   tabela: Pick<TabelaDeMultas, 'indexadores'> | null
 ): ContextoDoCalculo {
   return {
     empregadosPadrao: Math.max(1, Math.round(numero(inspecao.empregados_padrao) ?? 1)),
+    empregadosDoEstabelecimento: Math.max(1, Math.round(numero(inspecao.empregados_padrao) ?? 1)),
     patamarPadrao: inspecao.patamar_padrao || 'MINIMO',
     uf: inspecao.uf || null,
     areaM2: numero(inspecao.area_construida_m2) ?? null,
@@ -528,6 +613,12 @@ export function problemasDaTabela(
       if (min === undefined || min < 0) problemas.push(`${nome}: informe o valor mínimo.`);
       if (max === undefined || max <= 0) problemas.push(`${nome}: informe o valor máximo.`);
       if (min !== undefined && max !== undefined && min > max) problemas.push(`${nome}: mínimo maior que o máximo.`);
+    } else if (r.tipo === 'FAIXA_POR_EMPREGADOS') {
+      const faixas = r.faixas_empregados || [];
+      if (faixas.length === 0) problemas.push(`${nome}: informe as faixas de empregados.`);
+      if (faixas.some((f) => !(numero(f.minimo) !== undefined && numero(f.maximo) !== undefined && (f.minimo as number) >= 0 && (f.maximo as number) >= (f.minimo as number))))
+        problemas.push(`${nome}: faixa de empregados com mínimo/máximo inválido.`);
+      if (faixas.filter((f) => f.ate === null).length !== 1) problemas.push(`${nome}: a última faixa de empregados deve ficar em aberto ("mais de").`);
     } else if (r.tipo === 'POR_AREA') {
       const faixas = r.faixas_area || [];
       if (faixas.length === 0) problemas.push(`${nome}: informe as faixas de área.`);
@@ -564,6 +655,10 @@ export function descreverValorDaRegra(r: RegraDeMulta): string {
   const q = (v?: number) => quantia(numero(v) ?? 0, r.unidade);
   if (r.tipo === 'FAIXA') return r.valor_minimo === r.valor_maximo ? q(r.valor_minimo) : `${q(r.valor_minimo)} a ${q(r.valor_maximo)}`;
   if (r.tipo === 'POR_EMPREGADO') return `${q(r.valor_unitario)} por empregado`;
+  if (r.tipo === 'FAIXA_POR_EMPREGADOS') {
+    const fs = faixasOrdenadas(r.faixas_empregados);
+    return fs.length ? `${q(fs[0].minimo)} a ${q(fs[fs.length - 1].maximo)} conforme o nº de empregados` : '—';
+  }
   if (r.tipo === 'POR_AREA') {
     const fs = [...(r.faixas_area || [])].sort((a, b) => (a.ate_m2 ?? Infinity) - (b.ate_m2 ?? Infinity));
     return fs.length ? `${q(fs[0].valor)} a ${q(fs[fs.length - 1].valor)} conforme a área` : '—';

@@ -9,7 +9,7 @@
  */
 import * as XLSX from 'xlsx';
 import type { FaixaDeArea, Indexador, OrgaoFiscalizador, RegraDeMulta, TabelaDeMultas, TipoDeCalculo } from '@/types/inspecao';
-import { ORGAOS, normalizarUf } from '@/lib/inspecao/multas';
+import { ORGAOS, faixasDeEmpregadosParaTexto, normalizarUf, textoParaFaixasDeEmpregados } from '@/lib/inspecao/multas';
 
 const COLUNAS: Array<keyof RegraDeMulta> = [
   'codigo',
@@ -24,6 +24,8 @@ const COLUNAS: Array<keyof RegraDeMulta> = [
   'valor_maximo',
   'teto',
   'faixas_area',
+  'faixas_empregados',
+  'valor_reincidencia',
   'fator_reincidencia',
   'desconto_percentual',
   'desconto_condicao',
@@ -36,11 +38,12 @@ const NUMERICAS = new Set<keyof RegraDeMulta>([
   'valor_minimo',
   'valor_maximo',
   'teto',
+  'valor_reincidencia',
   'fator_reincidencia',
   'desconto_percentual',
 ]);
 
-const TIPOS: TipoDeCalculo[] = ['POR_EMPREGADO', 'FAIXA', 'FIXO', 'POR_AREA'];
+const TIPOS: TipoDeCalculo[] = ['POR_EMPREGADO', 'FAIXA', 'FIXO', 'POR_AREA', 'FAIXA_POR_EMPREGADOS'];
 
 /** "200=150; 930=400; *=2400" <-> faixas. */
 function faixasParaTexto(faixas?: FaixaDeArea[]): string {
@@ -61,7 +64,15 @@ const chave = (codigo: string, uf?: string) => `${codigo}|${uf || ''}`;
 
 export function exportarTabela(tabela: TabelaDeMultas): void {
   const linhas = tabela.regras.map((r) =>
-    COLUNAS.map((c) => (c === 'faixas_area' ? faixasParaTexto(r.faixas_area) : r[c] === undefined ? '' : (r[c] as any)))
+    COLUNAS.map((c) =>
+      c === 'faixas_area'
+        ? faixasParaTexto(r.faixas_area)
+        : c === 'faixas_empregados'
+          ? faixasDeEmpregadosParaTexto(r.faixas_empregados)
+          : r[c] === undefined
+            ? ''
+            : (r[c] as any)
+    )
   );
   const folha = XLSX.utils.aoa_to_sheet([COLUNAS as string[], ...linhas]);
   folha['!cols'] = COLUNAS.map((c) => ({ wch: c === 'descricao' || c === 'outras_sancoes' || c === 'observacao' ? 50 : c === 'base_legal' ? 40 : 16 }));
@@ -79,6 +90,8 @@ export function exportarTabela(tabela: TabelaDeMultas): void {
     ['uf: deixe vazio para regra nacional; Corpo de Bombeiros exige a UF (uma linha por estado, mesmo código).'],
     ['unidade: vazio = reais; ou o código de uma unidade da aba Unidades (UFESP, UFEMG, UPF-RS...).'],
     ['faixas_area (tipo POR_AREA): "200=150; 930=400; *=2400" — até m² = valor; * = acima da última.'],
+    ['faixas_empregados (tipo FAIXA_POR_EMPREGADOS, NR-28): "10=630-729; 25=730-830; *=1508-1646" — até N empregados = mínimo-máximo.'],
+    ['valor_reincidencia: valor que substitui o cálculo na reincidência (NR-28: 6304 UFIR em segurança, 3782 em medicina).'],
     ['Aba Unidades: atualize o valor do ano de cada unidade fiscal.'],
   ]);
   const unidades = XLSX.utils.aoa_to_sheet([
@@ -145,6 +158,9 @@ export function aplicarLinhas(atuais: RegraDeMulta[], linhas: Array<Record<strin
       } else if (coluna === 'faixas_area') {
         const f = textoParaFaixas(String(v));
         if (f) campos.faixas_area = f;
+      } else if (coluna === 'faixas_empregados') {
+        const f = textoParaFaixasDeEmpregados(String(v));
+        if (f) campos.faixas_empregados = f;
       } else if (coluna === 'orgao') {
         const bruto = String(v).trim().toUpperCase().replace('/', '_');
         const o = (bruto === 'CBMBA' || bruto.startsWith('CBM') ? 'CBM' : bruto) as OrgaoFiscalizador;

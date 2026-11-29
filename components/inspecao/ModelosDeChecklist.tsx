@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, CopyPlus, ListChecks, Plus, Signpost, Trash2 } from 'lucide-react';
-import type { AreaDoModelo, GravidadeDoItem, ItemDoModelo, ModeloDeChecklist, TabelaDeMultas } from '@/types/inspecao';
+import type { AreaDoModelo, GravidadeDoItem, ItemDoModelo, ModeloDeChecklist, RamoDeAtividade, TabelaDeMultas } from '@/types/inspecao';
 import { SIGLA_DO_ORGAO, codigosSemRegra } from '@/lib/inspecao/multas';
 import { novoId } from '@/lib/datas';
 import { imagemDaPlaca, placaPorCodigo } from '@/lib/inspecao/placas';
+import { ROTULO_DO_RAMO } from '@/lib/inspecao/ramos';
 import { EscolherPlacasModal } from '@/components/inspecao/EscolherPlacas';
 import { CampoTexto, CLASSE_BOTAO_PRIMARIO, CLASSE_BOTAO_SECUNDARIO, CLASSE_CAMPO, CLASSE_CARTAO, CLASSE_ROTULO, Modal } from '@/components/inspecao/comum';
 
@@ -79,7 +80,8 @@ export function ModelosDeChecklist({
           >
             <span className="block text-sm font-bold text-tinta">{m.nome}</span>
             <span className="block text-[11px] text-tinta-2">
-              {m.origem === 'PADRAO_DO_SISTEMA' ? 'Do sistema' : 'Personalizado'} · {m.areas.reduce((n, a) => n + a.itens.length, 0)} itens
+              {m.origem === 'PADRAO_DO_SISTEMA' ? 'Do sistema' : 'Personalizado'}
+              {m.ramo ? ` · ${ROTULO_DO_RAMO[m.ramo].split(' (')[0]}` : ''} · {m.areas.reduce((n, a) => n + a.itens.length, 0)} itens
               {!m.ativo && ' · inativo'}
             </span>
           </button>
@@ -90,8 +92,23 @@ export function ModelosDeChecklist({
         <div className={`${CLASSE_CARTAO} p-4 space-y-3`}>
           <div className="flex items-start justify-between gap-3 flex-wrap">
             {editavel ? (
-              <div className="flex-1 min-w-[16rem]">
+              <div className="flex-1 min-w-[16rem] grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <CampoTexto rotulo="Nome do modelo" valor={modelo.nome} aoSalvar={(v) => alterar((m) => ({ ...m, nome: v || m.nome }))} />
+                <label className="block">
+                  <span className={CLASSE_ROTULO}>Ramo (sugere o modelo pela CNAE do cliente)</span>
+                  <select
+                    value={modelo.ramo || ''}
+                    onChange={(e) => alterar((m) => ({ ...m, ramo: (e.target.value || undefined) as RamoDeAtividade | undefined }))}
+                    className={CLASSE_CAMPO}
+                  >
+                    <option value="">— Sem ramo —</option>
+                    {(Object.keys(ROTULO_DO_RAMO) as RamoDeAtividade[]).map((r) => (
+                      <option key={r} value={r}>
+                        {ROTULO_DO_RAMO[r]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
             ) : (
               <div>
@@ -167,7 +184,7 @@ export function ModelosDeChecklist({
                               <span className="block text-tinta font-semibold">{it.requisito}</span>
                               <span className="block text-tinta-2">
                                 {SIGLA_DO_ORGAO[it.orgao]} · {it.referencia} · {it.codigo_regra}
-                                {it.ementa ? ` · ementa ${it.ementa}` : it.ementa_a_conferir ? ' · ementa a conferir' : ''}
+                                {it.ementa ? ` · ementa ${it.ementa}${it.ementa_a_conferir ? ' (a conferir)' : ''}` : it.ementa_a_conferir ? ' · ementa a conferir' : ''}
                               </span>
                             </span>
                             {editavel && (

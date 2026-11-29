@@ -49,6 +49,8 @@ export const PLACAS: Placa[] = [
   { codigo: 'AL-13', titulo: 'CERCA ELETRIFICADA', tamanho: '15×30 cm', categoria: 'Alerta' },
   { codigo: 'AL-14', titulo: 'ESPAÇO CONFINADO — ENTRADA SÓ COM PERMISSÃO', tamanho: '30×40 cm', categoria: 'Alerta' },
   { codigo: 'AL-15', titulo: 'PISO ESCORREGADIO', tamanho: '20×30 cm', categoria: 'Alerta' },
+  { codigo: 'AL-16', titulo: 'EMPILHADEIRAS EM OPERAÇÃO', tamanho: '30×40 cm', categoria: 'Alerta' },
+  { codigo: 'AL-17', titulo: 'CÂMARA FRIA — BAIXA TEMPERATURA — USE VESTIMENTA TÉRMICA', tamanho: '30×40 cm', categoria: 'Alerta' },
   { codigo: 'OB-01', titulo: 'USO OBRIGATÓRIO DE EPI NESTA ÁREA', tamanho: '30×40 cm', categoria: 'Obrigação' },
   { codigo: 'OB-02', titulo: 'USO OBRIGATÓRIO DE PROTETOR AURICULAR', tamanho: '20×30 cm', categoria: 'Obrigação' },
   { codigo: 'OB-03', titulo: 'USO OBRIGATÓRIO DE ÓCULOS OU PROTETOR FACIAL', tamanho: '20×30 cm', categoria: 'Obrigação' },
@@ -61,6 +63,9 @@ export const PLACAS: Placa[] = [
   { codigo: 'OB-10', titulo: 'DESLIGUE O MOTOR PARA ABASTECER', tamanho: '30×40 cm', categoria: 'Obrigação' },
   { codigo: 'OB-11', titulo: 'MANTENHA OS CILINDROS PRESOS E COM CAPACETE', tamanho: '20×30 cm', categoria: 'Obrigação' },
   { codigo: 'OB-12', titulo: 'MANTENHA AS PROTEÇÕES NO LUGAR', tamanho: 'adesivo 15×20 cm', categoria: 'Obrigação' },
+  { codigo: 'OB-13', titulo: 'USO OBRIGATÓRIO DE TOUCA NA ÁREA DE MANIPULAÇÃO DE ALIMENTOS', tamanho: '20×30 cm', categoria: 'Obrigação' },
+  { codigo: 'OB-14', titulo: 'LAVE AS MÃOS ANTES DE MANIPULAR ALIMENTOS', tamanho: '20×30 cm', categoria: 'Obrigação' },
+  { codigo: 'OB-15', titulo: 'USO OBRIGATÓRIO DE LUVA DE MALHA DE AÇO NO CORTE E NA DESOSSA', tamanho: '20×30 cm', categoria: 'Obrigação' },
   { codigo: 'AG-01', titulo: 'ÁREA COM APLICAÇÃO DE AGROTÓXICO — ENTRADA PROIBIDA ATÉ A LIBERAÇÃO', tamanho: '40×60 cm', categoria: 'Agrotóxicos' },
   { codigo: 'AG-02', titulo: 'DEPÓSITO DE AGROTÓXICOS — CUIDADO VENENO — ACESSO RESTRITO', tamanho: '40×60 cm', categoria: 'Agrotóxicos' },
   { codigo: 'AG-03', titulo: 'ÁREA DE PREPARO DE CALDA — ACESSO RESTRITO', tamanho: '30×40 cm', categoria: 'Agrotóxicos' },
@@ -88,6 +93,8 @@ export const PLACAS: Placa[] = [
   { codigo: 'ID-03', titulo: 'CRACHÁ DE OPERADOR AUTORIZADO', tamanho: '5,4×8,6 cm', categoria: 'Identificação' },
   { codigo: 'ID-05', titulo: 'QUADRO ELÉTRICO — CIRCUITOS IDENTIFICADOS — TENSÃO', tamanho: 'etiquetas + 20×30 cm', categoria: 'Identificação' },
   { codigo: 'ID-06', titulo: 'INSTRUÇÕES DE SEGURANÇA NO VEÍCULO DE TRANSPORTE', tamanho: 'A4 plastificado', categoria: 'Identificação' },
+  { codigo: 'ID-07', titulo: 'CARGA MÁXIMA — [ ] kg', tamanho: '20×30 cm', categoria: 'Identificação' },
+  { codigo: 'ID-08', titulo: 'VASO DE PRESSÃO — identificação (nº, categoria, PMTA, fluido)', tamanho: '20×30 cm', categoria: 'Identificação' },
 ];
 
 export const CATEGORIAS_DE_PLACA: CategoriaDePlaca[] = [

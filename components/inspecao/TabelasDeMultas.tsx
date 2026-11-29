@@ -12,6 +12,8 @@ import {
   siglaDoOrgao,
   diferencasEntreVersoes,
   emReais,
+  faixasDeEmpregadosParaTexto,
+  textoParaFaixasDeEmpregados,
   fimDaVigencia,
   problemasDaTabela,
   tabelaVigenteEm,
@@ -35,6 +37,7 @@ const ROTULO_DO_TIPO: Record<TipoDeCalculo, string> = {
   FAIXA: 'Faixa (mín.–máx.)',
   FIXO: 'Valor fixo',
   POR_AREA: 'Por área construída',
+  FAIXA_POR_EMPREGADOS: 'Faixa por nº de empregados (NR-28)',
 };
 
 const chaveDaRegra = (r: Pick<RegraDeMulta, 'codigo' | 'uf'>) => `${r.codigo}|${r.uf || ''}`;
@@ -509,6 +512,7 @@ function EditorDeRegra({
   const novaChave = chaveDaRegra({ codigo: f.codigo.trim(), uf: f.uf });
   const codigoRepetido = novaChave !== chaveOriginal && chavesExistentes.includes(novaChave);
   const [faixasTexto, setFaixasTexto] = useState(textoDasFaixas(f.faixas_area));
+  const [faixasEmpTexto, setFaixasEmpTexto] = useState(faixasDeEmpregadosParaTexto(f.faixas_empregados, '\n'));
 
   return (
     <Modal titulo={regra ? `Editar regra ${regra.codigo}` : 'Nova regra'} aoFechar={aoFechar}>
@@ -587,6 +591,30 @@ function EditorDeRegra({
               className={CLASSE_CAMPO}
             />
           </label>
+        ) : f.tipo === 'FAIXA_POR_EMPREGADOS' ? (
+          <>
+            <label className="block sm:col-span-2">
+              <span className={CLASSE_ROTULO}>
+                Faixas por empregados do estabelecimento — uma por linha: &quot;até N = mínimo-máximo&quot;; a última com * (mais de)
+              </span>
+              <textarea
+                rows={8}
+                value={faixasEmpTexto}
+                placeholder={'10=630-729\n25=730-830\n50=831-936\n*=1508-1646'}
+                onChange={(e) => setFaixasEmpTexto(e.target.value)}
+                onBlur={() => setF({ ...f, faixas_empregados: textoParaFaixasDeEmpregados(faixasEmpTexto) })}
+                className={CLASSE_CAMPO}
+              />
+            </label>
+            <label className="block">
+              <span className={CLASSE_ROTULO}>Valor na reincidência (substitui o cálculo)</span>
+              <input
+                defaultValue={num(f.valor_reincidencia)}
+                onBlur={(e) => setF({ ...f, valor_reincidencia: lerNumero(e.target.value) })}
+                className={CLASSE_CAMPO}
+              />
+            </label>
+          </>
         ) : f.tipo === 'FAIXA' ? (
           <>
             <label className="block">
@@ -646,7 +674,13 @@ function EditorDeRegra({
         className={`${CLASSE_BOTAO_PRIMARIO} w-full`}
         onClick={() =>
           aoSalvar(
-            { ...f, codigo: f.codigo.trim(), faixas_area: f.tipo === 'POR_AREA' ? lerFaixas(faixasTexto) : undefined },
+            {
+              ...f,
+              codigo: f.codigo.trim(),
+              faixas_area: f.tipo === 'POR_AREA' ? lerFaixas(faixasTexto) : undefined,
+              faixas_empregados: f.tipo === 'FAIXA_POR_EMPREGADOS' ? textoParaFaixasDeEmpregados(faixasEmpTexto) : undefined,
+              valor_reincidencia: f.tipo === 'FAIXA_POR_EMPREGADOS' ? f.valor_reincidencia : undefined,
+            },
             chaveOriginal
           )
         }

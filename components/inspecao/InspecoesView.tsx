@@ -13,6 +13,7 @@ import { ColetaDaInspecao } from '@/components/inspecao/ColetaDaInspecao';
 import { TabelasDeMultas } from '@/components/inspecao/TabelasDeMultas';
 import { ModelosDeChecklist } from '@/components/inspecao/ModelosDeChecklist';
 import { CLASSE_BOTAO_PRIMARIO, CLASSE_CAMPO, CLASSE_CARTAO, CLASSE_ROTULO, Modal, useOnline } from '@/components/inspecao/comum';
+import { ROTULO_DO_RAMO, modeloSugerido, ramoPelaCnae } from '@/lib/inspecao/ramos';
 
 type Aba = 'INSPECOES' | 'TABELAS' | 'MODELOS';
 
@@ -356,7 +357,8 @@ function NovaInspecao({
   const ativos = clientes.filter((c) => c.status !== 'INACTIVE');
   const [clienteId, setClienteId] = useState(ativos.some((c) => c.id === clientePadrao) ? clientePadrao || '' : ativos[0]?.id || '');
   const [unidadeId, setUnidadeId] = useState('');
-  const [modeloId, setModeloId] = useState(modelos[0]?.id || '');
+  // Modelo escolhido a mao; vazio = o sugerido pela CNAE (ou o primeiro).
+  const [modeloEscolhido, setModeloEscolhido] = useState('');
   const [data, setData] = useState(dataDeHoje());
   const [empregados, setEmpregados] = useState('');
   const [patamar, setPatamar] = useState<PatamarDaMulta>('MINIMO');
@@ -368,6 +370,10 @@ function NovaInspecao({
   const unidadesDoCliente = unidades.filter((u) => u.client_id === clienteId);
   const unidade = unidadesDoCliente.find((u) => u.id === unidadeId);
   const sugestao = Math.max(1, unidade?.employee_count || cliente?.employee_count || 1);
+  const cnae = unidade?.cnae || cliente?.main_cnae || '';
+  const ramo = ramoPelaCnae(cnae);
+  const sugerido = modeloSugerido(modelos, ramo);
+  const modeloId = modeloEscolhido || sugerido?.id || modelos[0]?.id || '';
   const modelo = modelos.find((m) => m.id === modeloId);
   const ufDoCadastro = normalizarUf(unidade?.state) || normalizarUf(cliente?.state);
   const uf = (ufEscolhida || ufDoCadastro || '') as UF | '';
@@ -382,11 +388,13 @@ function NovaInspecao({
       organization_id: organizationId,
       client_id: cliente.id,
       unit_id: unidade?.id,
-      titulo: `Inspeção ${modelo.norma_principal} — ${cliente.trade_name || cliente.legal_name}${unidade ? ` (${unidade.name})` : ''}`,
+      titulo: `Inspeção ${modelo.norma_principal.length <= 12 ? modelo.norma_principal : modelo.ramo ? ROTULO_DO_RAMO[modelo.ramo].split(' (')[0] : modelo.nome} — ${cliente.trade_name || cliente.legal_name}${unidade ? ` (${unidade.name})` : ''}`,
       data_inspecao: data,
       modelo_id: modelo.id,
       modelo_nome: modelo.nome,
       modelo_versao: modelo.versao,
+      norma_principal: modelo.norma_principal,
+      ramo: modelo.ramo,
       inspetor_nome: inspetor,
       inspetor_registro: registro || undefined,
       inspetor_profile_id: inspetorId,
@@ -431,13 +439,19 @@ function NovaInspecao({
           </label>
           <label className="block">
             <span className={CLASSE_ROTULO}>Modelo de checklist</span>
-            <select value={modeloId} onChange={(e) => setModeloId(e.target.value)} className={CLASSE_CAMPO}>
+            <select value={modeloId} onChange={(e) => setModeloEscolhido(e.target.value)} className={CLASSE_CAMPO}>
               {modelos.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.nome} ({m.areas.reduce((n, a) => n + a.itens.length, 0)} itens)
+                  {m.nome} ({m.areas.reduce((n, a) => n + a.itens.length, 0)} itens){m.id === sugerido?.id ? ' — sugerido' : ''}
                 </option>
               ))}
             </select>
+            <span className="block text-[11px] text-tinta-2 mt-1">
+              {ramo
+                ? `CNAE ${cnae} → ${ROTULO_DO_RAMO[ramo]}.${sugerido ? '' : ' Ainda não há modelo deste ramo: escolha o mais próximo.'}`
+                : 'Sem CNAE no cadastro: escolha o modelo pelo ramo do cliente.'}
+              {modelo && sugerido && modelo.id !== sugerido.id ? ` O sugerido é “${sugerido.nome}”.` : ''}
+            </span>
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
@@ -445,7 +459,7 @@ function NovaInspecao({
               <input type="date" value={data} onChange={(e) => setData(e.target.value)} className={CLASSE_CAMPO} />
             </label>
             <label className="block">
-              <span className={CLASSE_ROTULO}>Empregados expostos por item (padrão)</span>
+              <span className={CLASSE_ROTULO}>Empregados do estabelecimento</span>
               <input
                 inputMode="numeric"
                 value={empregados}
@@ -478,7 +492,7 @@ function NovaInspecao({
                   : ''}
             </p>
             <label className="block sm:col-span-2">
-              <span className={CLASSE_ROTULO}>Patamar padrão nas faixas de multa (Corpo de Bombeiros, ANP, MAPA, ambiental)</span>
+              <span className={CLASSE_ROTULO}>Patamar padrão nas faixas de multa (NR-28, Corpo de Bombeiros, Vigilância Sanitária, ANP, MAPA, ambiental)</span>
               <select value={patamar} onChange={(e) => setPatamar(e.target.value as PatamarDaMulta)} className={CLASSE_CAMPO}>
                 <option value="MINIMO">Mínimo — o mais comum sem antecedentes</option>
                 <option value="BAIXO">Baixo — 10% da faixa</option>
@@ -488,7 +502,8 @@ function NovaInspecao({
             </label>
           </div>
           <p className="text-[11px] text-tinta-2">
-            No MTE (rural) a multa é por empregado em situação irregular: o padrão vale para cada item, e pode ser ajustado item a item no campo.
+            MTE rural: a multa é por empregado exposto. Este número é o padrão, ajustável por área e por item no campo. MTE fora do meio rural
+            (NR-28): este número define a faixa da multa no Anexo I.
           </p>
           {!temTabela(data) && (
             <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">

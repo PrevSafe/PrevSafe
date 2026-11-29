@@ -9,9 +9,19 @@
  */
 import type { InspecaoDeCampo, ModeloDeChecklist, TabelaDeMultas } from '@/types/inspecao';
 import { modeloPadraoNr31 } from '@/lib/inspecao/modeloPadraoNr31';
+import { modeloIndustria } from '@/lib/inspecao/modeloIndustria';
+import { modeloVarejoAlimentos } from '@/lib/inspecao/modeloVarejoAlimentos';
+import { modeloAlimentacao } from '@/lib/inspecao/modeloAlimentacao';
+import { modeloVarejoGeral } from '@/lib/inspecao/modeloVarejoGeral';
 import { tabelaPadrao } from '@/lib/inspecao/tabelaPadrao';
 
-export const MODELOS_DO_SISTEMA: ModeloDeChecklist[] = [modeloPadraoNr31()];
+export const MODELOS_DO_SISTEMA: ModeloDeChecklist[] = [
+  modeloPadraoNr31(),
+  modeloIndustria(),
+  modeloVarejoAlimentos(),
+  modeloAlimentacao(),
+  modeloVarejoGeral(),
+];
 export const TABELAS_DO_SISTEMA: TabelaDeMultas[] = [tabelaPadrao()];
 
 function sincronizarPadroes<T extends { id: string; origem: string }>(

@@ -15,6 +15,14 @@
  *    15.066/2025), MG (Decreto 47.998/2020, em Ufemg por area), SP (Decreto
  *    69.118/2024, 10 a 10.000 UFESP) e RS (Decreto 51.803/2014, 110/140
  *    UPF-RS). Demais UFs: cadastrar numa nova versao.
+ *  - MTE urbano (industria, comercio, construcao, saude...): NR-28, item
+ *    28.3.1 e Anexo I (gradacao em UFIR por grau I1-I4, tipo S/M e numero de
+ *    empregados do estabelecimento); reincidencia, embaraco ou fraude: art.
+ *    201, paragrafo unico, da CLT (28.3.1.1: 6.304 UFIR S / 3.782 UFIR M).
+ *    UFIR convertida por R$ 1,0641 (ultimo valor, Lei 10.522/2002). O item
+ *    28.3.3 (Portaria MTE 104/2026) preve reajuste anual: ao sair o ato,
+ *    atualize o valor do indexador UFIR numa nova versao.
+ *  - Vigilancia Sanitaria: Lei 6.437/1977, art. 2o, par. 1o (MP 2.190-34/2001).
  *  - ANP: Lei 9.847/1999, arts. 3o, 4o e 8o.
  *  - MAPA/ADAB: Lei 14.785/2023, art. 55. Sem tabela de valores da ADAB
  *    publicada; usa-se a faixa federal.
@@ -103,7 +111,94 @@ const regraRs = (c: { codigo: string; descricao: string }): RegraDeMulta => ({
 });
 const REGRAS_CBM_RS: RegraDeMulta[] = Object.values(CODIGOS_CBM).map(regraRs);
 
+// ---------------------------------------------------------------------------
+// MTE fora do meio rural: NR-28, Anexo I (gradacao de multas, em UFIR).
+// Faixas por numero de empregados do estabelecimento; [minimo, maximo] por
+// grau de infracao. O grau e o tipo (S/M) de cada item vem do Anexo II.
+// ---------------------------------------------------------------------------
+
+const LIMITES_NR28 = [10, 25, 50, 100, 250, 500, 1000, null] as const;
+/** [I1, I2, I3, I4] por faixa, cada um [minimo, maximo]. Valores como impressos na NR-28 (ex.: 51-100, I1 = 964, nao 937). */
+const GRADACAO_NR28: Record<'S' | 'M', Array<Array<[number, number]>>> = {
+  S: [
+    [[630, 729], [1129, 1393], [1691, 2091], [2252, 2792]],
+    [[730, 830], [1394, 1664], [2092, 2495], [2793, 3334]],
+    [[831, 936], [1665, 1935], [2496, 2898], [3335, 3876]],
+    [[964, 1104], [1936, 2200], [2899, 3302], [3877, 4418]],
+    [[1105, 1241], [2201, 2471], [3303, 3718], [4419, 4948]],
+    [[1242, 1374], [2472, 2748], [3719, 4121], [4949, 5490]],
+    [[1375, 1507], [2749, 3020], [4122, 4525], [5491, 6033]],
+    [[1508, 1646], [3021, 3284], [4526, 4929], [6034, 6304]],
+  ],
+  M: [
+    [[378, 428], [676, 839], [1015, 1254], [1350, 1680]],
+    [[429, 498], [840, 1002], [1255, 1500], [1681, 1998]],
+    [[499, 580], [1003, 1166], [1501, 1746], [1999, 2320]],
+    [[581, 662], [1167, 1324], [1747, 1986], [2321, 2648]],
+    [[663, 744], [1325, 1482], [1987, 2225], [2649, 2976]],
+    [[745, 826], [1483, 1646], [2226, 2471], [2977, 3297]],
+    [[827, 906], [1647, 1810], [2472, 2717], [3298, 3618]],
+    [[907, 990], [1811, 1973], [2718, 2957], [3619, 3782]],
+  ],
+};
+
+function regraNr28(tipo: 'S' | 'M', grau: 1 | 2 | 3 | 4): RegraDeMulta {
+  const nomeTipo = tipo === 'S' ? 'segurança do trabalho' : 'medicina do trabalho';
+  return {
+    codigo: `MTE-NR28-${tipo}${grau}`,
+    orgao: 'MTE',
+    descricao: `Infração a NR (exceto rural) — grau I${grau}, ${nomeTipo}`,
+    base_legal: 'CLT, art. 201; NR-28, item 28.3.1 e Anexo I (gradação de multas); grau e tipo pelo Anexo II',
+    tipo: 'FAIXA_POR_EMPREGADOS',
+    unidade: 'UFIR',
+    faixas_empregados: LIMITES_NR28.map((ate, i) => {
+      const [minimo, maximo] = GRADACAO_NR28[tipo][i][grau - 1];
+      return { ate, minimo, maximo };
+    }),
+    valor_reincidencia: tipo === 'S' ? 6304 : 3782,
+    fator_reincidencia: 1,
+    desconto_percentual: 0.5,
+    desconto_condicao: 'Pagamento em até 10 dias da notificação, com renúncia ao recurso (CLT, art. 636, § 6º)',
+    outras_sancoes: 'Embargo ou interdição em grave e iminente risco (NR-3). Reincidência, embaraço ou resistência à fiscalização: valor máximo do art. 201, parágrafo único (NR-28, 28.3.1.1).',
+    observacao:
+      'A faixa sai do número de empregados do estabelecimento (quadro geral), não dos expostos. Cada item com ementa própria pode gerar auto próprio.',
+  };
+}
+
+const REGRAS_NR28: RegraDeMulta[] = (['S', 'M'] as const).flatMap((t) => ([1, 2, 3, 4] as const).map((g) => regraNr28(t, g)));
+
+// ---------------------------------------------------------------------------
+// Vigilancia Sanitaria: Lei 6.437/1977, art. 2o, par. 1o (redacao da MP
+// 2.190-34/2001). Classe pelo art. 4o (atenuante = leve; uma agravante =
+// grave; duas ou mais = gravissima). Em dobro na reincidencia (art. 2o,
+// par. 2o). Estados e municipios com codigo sanitario proprio aplicam os seus
+// valores: cadastre a regra com a UF para que ela prevaleca.
+// ---------------------------------------------------------------------------
+function regraVisa(codigo: string, classe: string, inciso: string, minimo: number, maximo: number): RegraDeMulta {
+  return {
+    codigo,
+    orgao: 'VISA',
+    descricao: `Infração sanitária ${classe}`,
+    base_legal: `Lei 6.437/1977, art. 2º, § 1º, ${inciso}, e art. 4º; infração típica no art. 10`,
+    tipo: 'FAIXA',
+    valor_minimo: minimo,
+    valor_maximo: maximo,
+    fator_reincidencia: 2,
+    outras_sancoes:
+      'Advertência, apreensão e inutilização de produtos, interdição parcial ou total do estabelecimento, cancelamento da licença sanitária (art. 2º).',
+    observacao:
+      'A classe depende das circunstâncias atenuantes e agravantes (arts. 4º, 7º e 8º) e a autoridade considera a capacidade econômica do infrator. Primeira infração com atenuante tende à advertência ou multa leve.',
+  };
+}
+
+const REGRAS_VISA: RegraDeMulta[] = [
+  regraVisa('VISA-LEVE', 'leve', 'I', 2000, 75000),
+  regraVisa('VISA-GRAVE', 'grave', 'II', 75000, 200000),
+  regraVisa('VISA-GRAVISSIMA', 'gravíssima', 'III', 200000, 1500000),
+];
+
 export const INDEXADORES_PADRAO: Indexador[] = [
+  { codigo: 'UFIR', descricao: 'Unidade Fiscal de Referência (multas da NR-28)', valor: 1.0641, fonte: 'Último valor da UFIR (extinta pela Lei 10.522/2002); NR-28, 28.3.3, prevê reajuste anual por portaria' },
   { codigo: 'UFESP', descricao: 'Unidade Fiscal do Estado de São Paulo', valor: 38.42, fonte: 'Comunicado DICAR 88/2025 — exercício 2026' },
   { codigo: 'UFEMG', descricao: 'Unidade Fiscal do Estado de Minas Gerais', valor: 5.7899, fonte: 'Resolução SEF 5.969/2025 — exercício 2026' },
   { codigo: 'UPF-RS', descricao: 'Unidade Padrão Fiscal do Rio Grande do Sul', valor: 28.3264, fonte: 'IN RE 111/2025 — exercício 2026' },
@@ -123,6 +218,8 @@ export const REGRAS_PADRAO: RegraDeMulta[] = [
     observacao:
       'Cada item corresponde a um código de ementa e pode gerar auto próprio. A tabela do MTE não prevê dobra em valor para esta linha: se o auto vier agravado, use o valor arbitrado.',
   },
+  ...REGRAS_NR28,
+  ...REGRAS_VISA,
   ...REGRAS_CBM_BA,
   ...REGRAS_CBM_MG,
   ...REGRAS_CBM_SP,
@@ -208,17 +305,17 @@ export function tabelaPadrao(organizationId = ''): TabelaDeMultas {
   return {
     id: ID_DA_TABELA_PADRAO,
     organization_id: organizationId,
-    nome: 'Tabela de multas — SST rural e órgãos estaduais',
+    nome: 'Tabela de multas — MTE (rural e NR-28) e outros órgãos',
     versao: '2026.1',
     vigencia_inicio: '2026-01-30',
     ato_normativo:
-      'Portaria MTE 1.131/2025 e NR-28 (Portaria MTE 104/2026); Corpo de Bombeiros: Lei BA 12.929/2013 (red. Lei 15.066/2025), Decreto MG 47.998/2020, Decreto SP 69.118/2024, Decreto RS 51.803/2014; Lei 9.847/1999; Lei 14.785/2023; Decreto 6.514/2008',
+      'Portaria MTE 1.131/2025 e NR-28, Anexo I (Portarias DNSST 3/1992 e MTE 104/2026); Corpo de Bombeiros: Lei BA 12.929/2013 (red. Lei 15.066/2025), Decreto MG 47.998/2020, Decreto SP 69.118/2024, Decreto RS 51.803/2014; Lei 6.437/1977 (vigilância sanitária); Lei 9.847/1999; Lei 14.785/2023; Decreto 6.514/2008',
     situacao: 'PUBLICADA',
     regras: JSON.parse(JSON.stringify(REGRAS_PADRAO)),
     indexadores: JSON.parse(JSON.stringify(INDEXADORES_PADRAO)),
     origem: 'PADRAO_DO_SISTEMA',
     notas_da_versao:
-      'Versão inicial, levantada em novembro de 2026. Os valores do CBM-BA da Lei 15.066/2025 vigoram 90 dias após a publicação (DOE-BA de 20/12/2025).',
+      'Versão inicial, levantada em novembro de 2026. Inclui a gradação da NR-28 (Anexo I, em UFIR) para estabelecimentos fora do meio rural. Os valores do CBM-BA da Lei 15.066/2025 vigoram 90 dias após a publicação (DOE-BA de 20/12/2025).',
     publicada_em: '2026-11-29T00:00:00.000Z',
     publicada_por: 'PrevSafe',
     created_at: '2026-11-29T00:00:00.000Z',

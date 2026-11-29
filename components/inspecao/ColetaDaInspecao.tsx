@@ -34,12 +34,12 @@ import type {
 } from '@/types/inspecao';
 import type { Client, ClientUnit } from '@/types';
 import {
-  ORGAOS,
   ROTULO_DO_PATAMAR,
   UFS,
   congelarTabela,
   contextoDaArea,
   contextoDaInspecao,
+  orgaosDaInspecao,
   descreverValorDaRegra,
   rotuloDoOrgao,
   siglaDoOrgao,
@@ -81,6 +81,7 @@ const COR_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
   ANP: 'bg-orange-50 text-orange-700 border-orange-200',
   MAPA_ADAB: 'bg-green-50 text-green-700 border-green-200',
   AMBIENTAL: 'bg-teal-50 text-teal-700 border-teal-200',
+  VISA: 'bg-violet-50 text-violet-700 border-violet-200',
 };
 
 const COR_DA_GRAVIDADE: Record<string, string> = {
@@ -592,6 +593,9 @@ export function ColetaDaInspecao({
                             item={it}
                             tipo={regra?.tipo}
                             fatorReincidencia={regra?.fator_reincidencia || 1}
+                            valorReincidencia={regra?.valor_reincidencia}
+                            unidade={regra?.unidade}
+                            empregadosDoEstabelecimento={inspecao.empregados_padrao}
                             empregadosPadrao={contextoDaArea(contexto, area).empregadosPadrao}
                             patamarPadrao={inspecao.patamar_padrao}
                             bloqueada={bloqueada}
@@ -779,7 +783,7 @@ export function ColetaDaInspecao({
               <ClipboardList className="w-4 h-4 text-teal-700" /> Exposição estimada por órgão
             </h3>
             <div className="divide-y divide-borda">
-              {ORGAOS.map((o) => (
+              {orgaosDaInspecao(inspecao).map((o) => (
                 <div key={o} className="flex items-center justify-between py-2 text-sm">
                   <span className="text-tinta">{rotuloDoOrgao(o, uf)}</span>
                   <span className="text-right">
@@ -975,6 +979,9 @@ function DetalhesDaNaoConformidade({
   item,
   tipo,
   fatorReincidencia,
+  valorReincidencia,
+  unidade,
+  empregadosDoEstabelecimento,
   empregadosPadrao,
   patamarPadrao,
   bloqueada,
@@ -983,6 +990,9 @@ function DetalhesDaNaoConformidade({
   item: ItemInspecionado;
   tipo?: string;
   fatorReincidencia: number;
+  valorReincidencia?: number;
+  unidade?: string;
+  empregadosDoEstabelecimento: number;
   empregadosPadrao: number;
   patamarPadrao: PatamarDaMulta;
   bloqueada: boolean;
@@ -1006,7 +1016,13 @@ function DetalhesDaNaoConformidade({
           A multa desta UF varia pela área construída: informe a área na aba Dados.
         </p>
       )}
-      {tipo === 'FAIXA' && (
+      {tipo === 'FAIXA_POR_EMPREGADOS' && (
+        <p className="text-[11px] text-tinta-2 sm:col-span-2">
+          NR-28: a faixa da multa sai do número de empregados do estabelecimento ({empregadosDoEstabelecimento}, aba Dados), não dos expostos. O
+          patamar escolhe o valor dentro da faixa.
+        </p>
+      )}
+      {(tipo === 'FAIXA' || tipo === 'FAIXA_POR_EMPREGADOS') && (
         <label className="block">
           <span className={CLASSE_ROTULO}>Patamar da multa</span>
           <select
@@ -1026,7 +1042,12 @@ function DetalhesDaNaoConformidade({
       )}
       <label className="flex items-center gap-2 text-xs font-semibold text-tinta-2 sm:pt-6">
         <input type="checkbox" disabled={bloqueada} checked={Boolean(item.reincidente)} onChange={(e) => alterar({ reincidente: e.target.checked })} />
-        Reincidente {fatorReincidencia > 1 ? `(multa × ${fatorReincidencia})` : '(a regra não agrava o valor)'}
+        Reincidente{' '}
+        {tipo === 'FAIXA_POR_EMPREGADOS' && valorReincidencia
+          ? `(valor máximo: ${valorReincidencia.toLocaleString('pt-BR')} ${unidade || 'R$'})`
+          : fatorReincidencia > 1
+            ? `(multa × ${fatorReincidencia})`
+            : '(a regra não agrava o valor)'}
       </label>
       <CampoTexto
         rotulo="Valor arbitrado (R$), se já houver auto"

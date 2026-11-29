@@ -18,11 +18,13 @@ import type { Client, ClientUnit, Organization } from '@/types';
 import type { InspecaoDeCampo, TabelaCongelada, TabelaDeMultas } from '@/types/inspecao';
 import { paraWinAnsi } from '@/lib/propostaPdf';
 import {
-  ORGAOS,
   ROTULO_DO_PATAMAR,
   UFS,
   descreverValorDaRegra,
   emReais,
+  faixaDeEmpregados,
+  orgaosDaInspecao,
+  rotuloDaFaixaDeEmpregados,
   rotuloDoOrgao,
   siglaDoOrgao,
   resumirInspecao,
@@ -292,13 +294,13 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
   tabelaPdf(
     ['Órgão', 'Não conformes', 'Estimativa', 'Com reduções'],
     [
-      ...ORGAOS.map((o) => [rotuloDoOrgao(o, inspecao.uf), resumo.porOrgao[o].naoConformes, emReais(resumo.porOrgao[o].valor), emReais(resumo.porOrgao[o].valorComDesconto)]),
+      ...orgaosDaInspecao(inspecao).map((o) => [rotuloDoOrgao(o, inspecao.uf), resumo.porOrgao[o].naoConformes, emReais(resumo.porOrgao[o].valor), emReais(resumo.porOrgao[o].valorComDesconto)]),
       ['Total', resumo.naoConformes, emReais(resumo.valorTotal), emReais(resumo.valorComDesconto)],
     ],
     {
       columnStyles: { 1: { halign: 'center' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
       didParseCell: (d: any) => {
-        if (d.section === 'body' && d.row.index === ORGAOS.length) d.cell.styles.fontStyle = 'bold';
+        if (d.section === 'body' && d.row.index === orgaosDaInspecao(inspecao).length) d.cell.styles.fontStyle = 'bold';
       },
     }
   );
@@ -344,7 +346,7 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
     y += 8 + reqLinhas.length * 4.6 + 2;
 
     const campos: Array<[string, string]> = [
-      ['Referência', [it.referencia, it.ementa ? `ementa ${it.ementa}` : it.ementa_a_conferir ? 'ementa a conferir no Anexo II da NR-28' : ''].filter(Boolean).join(' — ')],
+      ['Referência', [it.referencia, it.ementa ? `ementa ${it.ementa}${it.ementa_a_conferir ? ' (conferir no Anexo II da NR-28)' : ''}` : it.ementa_a_conferir ? 'ementa a conferir no Anexo II da NR-28' : ''].filter(Boolean).join(' — ')],
       ['Evidência', it.observacao || 'Sem observação registrada.'],
       ['Ação corretiva', it.acao_corretiva ?? it.acao_sugerida ?? '—'],
       ['Prazo / responsável', [it.prazo ? dataBR(it.prazo) : 'a definir', it.responsavel || 'a definir'].join(' / ')],
@@ -518,17 +520,41 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
 
   // ------------------------------------------ 6 metodologia e base legal
   secao('7. Metodologia, base legal e tabela de multas');
+  const rural = (inspecao.norma_principal || 'NR-31') === 'NR-31';
+  const tiposUsados = new Set(resumo.itensNaoConformes.map((nc) => nc.regra?.tipo).filter(Boolean));
   texto(
-    'A inspeção foi feita em campo, área por área, com checklist baseado na NR-31 (segurança e saúde no trabalho na agricultura, pecuária, ' +
-      'silvicultura, exploração florestal e aquicultura) e nas exigências do Corpo de Bombeiros Militar do estado, da ANP, do MAPA e da defesa agropecuária estadual e do órgão ambiental. ' +
+    (rural
+      ? 'A inspeção foi feita em campo, área por área, com checklist baseado na NR-31 (segurança e saúde no trabalho na agricultura, pecuária, ' +
+        'silvicultura, exploração florestal e aquicultura) e nas exigências do Corpo de Bombeiros Militar do estado, da ANP, do MAPA e da defesa agropecuária estadual e do órgão ambiental. '
+      : `A inspeção foi feita em campo, área por área, com o checklist "${inspecao.modelo_nome}", baseado nas Normas Regulamentadoras aplicáveis ` +
+        `(${inspecao.norma_principal}) e nas exigências do Corpo de Bombeiros Militar do estado. `) +
       'Cada requisito foi classificado como conforme, não conforme ou não aplicável, com registro fotográfico das evidências.'
   );
+  const partes: string[] = ['A estimativa de multa de cada não conformidade aplica a regra do órgão competente'];
+  if (tiposUsados.has('POR_EMPREGADO') || rural) {
+    partes.push(
+      'no MTE, para atividade rural, o valor por empregado em situação irregular (Lei 5.889/1973, art. 18) multiplicado pelos empregados expostos ' +
+        '(o número informado no item; sem ele, o da área; sem este, o quadro geral)'
+    );
+  }
+  if (tiposUsados.has('FAIXA_POR_EMPREGADOS')) {
+    partes.push(
+      `no MTE, fora do meio rural, o quadro de gradação do Anexo I da NR-28: a faixa vem do número de empregados do estabelecimento (${inspecao.empregados_padrao}), ` +
+        'do grau da infração (I1 a I4) e do tipo (segurança ou medicina) que o Anexo II atribui ao item, com o valor convertido em reais pela UFIR; ' +
+        'na reincidência, embaraço ou fraude, o valor máximo do art. 201, parágrafo único, da CLT (NR-28, 28.3.1.1)'
+    );
+  }
+  if (resumo.itensNaoConformes.some((nc) => nc.item.orgao === 'VISA')) {
+    partes.push(
+      'na Vigilância Sanitária, a faixa da Lei 6.437/1977 (art. 2º, § 1º) pela classe da infração (leve, grave ou gravíssima, conforme atenuantes e agravantes), ' +
+        'em dobro na reincidência; onde houver código sanitário estadual ou municipal, valem os valores dele'
+    );
+  }
+  partes.push(`nos demais órgãos, a faixa legal. Nas faixas, o valor é posicionado pelo patamar escolhido (${Object.values(ROTULO_DO_PATAMAR).join('; ').toLowerCase()})`);
   texto(
-    'A estimativa de multa de cada não conformidade aplica a regra do órgão competente: no MTE, para atividade rural, o valor por empregado em situação ' +
-      'irregular (Lei 5.889/1973, art. 18) multiplicado pelos empregados expostos (o número informado no item; sem ele, o da área; sem este, o quadro geral); nos demais órgãos, a faixa legal, posicionada pelo patamar escolhido ' +
-      `(${Object.values(ROTULO_DO_PATAMAR).join('; ').toLowerCase()}). Na reincidência aplica-se o fator previsto na regra. ` +
-      'Valor arbitrado, quando informado, substitui o cálculo. As multas do Corpo de Bombeiros seguem a lei do estado do estabelecimento ' +
-      `(${inspecao.uf || 'UF não informada'}); valores em unidade fiscal estadual são convertidos pelo valor da unidade no ano.`,
+    partes.join('; ') +
+      '. Na reincidência aplica-se o previsto na regra. Valor arbitrado, quando informado, substitui o cálculo. As multas do Corpo de Bombeiros seguem a lei do estado do estabelecimento ' +
+      `(${inspecao.uf || 'UF não informada'}); valores em unidade fiscal são convertidos pelo valor da unidade no ano.`,
     { espaco: 4 }
   );
   if (tabela) {
@@ -546,11 +572,20 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
         regras.map((r) => [
           r.uf ? `${r.descricao} (${r.uf})` : r.descricao,
           r.base_legal,
-          descreverValorDaRegra(r),
-          `×${r.fator_reincidencia || 1}`,
+          r.tipo === 'FAIXA_POR_EMPREGADOS'
+            ? (() => {
+                const f = faixaDeEmpregados(r.faixas_empregados, Math.max(1, inspecao.empregados_padrao || 1));
+                return f
+                  ? `${rotuloDaFaixaDeEmpregados(r.faixas_empregados, f)} empregados: ${f.minimo.toLocaleString('pt-BR')} a ${f.maximo.toLocaleString('pt-BR')} ${r.unidade || 'R$'}`
+                  : descreverValorDaRegra(r);
+              })()
+            : descreverValorDaRegra(r),
+          r.tipo === 'FAIXA_POR_EMPREGADOS' && r.valor_reincidencia
+            ? `${r.valor_reincidencia.toLocaleString('pt-BR')} ${r.unidade || 'R$'}`
+            : `×${r.fator_reincidencia || 1}`,
           r.desconto_percentual ? `${Math.round(r.desconto_percentual * 100)}%${r.desconto_condicao ? ` — ${r.desconto_condicao}` : ''}` : '—',
         ]),
-        { columnStyles: { 2: { cellWidth: 30 }, 3: { cellWidth: 15, halign: 'center' } } }
+        { columnStyles: { 2: { cellWidth: 32 }, 3: { cellWidth: 18, halign: 'center' } } }
       );
     }
     const unidadesUsadas = new Set(regras.map((r) => r.unidade).filter(Boolean));

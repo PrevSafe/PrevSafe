@@ -84,3 +84,26 @@ node scripts/verificar-inspecao-multas.mjs
 - **Navegação**: "Próxima área", o clique numa área e o clique numa NC do resumo levam ao topo da área (ou ao item), com `scrollIntoView` — a tela rola num contêiner do layout, não na janela.
 - **Fotos**: até `MAX_FOTOS_POR_ITEM` (6) por item. No aparelho, a foto é reduzida para no máximo 1600 px no lado maior e gravada em WebP qualidade 0,8 (JPEG 0,82 onde o navegador não gera WebP). O banco (`prevsafe_records`) guarda só os metadados (caminho, SHA-256, data, aparelho); o arquivo vai para o bucket privado `prevsafe-evidencias`.
 - **Placas**: catálogo em `lib/inspecao/placas.ts`, imagens em `public/placas/<código>.webp`. O item do modelo lista as placas que comprovam a conformidade (`placas`); em campo dá para ver, tirar e incluir placas. No PDF, as placas dos itens não conformes aparecem no bloco da NC e na seção "5. Sinalização a instalar" (imagem, código, tamanho, quantidade mínima por área). Inspeções abertas antes desta versão recebem as placas do modelo ao carregar.
+
+## Outros ramos de atividade (base comum + indústria)
+
+- **Ramo do modelo** (`ModeloDeChecklist.ramo`): RURAL, INDUSTRIA, COMERCIO, CONSTRUCAO, MINERACAO, SAUDE, SERVICOS, GERAL. Na nova inspeção, o modelo é sugerido pela divisão da CNAE da unidade (ou do cliente) — `lib/inspecao/ramos.ts`.
+- **Multa do MTE fora do meio rural** (NR-28, 28.3.1 e Anexo I): tipo de cálculo `FAIXA_POR_EMPREGADOS`. Oito regras na tabela do sistema, `MTE-NR28-S1..S4` e `MTE-NR28-M1..M4` (grau e tipo do Anexo II), em UFIR. A faixa vem do número de empregados do **estabelecimento** (quadro geral da inspeção), nunca dos expostos da área ou do item. O patamar posiciona o valor na faixa. Reincidência, embaraço ou fraude: valor fixo do art. 201, parágrafo único, da CLT (6.304 UFIR S / 3.782 UFIR M).
+- **UFIR**: indexador com R$ 1,0641 (último valor). O item 28.3.3 da NR-28 (Portaria MTE 104/2026) prevê reajuste anual por portaria: quando sair, basta atualizar o valor da UFIR numa nova versão da tabela.
+- **Modelo da indústria** (`lib/inspecao/modeloIndustria.ts`): 70 itens em 11 áreas (NR-1, 5, 6, 7, 10, 11, 12, 13, 17, 23, 24, 26, 33, 35 e Corpo de Bombeiros). Ementas, graus e tipos tirados do Anexo II da NR-28 consolidado até a Portaria MTE 1.758/2026. Itens com `ementa_a_conferir` têm o grau confirmado, mas a correspondência entre texto e subitem deve ser conferida antes de uso formal. A NR-10 nova (Portaria MTE 737/2026) renumera itens: revisar a área elétrica quando ela entrar em vigor.
+- **Placas novas**: AL-16 (empilhadeiras), ID-07 (carga máxima), ID-08 (vaso de pressão).
+- **Próximos ramos**: comércio varejista, construção civil (NR-18), mineração (NR-22), saúde (NR-32 + vigilância sanitária) — cada um é um novo arquivo de modelo + regras de outros órgãos, se houver.
+
+### Varejo de alimentos (supermercado, padaria, açougue)
+
+- **Modelo** `lib/inspecao/modeloVarejoAlimentos.ts` (ramo COMERCIO, CNAE 45–47): 12 áreas — gestão, loja, caixas (NR-17 Anexo I), açougue (NR-12 Anexo VII), padaria (NR-12 Anexo VI), câmaras frias, depósito/docas, EPI, elétrica, incêndio, sanitárias e boas práticas. Reaproveita itens da indústria com `itensDaIndustria(ids, 'var-i')`.
+- **Novo órgão `VISA`** (Vigilância Sanitária): regras `VISA-LEVE` (R$ 2 mil a 75 mil), `VISA-GRAVE` (75 mil a 200 mil) e `VISA-GRAVISSIMA` (200 mil a 1,5 milhão), Lei 6.437/1977, art. 2º, § 1º; em dobro na reincidência. A classe depende de atenuantes/agravantes; o modelo parte de "leve". Código sanitário estadual ou municipal prevalece: cadastre a regra com a UF.
+- **Resumo e PDF** mostram só os órgãos que têm itens no modelo da inspeção.
+- **Placas novas**: OB-13 (touca), OB-14 (lavar as mãos antes de manipular), OB-15 (luva de malha de aço), AL-17 (câmara fria).
+
+### Restaurantes e varejo diverso
+
+- **Ramos**: `ALIMENTACAO` (CNAE 56 — restaurantes, lanchonetes, bares, fornecimento de refeições) e `COMERCIO_ALIMENTOS` (classes 47.1 e 47.2). O restante de 45–47 fica em `COMERCIO` (varejo diverso). Sem modelo do ramo exato, a sugestão cai no ramo mais próximo (`RAMO_ALTERNATIVO` em `ramos.ts`).
+- **Restaurantes** (`modeloAlimentacao.ts`): 11 áreas — gestão, cozinha (fogões, coifa, piso, calor), máquinas (NR-12 Anexo VII vale para bares e restaurantes), GLP, câmaras e estoque, salão, EPI, elétrica, ergonomia e brigada, sanitárias e boas práticas (RDC 216/2004: temperatura quente/fria, etiquetagem, óleo de fritura, higienização de hortifrutícolas).
+- **Varejo diverso** (`modeloVarejoGeral.ts`): 10 áreas — gestão, loja (vitrines, trabalho em pé), caixas, estoque e mezanino, produtos perigosos, EPI, elétrica, incêndio, sanitárias e licenças de atividades reguladas (farmácia, cosméticos). Áreas que a loja não tiver: marcar "não se aplica".
+- Reaproveitamento de itens entre modelos: `itensDaIndustria(ids, prefixo)` e `itensDoVarejo(ids, prefixo)` copiam o item com id novo.

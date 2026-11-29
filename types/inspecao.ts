@@ -20,7 +20,7 @@
  * e as multas sao de cada estado (Lei federal 13.425/2017 so traz normas
  * gerais), entao as regras do CBM sao por UF (RegraDeMulta.uf).
  */
-export type OrgaoFiscalizador = 'MTE' | 'CBM' | 'ANP' | 'MAPA_ADAB' | 'AMBIENTAL';
+export type OrgaoFiscalizador = 'MTE' | 'CBM' | 'ANP' | 'MAPA_ADAB' | 'AMBIENTAL' | 'VISA';
 
 /** Unidades da federacao. */
 export type UF =
@@ -34,7 +34,19 @@ export type UF =
  *   FAIXA          entre minimo e maximo, pelo patamar escolhido;
  *   FIXO           valor unico.
  */
-export type TipoDeCalculo = 'POR_EMPREGADO' | 'FAIXA' | 'FIXO' | 'POR_AREA';
+export type TipoDeCalculo = 'POR_EMPREGADO' | 'FAIXA' | 'FIXO' | 'POR_AREA' | 'FAIXA_POR_EMPREGADOS';
+
+/**
+ * FAIXA_POR_EMPREGADOS: faixa minimo-maximo escolhida pelo numero de
+ * empregados do ESTABELECIMENTO (nao dos expostos). E o quadro de gradacao do
+ * Anexo I da NR-28: uma regra por grau de infracao (I1 a I4) e tipo (S/M).
+ */
+export interface FaixaDeEmpregados {
+  /** Limite superior da faixa; null = acima da ultima faixa. */
+  ate: number | null;
+  minimo: number;
+  maximo: number;
+}
 
 /** POR_AREA: valor pela area construida (ex.: CBMMG, Decreto 47.998/2020, art. 15, § 7o). */
 export interface FaixaDeArea {
@@ -75,6 +87,13 @@ export interface RegraDeMulta {
   unidade?: string;
   /** POR_AREA. */
   faixas_area?: FaixaDeArea[];
+  /** FAIXA_POR_EMPREGADOS. */
+  faixas_empregados?: FaixaDeEmpregados[];
+  /**
+   * Valor que substitui o calculo na reincidencia (ex.: NR-28, 28.3.1.1:
+   * 6.304 UFIR em seguranca, 3.782 em medicina). Vazio = usa o fator.
+   */
+  valor_reincidencia?: number;
   /** POR_EMPREGADO e FIXO. */
   valor_unitario?: number;
   /** FAIXA. */
@@ -152,11 +171,26 @@ export interface AreaDoModelo {
   itens: ItemDoModelo[];
 }
 
+/** Ramo de atividade do modelo, para sugerir o modelo pela CNAE do cliente. */
+export type RamoDeAtividade =
+  | 'RURAL'
+  | 'INDUSTRIA'
+  | 'COMERCIO'
+  | 'COMERCIO_ALIMENTOS'
+  | 'ALIMENTACAO'
+  | 'CONSTRUCAO'
+  | 'MINERACAO'
+  | 'SAUDE'
+  | 'SERVICOS'
+  | 'GERAL';
+
 export interface ModeloDeChecklist {
   id: string;
   organization_id: string;
   nome: string;
   descricao?: string;
+  /** Ramo de atividade; vazio = qualquer ramo. */
+  ramo?: RamoDeAtividade;
   norma_principal: string;
   versao: string;
   areas: AreaDoModelo[];
@@ -245,6 +279,9 @@ export interface InspecaoDeCampo {
   modelo_id: string;
   modelo_nome: string;
   modelo_versao: string;
+  /** Copiados do modelo na abertura (relatorio e metodologia). */
+  norma_principal?: string;
+  ramo?: RamoDeAtividade;
   inspetor_nome: string;
   inspetor_registro?: string;
   inspetor_profile_id?: string;
