@@ -15,6 +15,7 @@ import { modeloAlimentacao } from '@/lib/inspecao/modeloAlimentacao';
 import { modeloVarejoGeral } from '@/lib/inspecao/modeloVarejoGeral';
 import { modeloConstrucao } from '@/lib/inspecao/modeloConstrucao';
 import { modeloMineracao } from '@/lib/inspecao/modeloMineracao';
+import { modeloSaude } from '@/lib/inspecao/modeloSaude';
 import { tabelaPadrao } from '@/lib/inspecao/tabelaPadrao';
 
 export const MODELOS_DO_SISTEMA: ModeloDeChecklist[] = [
@@ -25,6 +26,7 @@ export const MODELOS_DO_SISTEMA: ModeloDeChecklist[] = [
   modeloVarejoGeral(),
   modeloConstrucao(),
   modeloMineracao(),
+  modeloSaude(),
 ];
 export const TABELAS_DO_SISTEMA: TabelaDeMultas[] = [tabelaPadrao()];
 
