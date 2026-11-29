@@ -100,3 +100,10 @@ node scripts/verificar-inspecao-multas.mjs
 - **Novo órgão `VISA`** (Vigilância Sanitária): regras `VISA-LEVE` (R$ 2 mil a 75 mil), `VISA-GRAVE` (75 mil a 200 mil) e `VISA-GRAVISSIMA` (200 mil a 1,5 milhão), Lei 6.437/1977, art. 2º, § 1º; em dobro na reincidência. A classe depende de atenuantes/agravantes; o modelo parte de "leve". Código sanitário estadual ou municipal prevalece: cadastre a regra com a UF.
 - **Resumo e PDF** mostram só os órgãos que têm itens no modelo da inspeção.
 - **Placas novas**: OB-13 (touca), OB-14 (lavar as mãos antes de manipular), OB-15 (luva de malha de aço), AL-17 (câmara fria).
+
+### Restaurantes e varejo diverso
+
+- **Ramos**: `ALIMENTACAO` (CNAE 56 — restaurantes, lanchonetes, bares, fornecimento de refeições) e `COMERCIO_ALIMENTOS` (classes 47.1 e 47.2). O restante de 45–47 fica em `COMERCIO` (varejo diverso). Sem modelo do ramo exato, a sugestão cai no ramo mais próximo (`RAMO_ALTERNATIVO` em `ramos.ts`).
+- **Restaurantes** (`modeloAlimentacao.ts`): 11 áreas — gestão, cozinha (fogões, coifa, piso, calor), máquinas (NR-12 Anexo VII vale para bares e restaurantes), GLP, câmaras e estoque, salão, EPI, elétrica, ergonomia e brigada, sanitárias e boas práticas (RDC 216/2004: temperatura quente/fria, etiquetagem, óleo de fritura, higienização de hortifrutícolas).
+- **Varejo diverso** (`modeloVarejoGeral.ts`): 10 áreas — gestão, loja (vitrines, trabalho em pé), caixas, estoque e mezanino, produtos perigosos, EPI, elétrica, incêndio, sanitárias e licenças de atividades reguladas (farmácia, cosméticos). Áreas que a loja não tiver: marcar "não se aplica".
+- Reaproveitamento de itens entre modelos: `itensDaIndustria(ids, prefixo)` e `itensDoVarejo(ids, prefixo)` copiam o item com id novo.

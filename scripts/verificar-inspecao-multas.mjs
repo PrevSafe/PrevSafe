@@ -26,6 +26,7 @@
  *      no valor maximo; expostos por area nao mudam a faixa.
  *  10. Ramo pela CNAE e modelo da industria coerente com a tabela.
  *  11. Varejo de alimentos: Vigilancia Sanitaria (Lei 6.437/1977) e modelo.
+ *  12. Restaurantes e varejo diverso: ramos, sugestao e coerencia.
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -342,7 +343,7 @@ console.log('\n9. NR-28 fora do meio rural');
 
 console.log('\n10. Ramos e modelo da indústria');
 {
-  const casos = { '1099-6/99': 'INDUSTRIA', '0115-6/00': 'RURAL', '4711-3/02': 'COMERCIO', '8610-1/01': 'SAUDE', '4120-4/00': 'CONSTRUCAO', '0710-3/01': 'MINERACAO', '6201-5/01': 'SERVICOS' };
+  const casos = { '1099-6/99': 'INDUSTRIA', '0115-6/00': 'RURAL', '4711-3/02': 'COMERCIO_ALIMENTOS', '4781-4/00': 'COMERCIO', '5611-2/01': 'ALIMENTACAO', '8610-1/01': 'SAUDE', '4120-4/00': 'CONSTRUCAO', '0710-3/01': 'MINERACAO', '6201-5/01': 'SERVICOS' };
   const errados = Object.entries(casos).filter(([c, r]) => ramos.ramoPelaCnae(c) !== r);
   confere('ramo pela divisão da CNAE', errados.length === 0, errados);
   confere('CNAE vazia não sugere ramo', ramos.ramoPelaCnae('') === null);
@@ -375,7 +376,7 @@ console.log('\n11. Varejo de alimentos e Vigilância Sanitária');
   const reinc = m.estimarItem({ situacao: 'NAO_CONFORME', orgao: 'VISA', reincidente: true }, regra('VISA-LEVE'), ctx);
   confere('VISA reincidência em dobro: R$ 4.000,00', reinc.valor === 4000, reinc.valor);
   confere('gravíssima vai até R$ 1.500.000', regra('VISA-GRAVISSIMA').valor_maximo === 1500000);
-  const varejo = padroes.MODELOS_DO_SISTEMA.find((x) => x.ramo === 'COMERCIO');
+  const varejo = padroes.MODELOS_DO_SISTEMA.find((x) => x.ramo === 'COMERCIO_ALIMENTOS');
   confere('modelo do varejo de alimentos no sistema', Boolean(varejo));
   confere('CNAE 4711-3/02 (supermercado) sugere o varejo', ramos.modeloSugerido(padroes.MODELOS_DO_SISTEMA, ramos.ramoPelaCnae('4711-3/02'))?.id === varejo.id);
   confere('CNAE 4721-1/02 (padaria) sugere o varejo', ramos.modeloSugerido(padroes.MODELOS_DO_SISTEMA, ramos.ramoPelaCnae('4721-1/02'))?.id === varejo.id);
@@ -390,6 +391,31 @@ console.log('\n11. Varejo de alimentos e Vigilância Sanitária');
   confere('varejo todo não conforme: nenhum item sem regra (UF BA)', r.itensSemRegra.length === 0);
   confere('resumo do varejo mostra VISA, MTE e CBM (sem ANP, MAPA, ambiental)', JSON.stringify(m.orgaosDaInspecao(insp)) === JSON.stringify(['MTE', 'CBM', 'VISA']), m.orgaosDaInspecao(insp));
   confere('VISA somada no resumo (10 itens × R$ 2.000)', r.porOrgao.VISA.valor === 20000, r.porOrgao.VISA);
+}
+
+console.log('\n12. Restaurantes e varejo diverso');
+{
+  const M = padroes.MODELOS_DO_SISTEMA;
+  const res = M.find((x) => x.ramo === 'ALIMENTACAO');
+  const vg = M.find((x) => x.ramo === 'COMERCIO');
+  confere('modelos de restaurantes e de varejo diverso no sistema', Boolean(res && vg));
+  confere('CNAE 5611-2/01 (restaurante) sugere restaurantes', ramos.modeloSugerido(M, ramos.ramoPelaCnae('5611-2/01'))?.id === res.id);
+  confere('CNAE 5620-1/04 (fornecimento de alimentos) sugere restaurantes', ramos.modeloSugerido(M, ramos.ramoPelaCnae('5620-1/04'))?.id === res.id);
+  confere('CNAE 4781-4/00 (vestuário) sugere varejo diverso', ramos.modeloSugerido(M, ramos.ramoPelaCnae('4781-4/00'))?.id === vg.id);
+  confere('CNAE 4744-0/99 (materiais de construção) sugere varejo diverso', ramos.modeloSugerido(M, ramos.ramoPelaCnae('4744-0/99'))?.id === vg.id);
+  confere('CNAE 4722-9/01 (açougue) continua no varejo de alimentos', ramos.ramoPelaCnae('4722-9/01') === 'COMERCIO_ALIMENTOS');
+  const semAlim = M.filter((x) => x.ramo !== 'ALIMENTACAO');
+  confere('sem modelo de restaurante, cai no varejo de alimentos', ramos.modeloSugerido(semAlim, 'ALIMENTACAO')?.ramo === 'COMERCIO_ALIMENTOS');
+  const ids = M.flatMap((x) => x.areas.flatMap((a) => a.itens.map((i) => i.id)));
+  confere('ids únicos entre os cinco modelos', new Set(ids).size === ids.length, ids.length);
+  for (const mod of [res, vg]) {
+    const itens = mod.areas.flatMap((a) => a.itens);
+    confere(`${mod.nome}: toda regra existe na tabela`, m.codigosSemRegra(tabela, [mod]).length === 0, m.codigosSemRegra(tabela, [mod]));
+    confere(`${mod.nome}: placas no catálogo`, itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)));
+    const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(mod).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 12, patamar_padrao: 'MINIMO', uf: 'SP' };
+    const r = m.resumirInspecao(insp, tabela);
+    confere(`${mod.nome}: tudo não conforme sem item sem regra (UF SP)`, r.itensSemRegra.length === 0, r.itensSemRegra.map((x) => x.item.id));
+  }
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);

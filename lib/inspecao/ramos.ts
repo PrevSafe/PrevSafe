@@ -8,7 +8,9 @@ import type { ModeloDeChecklist, RamoDeAtividade } from '@/types/inspecao';
 export const ROTULO_DO_RAMO: Record<RamoDeAtividade, string> = {
   RURAL: 'Rural (agricultura, pecuária, florestal, aquicultura)',
   INDUSTRIA: 'Indústria de transformação',
-  COMERCIO: 'Comércio',
+  COMERCIO: 'Comércio varejista (diversos)',
+  COMERCIO_ALIMENTOS: 'Varejo de alimentos (supermercado, padaria, açougue)',
+  ALIMENTACAO: 'Alimentação (restaurantes, lanchonetes, bares)',
   CONSTRUCAO: 'Construção civil',
   MINERACAO: 'Mineração',
   SAUDE: 'Saúde (hospitais e clínicas)',
@@ -31,13 +33,31 @@ export function ramoPelaCnae(cnae: string | null | undefined): RamoDeAtividade |
   if (div >= 5 && div <= 9) return 'MINERACAO';
   if (div >= 10 && div <= 33) return 'INDUSTRIA';
   if (div >= 41 && div <= 43) return 'CONSTRUCAO';
+  if (div === 47) {
+    // Classes 47.1x (hiper/super/minimercados) e 47.2x (padaria, acougue,
+    // bebidas, hortifruti, outros alimentos).
+    const grupo = Number(String(cnae || '').replace(/\D/g, '').slice(0, 3));
+    if (grupo === 471 || grupo === 472) return 'COMERCIO_ALIMENTOS';
+  }
   if (div >= 45 && div <= 47) return 'COMERCIO';
+  if (div === 56) return 'ALIMENTACAO';
   if (div >= 86 && div <= 88) return 'SAUDE';
   return 'SERVICOS';
 }
 
-/** Modelo sugerido: o primeiro do ramo; senao um geral; senao nenhum. */
+/** Ramo mais proximo quando ainda nao ha modelo do ramo exato. */
+const RAMO_ALTERNATIVO: Partial<Record<RamoDeAtividade, RamoDeAtividade>> = {
+  COMERCIO_ALIMENTOS: 'COMERCIO',
+  ALIMENTACAO: 'COMERCIO_ALIMENTOS',
+};
+
+/** Modelo sugerido: o do ramo; senao o do ramo mais proximo; senao um geral. */
 export function modeloSugerido<T extends Pick<ModeloDeChecklist, 'id' | 'ramo'>>(modelos: T[], ramo: RamoDeAtividade | null): T | undefined {
   if (!ramo) return undefined;
-  return modelos.find((m) => m.ramo === ramo) || modelos.find((m) => m.ramo === 'GERAL');
+  const alternativo = RAMO_ALTERNATIVO[ramo];
+  return (
+    modelos.find((m) => m.ramo === ramo) ||
+    (alternativo ? modelos.find((m) => m.ramo === alternativo) : undefined) ||
+    modelos.find((m) => m.ramo === 'GERAL')
+  );
 }

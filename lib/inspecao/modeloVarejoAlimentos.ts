@@ -137,6 +137,16 @@ const AREAS: AreaDoModelo[] = [
   },
 ];
 
+/** Copia itens deste modelo para outro, com id novo ('var-' trocado pelo prefixo). */
+export function itensDoVarejo(ids: string[], prefixo: string) {
+  const todos = AREAS.flatMap((a) => a.itens);
+  return ids.map((id) => {
+    const it = todos.find((x) => x.id === id);
+    if (!it) throw new Error(`Item ${id} não existe no modelo do varejo de alimentos`);
+    return { ...JSON.parse(JSON.stringify(it)), id: id.replace(/^var-/, prefixo) };
+  });
+}
+
 export function modeloVarejoAlimentos(organizationId = ''): ModeloDeChecklist {
   return {
     id: ID_DO_MODELO_VAREJO_ALIMENTOS,
@@ -144,7 +154,7 @@ export function modeloVarejoAlimentos(organizationId = ''): ModeloDeChecklist {
     nome: 'Inspeção — Varejo de alimentos (supermercado, padaria, açougue)',
     descricao:
       'Checklist de campo para comércio varejista de alimentos: loja, caixas (NR-17 Anexo I), açougue e padaria (NR-12 Anexos VI e VII), câmaras frias, depósito, e boas práticas da Vigilância Sanitária, com multas do MTE (NR-28), do Corpo de Bombeiros da UF e da Lei 6.437/1977.',
-    ramo: 'COMERCIO',
+    ramo: 'COMERCIO_ALIMENTOS',
     norma_principal: 'NR-1, 5, 6, 7, 8, 10, 11, 12, 17, 23 e 24; RDC 216/2004',
     versao: '2026.1',
     areas: JSON.parse(JSON.stringify(AREAS)),

@@ -176,6 +176,8 @@ export type RamoDeAtividade =
   | 'RURAL'
   | 'INDUSTRIA'
   | 'COMERCIO'
+  | 'COMERCIO_ALIMENTOS'
+  | 'ALIMENTACAO'
   | 'CONSTRUCAO'
   | 'MINERACAO'
   | 'SAUDE'
