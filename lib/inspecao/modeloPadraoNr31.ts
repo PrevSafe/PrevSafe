@@ -1187,6 +1187,7 @@ export function modeloPadraoNr31(organizationId = ''): ModeloDeChecklist {
     descricao:
       'Checklist de campo para estabelecimentos rurais: NR-31 por área, com os itens de Corpo de Bombeiros (regras da UF do estabelecimento), ANP, MAPA/defesa agropecuária e órgão ambiental.',
     norma_principal: 'NR-31',
+    ramo: 'RURAL',
     versao: '2026.2',
     areas: JSON.parse(JSON.stringify(AREAS)),
     origem: 'PADRAO_DO_SISTEMA',

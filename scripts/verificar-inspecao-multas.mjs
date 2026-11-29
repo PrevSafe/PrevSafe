@@ -21,6 +21,10 @@
  *   7. Expostos por area: o numero da area vale para os itens dela; o do
  *      item vence o da area; area em branco usa o quadro geral.
  *   8. Toda placa citada no modelo existe no catalogo e tem imagem.
+ *   9. NR-28 (fora do meio rural): faixa pelo numero de empregados do
+ *      estabelecimento, grau/tipo pela regra, UFIR convertida, reincidencia
+ *      no valor maximo; expostos por area nao mudam a faixa.
+ *  10. Ramo pela CNAE e modelo da industria coerente com a tabela.
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -62,6 +66,7 @@ fs.writeFileSync(
       path.join(RAIZ, 'lib/inspecao/multas.ts'),
       path.join(RAIZ, 'lib/inspecao/padroes.ts'),
       path.join(RAIZ, 'lib/inspecao/placas.ts'),
+      path.join(RAIZ, 'lib/inspecao/ramos.ts'),
     ],
   })
 );
@@ -81,11 +86,12 @@ fs.writeFileSync(path.join(TMP, 'package.json'), JSON.stringify({ type: 'commonj
 process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
 
 const require_ = createRequire(path.join(RAIZ, 'scripts', 'x.cjs'));
-let m, padroes, placas;
+let m, padroes, placas, ramos;
 try {
   m = require_(path.join(DIR, 'multas.js'));
   padroes = require_(path.join(DIR, 'padroes.js'));
   placas = require_(path.join(DIR, 'placas.js'));
+  ramos = require_(path.join(DIR, 'ramos.js'));
 } catch (e) {
   inconclusivo('não foi possível carregar os módulos compilados', e.message);
 }
@@ -297,6 +303,65 @@ console.log('\n8. Placas de sinalização');
   const tirou = [{ ...aberta[0], areas: [{ id: 'a', itens: [{ ...aberta[0].areas[0].itens[0], placas: [] }] }] }];
   confere('placas tiradas em campo não voltam ao recarregar', padroes.inspecoesAoCarregar(tirou)[0].areas[0].itens[0].placas.length === 0);
   confere('modelo usa placas em pelo menos 50 itens', modelo.areas.flatMap((a) => a.itens).filter((i) => (i.placas || []).length > 0).length >= 50);
+}
+
+console.log('\n9. NR-28 fora do meio rural');
+{
+  const regra = (c) => m.regraPorCodigo(tabela, c, 'BA');
+  const nc = (extra = {}) => ({ situacao: 'NAO_CONFORME', orgao: 'MTE', ...extra });
+  const c120 = { ...ctx, empregadosPadrao: 120, empregadosDoEstabelecimento: 120 };
+  const s3 = m.estimarItem(nc(), regra('MTE-NR28-S3'), c120);
+  confere('120 empregados, I3 S, mínimo: 3.303 UFIR × 1,0641 = R$ 3.514,72', s3.valor === 3514.72, s3);
+  confere('memória cita a faixa 101 a 250', /101 a 250/.test(s3.memoria), s3.memoria);
+  const s3max = m.estimarItem(nc({ patamar: 'MAXIMO' }), regra('MTE-NR28-S3'), c120);
+  confere('patamar máximo: 3.718 UFIR = R$ 3.956,32', s3max.valor === 3956.32, s3max.valor);
+  const reinc = m.estimarItem(nc({ reincidente: true }), regra('MTE-NR28-S3'), c120);
+  confere('reincidência: valor do art. 201 (6.304 UFIR = R$ 6.708,09)', reinc.valor === 6708.09, reinc);
+  const reincM = m.estimarItem(nc({ reincidente: true }), regra('MTE-NR28-M2'), c120);
+  confere('reincidência em medicina: 3.782 UFIR = R$ 4.024,43', reincM.valor === 4024.43, reincM.valor);
+  const c1000 = { ...ctx, empregadosDoEstabelecimento: 1000 };
+  const c1001 = { ...ctx, empregadosDoEstabelecimento: 1001 };
+  const v1000 = m.estimarItem(nc(), regra('MTE-NR28-S4'), c1000).valor;
+  const v1001 = m.estimarItem(nc(), regra('MTE-NR28-S4'), c1001).valor;
+  confere('1000 empregados ainda na faixa 501-1000 (5.491 UFIR = R$ 5.842,97)', v1000 === 5842.97, v1000);
+  confere('1001 empregados na faixa "mais de 1000" (6.034 UFIR = R$ 6.420,78)', v1001 === 6420.78, v1001);
+  const area = m.contextoDaArea(c120, { empregados_expostos: 3 });
+  confere('expostos da área não mudam a faixa da NR-28', m.estimarItem(nc(), regra('MTE-NR28-S3'), area).valor === 3514.72);
+  confere('8 regras NR-28 (S1..S4, M1..M4) na tabela', ['S', 'M'].every((t) => [1, 2, 3, 4].every((g) => regra(`MTE-NR28-${t}${g}`))));
+  const ufir = tabela.indexadores.find((i) => i.codigo === 'UFIR');
+  confere('UFIR cadastrada a R$ 1,0641', ufir && ufir.valor === 1.0641);
+  const r = regra('MTE-NR28-S1');
+  const volta = m.textoParaFaixasDeEmpregados(m.faixasDeEmpregadosParaTexto(r.faixas_empregados));
+  confere('faixas de empregados vão e voltam pelo texto da planilha', JSON.stringify(volta) === JSON.stringify(r.faixas_empregados), volta);
+  const ruim = { ...tabela, regras: [{ ...r, faixas_empregados: r.faixas_empregados.slice(0, 3) }] };
+  confere('conferência acusa faixa final de empregados ausente', m.problemasDaTabela(ruim).some((p) => /mais de/.test(p)));
+  const insp = { empregados_padrao: 40, patamar_padrao: 'MINIMO', uf: 'SP' };
+  confere('contexto da inspeção usa o quadro geral como empregados do estabelecimento', m.contextoDaInspecao(insp, tabela).empregadosDoEstabelecimento === 40);
+}
+
+console.log('\n10. Ramos e modelo da indústria');
+{
+  const casos = { '1099-6/99': 'INDUSTRIA', '0115-6/00': 'RURAL', '4711-3/02': 'COMERCIO', '8610-1/01': 'SAUDE', '4120-4/00': 'CONSTRUCAO', '0710-3/01': 'MINERACAO', '6201-5/01': 'SERVICOS' };
+  const errados = Object.entries(casos).filter(([c, r]) => ramos.ramoPelaCnae(c) !== r);
+  confere('ramo pela divisão da CNAE', errados.length === 0, errados);
+  confere('CNAE vazia não sugere ramo', ramos.ramoPelaCnae('') === null);
+  const ind = padroes.MODELOS_DO_SISTEMA.find((x) => x.ramo === 'INDUSTRIA');
+  confere('modelo da indústria no sistema', Boolean(ind));
+  confere('sugere o modelo da indústria para CNAE 1099', ramos.modeloSugerido(padroes.MODELOS_DO_SISTEMA, ramos.ramoPelaCnae('1099-6/99'))?.id === ind.id);
+  confere('sugere o NR-31 para CNAE rural', ramos.modeloSugerido(padroes.MODELOS_DO_SISTEMA, 'RURAL')?.id === modelo.id);
+  const itens = ind.areas.flatMap((a) => a.itens);
+  const semRegra = m.codigosSemRegra(tabela, [ind]);
+  confere('todo item da indústria tem regra na tabela', semRegra.length === 0, semRegra);
+  const ids = itens.map((i) => i.id);
+  confere('ids dos itens únicos entre os modelos', new Set([...ids, ...modelo.areas.flatMap((a) => a.itens.map((i) => i.id))]).size === ids.length + modelo.areas.flatMap((a) => a.itens).length);
+  confere('ementas no formato 000000-0', itens.filter((i) => i.ementa).every((i) => /^\d{6}-\d$/.test(i.ementa)), itens.filter((i) => i.ementa && !/^\d{6}-\d$/.test(i.ementa)).map((i) => i.id));
+  confere('item MTE sem ementa vem marcado a conferir', itens.filter((i) => i.orgao === 'MTE' && !i.ementa).every((i) => i.ementa_a_conferir));
+  const fora = itens.flatMap((i) => i.placas || []).filter((c) => !placas.placaPorCodigo(c));
+  confere('placas da indústria estão no catálogo', fora.length === 0, fora);
+  const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(ind).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 60, patamar_padrao: 'MINIMO', uf: 'BA' };
+  const resumo = m.resumirInspecao(insp, tabela);
+  confere('inspeção da indústria toda não conforme: nenhum item sem regra (UF BA)', resumo.itensSemRegra.length === 0, resumo.itensSemRegra.map((x) => x.item.id));
+  confere('estimativa total positiva', resumo.valorTotal > 0, resumo.valorTotal);
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);
