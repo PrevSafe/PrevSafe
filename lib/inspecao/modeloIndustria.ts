@@ -17,7 +17,7 @@ import type { AreaDoModelo, GravidadeDoItem, ItemDoModelo, ModeloDeChecklist } f
 
 export const ID_DO_MODELO_INDUSTRIA = 'modelo-industria';
 
-export type Regra = `MTE-NR28-${'S' | 'M'}${1 | 2 | 3 | 4}` | 'CBM-MEDIDAS-AUSENTES' | 'CBM-SEM-LICENCA' | 'CBM-LICENCA-VENCIDA' | 'CBM-SEM-MANUTENCAO' | 'CBM-INFLAMAVEIS' | 'VISA-LEVE' | 'VISA-GRAVE' | 'VISA-GRAVISSIMA';
+export type Regra = `MTE-NR28-${'S' | 'M'}${1 | 2 | 3 | 4}` | 'CBM-MEDIDAS-AUSENTES' | 'CBM-SEM-LICENCA' | 'CBM-LICENCA-VENCIDA' | 'CBM-SEM-MANUTENCAO' | 'CBM-INFLAMAVEIS' | 'VISA-LEVE' | 'VISA-GRAVE' | 'VISA-GRAVISSIMA' | 'ANM-INFRACAO';
 
 const GRAVIDADE_DO_GRAU: Record<string, GravidadeDoItem> = { '1': 'BAIXA', '2': 'MEDIA', '3': 'ALTA', '4': 'CRITICA' };
 
@@ -31,17 +31,18 @@ export function item(
 ): ItemDoModelo {
   const cbm = regra.startsWith('CBM');
   const visa = regra.startsWith('VISA');
-  const grau = cbm || visa ? '' : regra.slice(-1);
+  const anm = regra.startsWith('ANM');
+  const grau = cbm || visa || anm ? '' : regra.slice(-1);
   return {
     id,
     requisito,
     referencia,
-    orgao: cbm ? 'CBM' : visa ? 'VISA' : 'MTE',
+    orgao: cbm ? 'CBM' : visa ? 'VISA' : anm ? 'ANM' : 'MTE',
     codigo_regra: regra,
     ...(extra.ementa ? { ementa: extra.ementa } : {}),
-    ...(extra.conferir || (!cbm && !visa && !extra.ementa) ? { ementa_a_conferir: true } : {}),
+    ...(extra.conferir || (!cbm && !visa && !anm && !extra.ementa) ? { ementa_a_conferir: true } : {}),
     acao_sugerida: acao,
-    gravidade: extra.gravidade || (cbm || visa ? 'ALTA' : GRAVIDADE_DO_GRAU[grau]),
+    gravidade: extra.gravidade || (cbm || visa || anm ? 'ALTA' : GRAVIDADE_DO_GRAU[grau]),
     ...(extra.placas?.length ? { placas: extra.placas } : {}),
   };
 }

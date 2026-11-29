@@ -113,3 +113,9 @@ node scripts/verificar-inspecao-multas.mjs
 - **Modelo** `lib/inspecao/modeloConstrucao.ts` (ramo CONSTRUCAO, CNAE 41–43): 9 áreas — gestão da obra (PGR do canteiro, treinamento básico de 4 h, capacitação de operadores), áreas de vivência, elétrica do canteiro, demolição/escavações, proteção contra quedas, escadas e andaimes, máquinas e cargas, sinalização e EPI, incêndio. NR-18 na redação da Portaria SEPRT 3.733/2020 (consolidada até a Portaria MTE 203/2026); ementas do Anexo II da NR-28 (quase todas I3).
 - A faixa da NR-28 usa o número de empregados do estabelecimento — numa obra, informe o efetivo do canteiro.
 - **Placas novas**: OB-16 (capacete), OB-17 (cinto paraquedista), AL-18 (escavação), AL-19 (carga suspensa).
+
+### Mineração
+
+- **Modelo** `lib/inspecao/modeloMineracao.ts` (ramo MINERACAO, CNAE 05–09): 10 áreas — gestão (PGR, PAE, CIPAMIN, Anexo II), lavra e estabilidade, vias e leiras, correias e beneficiamento, explosivos, subsolo, elétrica e acessos, estéril/rejeitos/barragens, sinalização/incêndio/EPI/conforto e obrigações na ANM. NR-22 na redação da Portaria MTE 225/2024 (alterada pelas Portarias 105 e 261/2026); ementas do Anexo II da NR-28 (quase todas I4).
+- **Novo órgão `ANM`**: regra `ANM-INFRACAO` (Decreto 9.406/2018, art. 53, red. Decreto 11.197/2022 — R$ 2 mil a R$ 1 bilhão, em dobro na reincidência). O valor real vem da dosimetria da Resolução ANM 122/2022: informe o valor arbitrado quando houver.
+- **Placas novas**: AL-20 (explosivos), PR-11 (proibido permanecer na área de detonação).

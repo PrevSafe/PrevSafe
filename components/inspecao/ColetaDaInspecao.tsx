@@ -82,6 +82,7 @@ const COR_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
   MAPA_ADAB: 'bg-green-50 text-green-700 border-green-200',
   AMBIENTAL: 'bg-teal-50 text-teal-700 border-teal-200',
   VISA: 'bg-violet-50 text-violet-700 border-violet-200',
+  ANM: 'bg-stone-100 text-stone-700 border-stone-300',
 };
 
 const COR_DA_GRAVIDADE: Record<string, string> = {

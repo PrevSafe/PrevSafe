@@ -550,6 +550,12 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
         'em dobro na reincidência; onde houver código sanitário estadual ou municipal, valem os valores dele'
     );
   }
+  if (resumo.itensNaoConformes.some((nc) => nc.item.orgao === 'ANM')) {
+    partes.push(
+      'na ANM, a faixa do Decreto 9.406/2018, art. 53 (R$ 2 mil a R$ 1 bilhão, em dobro na reincidência), cujo valor real sai da dosimetria da Resolução ANM 122/2022 ' +
+        '(porte do empreendimento e nível de gravidade); a estimativa usa o patamar escolhido e deve ser substituída pelo valor arbitrado quando houver cálculo'
+    );
+  }
   partes.push(`nos demais órgãos, a faixa legal. Nas faixas, o valor é posicionado pelo patamar escolhido (${Object.values(ROTULO_DO_PATAMAR).join('; ').toLowerCase()})`);
   texto(
     partes.join('; ') +

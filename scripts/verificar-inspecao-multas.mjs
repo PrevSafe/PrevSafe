@@ -28,6 +28,7 @@
  *  11. Varejo de alimentos: Vigilancia Sanitaria (Lei 6.437/1977) e modelo.
  *  12. Restaurantes e varejo diverso: ramos, sugestao e coerencia.
  *  13. Construcao civil: CNAE 41-43, NR-18 e coerencia do modelo.
+ *  14. Mineracao: CNAE 05-09, NR-22, ANM e coerencia do modelo.
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -429,7 +430,7 @@ console.log('\n13. Construção civil');
   }
   const itens = con.areas.flatMap((a) => a.itens);
   const ids = M.flatMap((x) => x.areas.flatMap((a) => a.itens.map((i) => i.id)));
-  confere('ids únicos entre os seis modelos', new Set(ids).size === ids.length);
+  confere('ids únicos entre os modelos', new Set(ids).size === ids.length);
   confere('construção: toda regra existe na tabela', m.codigosSemRegra(tabela, [con]).length === 0, m.codigosSemRegra(tabela, [con]));
   confere('construção: placas no catálogo', itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)));
   confere('construção: ementas NR-18 no formato 3181xx-x', itens.filter((i) => /^NR-18/.test(i.referencia) && i.ementa).every((i) => /^318\d{3}-\d$/.test(i.ementa)));
@@ -439,6 +440,33 @@ console.log('\n13. Construção civil');
   confere('construção toda não conforme: nenhum item sem regra (UF MG)', r.itensSemRegra.length === 0, r.itensSemRegra.map((x) => x.item.id));
   const nr18 = r.itensNaoConformes.find((x) => x.item.id === 'con-014');
   confere('escavação (I3 S, 80 empregados): 2.899 UFIR = R$ 3.084,83', nr18.estimativa.valor === 3084.83, nr18.estimativa.valor);
+}
+
+console.log('\n14. Mineração e ANM');
+{
+  const M = padroes.MODELOS_DO_SISTEMA;
+  const min = M.find((x) => x.ramo === 'MINERACAO');
+  confere('modelo da mineração no sistema', Boolean(min));
+  for (const c of ['0710-3/01', '0810-0/06', '0899-1/99']) {
+    confere(`CNAE ${c} sugere a mineração`, ramos.modeloSugerido(M, ramos.ramoPelaCnae(c))?.id === min.id);
+  }
+  const anm = m.regraPorCodigo(tabela, 'ANM-INFRACAO', 'MG');
+  confere('regra ANM nacional: R$ 2 mil a R$ 1 bilhão, dobro na reincidência', anm && anm.valor_minimo === 2000 && anm.valor_maximo === 1e9 && anm.fator_reincidencia === 2);
+  const v = m.estimarItem({ situacao: 'NAO_CONFORME', orgao: 'ANM', reincidente: true }, anm, ctx);
+  confere('ANM mínimo reincidente: R$ 4.000', v.valor === 4000, v.valor);
+  const itens = min.areas.flatMap((a) => a.itens);
+  const ids = M.flatMap((x) => x.areas.flatMap((a) => a.itens.map((i) => i.id)));
+  confere('ids únicos com a mineração', new Set(ids).size === ids.length);
+  confere('mineração: toda regra existe na tabela', m.codigosSemRegra(tabela, [min]).length === 0, m.codigosSemRegra(tabela, [min]));
+  confere('mineração: placas no catálogo', itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)), itens.flatMap((i) => i.placas || []).filter((c) => !placas.placaPorCodigo(c)));
+  confere('mineração: ementas NR-22 no formato 322xxx-x', itens.filter((i) => /^NR-22/.test(i.referencia) && i.ementa).every((i) => /^322\d{3}-\d$/.test(i.ementa)));
+  confere('códigos do catálogo de placas únicos', new Set(placas.PLACAS.map((p) => p.codigo)).size === placas.PLACAS.length);
+  const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(min).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 300, patamar_padrao: 'MINIMO', uf: 'MG', area_construida_m2: 600 };
+  const r = m.resumirInspecao(insp, tabela);
+  confere('mineração toda não conforme: nenhum item sem regra (UF MG)', r.itensSemRegra.length === 0, r.itensSemRegra.map((x) => x.item.id));
+  confere('resumo da mineração inclui ANM e não inclui VISA', JSON.stringify(m.orgaosDaInspecao(insp)) === JSON.stringify(['MTE', 'CBM', 'ANM']), m.orgaosDaInspecao(insp));
+  const blaster = r.itensNaoConformes.find((x) => x.item.id === 'min-014');
+  confere('explosivo sem blaster (I4 S, 300 empregados): 4.949 UFIR = R$ 5.266,23', blaster.estimativa.valor === 5266.23, blaster.estimativa.valor);
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);
