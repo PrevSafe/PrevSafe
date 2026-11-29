@@ -1,0 +1,211 @@
+/**
+ * Verificacao do motor de multas da inspecao de campo.
+ *
+ *   node scripts/verificar-inspecao-multas.mjs
+ *
+ * O que este teste persegue:
+ *
+ *   1. So item NAO CONFORME gera estimativa; area "nao se aplica" sai inteira.
+ *   2. POR_EMPREGADO multiplica pelo numero de expostos (ou o padrao da
+ *      inspecao); FAIXA respeita o patamar; FIXO e fixo; reincidencia usa o
+ *      fator da regra; valor arbitrado substitui o calculo.
+ *   3. A tabela vigente e a PUBLICADA mais recente que ja comecou a valer na
+ *      data da inspecao. Rascunho nunca entra.
+ *   4. Inspecao concluida usa a tabela congelada: publicar versao nova depois
+ *      nao muda o valor.
+ *   5. Todo codigo de regra usado no modelo padrao existe na tabela padrao, e
+ *      a tabela padrao passa na conferencia de publicacao.
+ *
+ * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
+ */
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const RAIZ = path.resolve(
+  path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')),
+  '..'
+);
+const TMP = path.join(RAIZ, '.tmp-inspecao-multas-verificacao');
+
+function inconclusivo(motivo, detalhe) {
+  console.log('\nINCONCLUSIVO — a verificação não pôde ser executada.');
+  console.log(`motivo: ${motivo}`);
+  if (detalhe) console.log(String(detalhe).split('\n').slice(0, 20).join('\n'));
+  process.exit(2);
+}
+
+fs.rmSync(TMP, { recursive: true, force: true });
+fs.mkdirSync(TMP, { recursive: true });
+fs.writeFileSync(
+  path.join(TMP, 'tsconfig.json'),
+  JSON.stringify({
+    compilerOptions: {
+      outDir: TMP,
+      rootDir: RAIZ,
+      module: 'commonjs',
+      target: 'es2020',
+      moduleResolution: 'node',
+      esModuleInterop: true,
+      skipLibCheck: true,
+      baseUrl: RAIZ,
+      paths: { '@/*': ['./*'] },
+    },
+    files: [
+      path.join(RAIZ, 'lib/inspecao/multas.ts'),
+      path.join(RAIZ, 'lib/inspecao/padroes.ts'),
+    ],
+  })
+);
+
+try {
+  execFileSync('npx', ['tsc', '-p', path.join(TMP, 'tsconfig.json')], { stdio: 'pipe', shell: true, cwd: RAIZ });
+} catch (e) {
+  inconclusivo('npx tsc falhou', e.stdout?.toString() || e.message);
+}
+
+const DIR = path.join(TMP, 'lib', 'inspecao');
+for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.js'))) {
+  const alvo = path.join(DIR, f);
+  fs.writeFileSync(alvo, fs.readFileSync(alvo, 'utf8').replace(/require\("@\/lib\/inspecao\/([^"]+)"\)/g, 'require("./$1")'));
+}
+fs.writeFileSync(path.join(TMP, 'package.json'), JSON.stringify({ type: 'commonjs' }));
+process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
+
+const require_ = createRequire(path.join(RAIZ, 'scripts', 'x.cjs'));
+let m, padroes;
+try {
+  m = require_(path.join(DIR, 'multas.js'));
+  padroes = require_(path.join(DIR, 'padroes.js'));
+} catch (e) {
+  inconclusivo('não foi possível carregar os módulos compilados', e.message);
+}
+
+let falhas = 0;
+let total = 0;
+function confere(descricao, condicao, detalhe) {
+  total += 1;
+  if (condicao) {
+    console.log(`  ok   ${descricao}`);
+  } else {
+    falhas += 1;
+    console.log(`  FALHA ${descricao}${detalhe !== undefined ? ` — obtido: ${JSON.stringify(detalhe)}` : ''}`);
+  }
+}
+
+const tabela = padroes.TABELAS_DO_SISTEMA[0];
+const modelo = padroes.MODELOS_DO_SISTEMA[0];
+const regra = (c) => m.regraPorCodigo(tabela, c);
+const ctx = { empregadosPadrao: 10, patamarPadrao: 'MINIMO' };
+
+console.log('\n1. Cálculo por item');
+confere('conforme não gera multa', m.estimarItem({ situacao: 'CONFORME', codigo_regra: 'MTE-RURAL-ART18' }, regra('MTE-RURAL-ART18'), ctx).valor === 0);
+{
+  const e = m.estimarItem({ situacao: 'NAO_CONFORME', codigo_regra: 'MTE-RURAL-ART18' }, regra('MTE-RURAL-ART18'), ctx);
+  confere('MTE: 10 empregados (padrão) × R$ 392,89 = R$ 3.928,90', e.valor === 3928.9, e.valor);
+  confere('MTE: redução de 50% = R$ 1.964,45', e.valorComDesconto === 1964.45, e.valorComDesconto);
+}
+{
+  const e = m.estimarItem({ situacao: 'NAO_CONFORME', codigo_regra: 'MTE-RURAL-ART18', empregados_expostos: 3 }, regra('MTE-RURAL-ART18'), ctx);
+  confere('MTE: 3 expostos informados no item = R$ 1.178,67', e.valor === 1178.67, e.valor);
+}
+{
+  const e = m.estimarItem({ situacao: 'NAO_CONFORME', codigo_regra: 'MAPA-ART55', patamar: 'BAIXO' }, regra('MAPA-ART55'), ctx);
+  confere('MAPA: patamar baixo = 2.000 + 10% de 1.998.000 = R$ 201.800', e.valor === 201800, e.valor);
+}
+{
+  const e = m.estimarItem({ situacao: 'NAO_CONFORME', codigo_regra: 'CBMBA-ART12-VI', reincidente: true }, regra('CBMBA-ART12-VI'), ctx);
+  confere('CBMBA: mínimo em dobro na reincidência = R$ 1.437,14', e.valor === 1437.14, e.valor);
+}
+{
+  const e = m.estimarItem({ situacao: 'NAO_CONFORME', codigo_regra: 'ANP-ART3-I', reincidente: true }, regra('ANP-ART3-I'), ctx);
+  confere('ANP: reincidência não dobra (fator 1) = R$ 50.000', e.valor === 50000, e.valor);
+  confere('ANP: redução de 30% = R$ 35.000', e.valorComDesconto === 35000, e.valorComDesconto);
+}
+{
+  const e = m.estimarItem({ situacao: 'NAO_CONFORME', codigo_regra: 'CBMBA-ART12-VII', patamar: 'MAXIMO' }, regra('CBMBA-ART12-VII'), ctx);
+  confere('CBMBA licença vencida: fixo R$ 718,57 em qualquer patamar', e.valor === 718.57, e.valor);
+}
+{
+  const e = m.estimarItem({ situacao: 'NAO_CONFORME', codigo_regra: 'MAPA-ART55', valor_arbitrado: 12345, reincidente: true }, regra('MAPA-ART55'), ctx);
+  confere('valor arbitrado substitui o cálculo e não é multiplicado', e.valor === 12345, e.valor);
+}
+{
+  const e = m.estimarItem({ situacao: 'NAO_CONFORME', codigo_regra: 'NAO-EXISTE' }, undefined, ctx);
+  confere('regra ausente da tabela é sinalizada', e.semRegra === true && e.valor === 0, e);
+}
+{
+  const r = { ...regra('MTE-RURAL-ART18'), teto: 1000 };
+  const e = m.estimarItem({ situacao: 'NAO_CONFORME', codigo_regra: 'MTE-RURAL-ART18' }, r, ctx);
+  confere('teto da regra limita o valor', e.valor === 1000, e.valor);
+}
+
+console.log('\n2. Resumo da inspeção');
+{
+  const areas = m.areasDoModelo(modelo);
+  areas[0].itens[0].situacao = 'NAO_CONFORME';
+  areas[0].itens[1].situacao = 'CONFORME';
+  areas[1].nao_se_aplica = true;
+  areas[1].itens[0].situacao = 'NAO_CONFORME';
+  const orgaos = areas.find((a) => a.id === 'area-14-licencas-outros-orgaos');
+  orgaos.itens[0].situacao = 'NAO_CONFORME';
+  const r = m.resumirInspecao({ areas, empregados_padrao: 10, patamar_padrao: 'MINIMO' }, tabela);
+  confere('área "não se aplica" não conta', r.naoConformes === 2, r.naoConformes);
+  confere('total = MTE 3.928,90 + CBMBA 718,57 = 4.647,47', r.valorTotal === 4647.47, r.valorTotal);
+  confere('por órgão: MTE 3.928,90', r.porOrgao.MTE.valor === 3928.9, r.porOrgao.MTE);
+  confere('por órgão: CBMBA 718,57', r.porOrgao.CBMBA.valor === 718.57, r.porOrgao.CBMBA);
+  confere('% de conformidade = 1/3', Math.abs(r.percentualDeConformidade - 1 / 3) < 1e-9, r.percentualDeConformidade);
+  confere('itens ordenados do maior valor', r.itensNaoConformes[0].estimativa.valor >= r.itensNaoConformes[1].estimativa.valor);
+  confere('NC sem foto contados', r.naoConformesSemFoto === 2, r.naoConformesSemFoto);
+}
+
+console.log('\n3. Vigência das tabelas');
+{
+  const v2027 = { ...JSON.parse(JSON.stringify(tabela)), id: 't2027', versao: '2027.1', vigencia_inicio: '2027-01-15', publicada_em: '2027-01-10' };
+  v2027.regras.find((r) => r.codigo === 'MTE-RURAL-ART18').valor_unitario = 420;
+  const rascunho = { ...JSON.parse(JSON.stringify(tabela)), id: 'tR', situacao: 'RASCUNHO', vigencia_inicio: '2026-06-01' };
+  const tabelas = [tabela, v2027, rascunho];
+  confere('em 2026-12-01 vale a 2026.1', m.tabelaVigenteEm(tabelas, '2026-12-01')?.id === tabela.id);
+  confere('em 2027-01-15 vale a 2027.1', m.tabelaVigenteEm(tabelas, '2027-01-15')?.id === 't2027');
+  confere('rascunho nunca é vigente', m.tabelaVigenteEm(tabelas, '2026-07-01')?.id === tabela.id);
+  confere('antes de qualquer vigência: nenhuma', m.tabelaVigenteEm(tabelas, '2025-12-31') === null);
+  confere('fim da vigência da 2026.1 = 2027-01-14', m.fimDaVigencia(tabelas, tabela) === '2027-01-14', m.fimDaVigencia(tabelas, tabela));
+
+  const areas = m.areasDoModelo(modelo);
+  areas[0].itens[0].situacao = 'NAO_CONFORME';
+  const concluida = {
+    situacao: 'CONCLUIDA', data_inspecao: '2026-12-01', areas, empregados_padrao: 1, patamar_padrao: 'MINIMO',
+    tabela_congelada: m.congelarTabela(tabela),
+  };
+  const emCampo2027 = { ...concluida, situacao: 'EM_CAMPO', data_inspecao: '2027-02-01', tabela_congelada: undefined };
+  const t1 = m.tabelaDaInspecao(concluida, tabelas);
+  const t2 = m.tabelaDaInspecao(emCampo2027, tabelas);
+  confere('concluída usa a congelada (R$ 392,89)', m.resumirInspecao(concluida, t1).valorTotal === 392.89);
+  confere('em campo em 2027 usa a nova (R$ 420)', m.resumirInspecao(emCampo2027, t2).valorTotal === 420);
+  const dif = m.diferencasEntreVersoes(tabela, v2027);
+  confere('diferença de versões aponta a mudança do MTE', dif.length === 1 && dif[0].codigo === 'MTE-RURAL-ART18', dif);
+}
+
+console.log('\n4. Padrões do sistema');
+confere('tabela padrão passa na conferência de publicação', m.problemasDaTabela(tabela).length === 0, m.problemasDaTabela(tabela));
+confere('todo código do modelo padrão existe na tabela', m.codigosSemRegra(tabela, [modelo]).length === 0, m.codigosSemRegra(tabela, [modelo]));
+{
+  const ids = modelo.areas.flatMap((a) => a.itens.map((i) => i.id));
+  confere('ids de item do modelo são únicos', new Set(ids).size === ids.length);
+  confere('modelo tem 90 itens em 14 áreas', ids.length === 90 && modelo.areas.length === 14, [ids.length, modelo.areas.length]);
+}
+{
+  const ruim = { ...tabela, vigencia_inicio: '', regras: [...tabela.regras, { ...tabela.regras[1] }] };
+  const p = m.problemasDaTabela(ruim);
+  confere('conferência acusa vigência vazia e código repetido', p.some((x) => /vigência/.test(x)) && p.some((x) => /repetido/.test(x)), p);
+}
+{
+  const lista = padroes.tabelasAoCarregar([]);
+  confere('carregar repõe a tabela do sistema que falta', lista.length === 1 && lista[0].id === tabela.id);
+  const propria = [{ ...tabela, id: 'minha' }];
+  confere('carregar não mexe nas do usuário', padroes.tabelasAoCarregar(propria).length === 2);
+}
+
+console.log(`\n${total - falhas}/${total} verificações passaram.`);
+process.exit(falhas === 0 ? 0 : 1);

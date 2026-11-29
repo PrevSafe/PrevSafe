@@ -21,6 +21,7 @@ import { TenantThemeSettingsView } from '@/components/settings/TenantThemeSettin
 import { UsersManagementView } from '@/components/users/UsersManagementView';
 import { ClientPortalView } from '@/components/client-portal/ClientPortalView';
 import { TechnicianFieldView } from '@/components/field-pwa/TechnicianFieldView';
+import { InspecoesView } from '@/components/inspecao/InspecoesView';
 import { ESocialEventsView } from '@/components/esocial/ESocialEventsView';
 import { SSTUnifiedEngineeringView } from '@/components/sst/SSTUnifiedEngineeringView';
 import { OccupationalRisksCatalogView } from '@/components/sst/OccupationalRisksCatalogView';
@@ -321,6 +322,9 @@ export default function Home() {
         return <ClientPortalView onNavigate={setActiveView} />;
       case 'technician-field':
         return <TechnicianFieldView onNavigate={setActiveView} />;
+      case 'field-inspections':
+      case 'inspecoes':
+        return <InspecoesView />;
       case 'help-center':
         return <HelpCenterView onNavigate={setActiveView} />;
       default:

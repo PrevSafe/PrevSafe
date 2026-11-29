@@ -36,3 +36,6 @@ aso-*.pdf
 .tmp-*/
 
 scripts/__pycache__/
+
+# Saida temporaria do verificador da inspecao de campo
+.tmp-inspecao-multas-verificacao/
