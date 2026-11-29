@@ -22,6 +22,7 @@
  *    UFIR convertida por R$ 1,0641 (ultimo valor, Lei 10.522/2002). O item
  *    28.3.3 (Portaria MTE 104/2026) preve reajuste anual: ao sair o ato,
  *    atualize o valor do indexador UFIR numa nova versao.
+ *  - Vigilancia Sanitaria: Lei 6.437/1977, art. 2o, par. 1o (MP 2.190-34/2001).
  *  - ANP: Lei 9.847/1999, arts. 3o, 4o e 8o.
  *  - MAPA/ADAB: Lei 14.785/2023, art. 55. Sem tabela de valores da ADAB
  *    publicada; usa-se a faixa federal.
@@ -166,6 +167,36 @@ function regraNr28(tipo: 'S' | 'M', grau: 1 | 2 | 3 | 4): RegraDeMulta {
 
 const REGRAS_NR28: RegraDeMulta[] = (['S', 'M'] as const).flatMap((t) => ([1, 2, 3, 4] as const).map((g) => regraNr28(t, g)));
 
+// ---------------------------------------------------------------------------
+// Vigilancia Sanitaria: Lei 6.437/1977, art. 2o, par. 1o (redacao da MP
+// 2.190-34/2001). Classe pelo art. 4o (atenuante = leve; uma agravante =
+// grave; duas ou mais = gravissima). Em dobro na reincidencia (art. 2o,
+// par. 2o). Estados e municipios com codigo sanitario proprio aplicam os seus
+// valores: cadastre a regra com a UF para que ela prevaleca.
+// ---------------------------------------------------------------------------
+function regraVisa(codigo: string, classe: string, inciso: string, minimo: number, maximo: number): RegraDeMulta {
+  return {
+    codigo,
+    orgao: 'VISA',
+    descricao: `Infração sanitária ${classe}`,
+    base_legal: `Lei 6.437/1977, art. 2º, § 1º, ${inciso}, e art. 4º; infração típica no art. 10`,
+    tipo: 'FAIXA',
+    valor_minimo: minimo,
+    valor_maximo: maximo,
+    fator_reincidencia: 2,
+    outras_sancoes:
+      'Advertência, apreensão e inutilização de produtos, interdição parcial ou total do estabelecimento, cancelamento da licença sanitária (art. 2º).',
+    observacao:
+      'A classe depende das circunstâncias atenuantes e agravantes (arts. 4º, 7º e 8º) e a autoridade considera a capacidade econômica do infrator. Primeira infração com atenuante tende à advertência ou multa leve.',
+  };
+}
+
+const REGRAS_VISA: RegraDeMulta[] = [
+  regraVisa('VISA-LEVE', 'leve', 'I', 2000, 75000),
+  regraVisa('VISA-GRAVE', 'grave', 'II', 75000, 200000),
+  regraVisa('VISA-GRAVISSIMA', 'gravíssima', 'III', 200000, 1500000),
+];
+
 export const INDEXADORES_PADRAO: Indexador[] = [
   { codigo: 'UFIR', descricao: 'Unidade Fiscal de Referência (multas da NR-28)', valor: 1.0641, fonte: 'Último valor da UFIR (extinta pela Lei 10.522/2002); NR-28, 28.3.3, prevê reajuste anual por portaria' },
   { codigo: 'UFESP', descricao: 'Unidade Fiscal do Estado de São Paulo', valor: 38.42, fonte: 'Comunicado DICAR 88/2025 — exercício 2026' },
@@ -188,6 +219,7 @@ export const REGRAS_PADRAO: RegraDeMulta[] = [
       'Cada item corresponde a um código de ementa e pode gerar auto próprio. A tabela do MTE não prevê dobra em valor para esta linha: se o auto vier agravado, use o valor arbitrado.',
   },
   ...REGRAS_NR28,
+  ...REGRAS_VISA,
   ...REGRAS_CBM_BA,
   ...REGRAS_CBM_MG,
   ...REGRAS_CBM_SP,
@@ -277,7 +309,7 @@ export function tabelaPadrao(organizationId = ''): TabelaDeMultas {
     versao: '2026.1',
     vigencia_inicio: '2026-01-30',
     ato_normativo:
-      'Portaria MTE 1.131/2025 e NR-28, Anexo I (Portarias DNSST 3/1992 e MTE 104/2026); Corpo de Bombeiros: Lei BA 12.929/2013 (red. Lei 15.066/2025), Decreto MG 47.998/2020, Decreto SP 69.118/2024, Decreto RS 51.803/2014; Lei 9.847/1999; Lei 14.785/2023; Decreto 6.514/2008',
+      'Portaria MTE 1.131/2025 e NR-28, Anexo I (Portarias DNSST 3/1992 e MTE 104/2026); Corpo de Bombeiros: Lei BA 12.929/2013 (red. Lei 15.066/2025), Decreto MG 47.998/2020, Decreto SP 69.118/2024, Decreto RS 51.803/2014; Lei 6.437/1977 (vigilância sanitária); Lei 9.847/1999; Lei 14.785/2023; Decreto 6.514/2008',
     situacao: 'PUBLICADA',
     regras: JSON.parse(JSON.stringify(REGRAS_PADRAO)),
     indexadores: JSON.parse(JSON.stringify(INDEXADORES_PADRAO)),

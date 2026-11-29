@@ -492,7 +492,7 @@ function NovaInspecao({
                   : ''}
             </p>
             <label className="block sm:col-span-2">
-              <span className={CLASSE_ROTULO}>Patamar padrão nas faixas de multa (NR-28, Corpo de Bombeiros, ANP, MAPA, ambiental)</span>
+              <span className={CLASSE_ROTULO}>Patamar padrão nas faixas de multa (NR-28, Corpo de Bombeiros, Vigilância Sanitária, ANP, MAPA, ambiental)</span>
               <select value={patamar} onChange={(e) => setPatamar(e.target.value as PatamarDaMulta)} className={CLASSE_CAMPO}>
                 <option value="MINIMO">Mínimo — o mais comum sem antecedentes</option>
                 <option value="BAIXO">Baixo — 10% da faixa</option>

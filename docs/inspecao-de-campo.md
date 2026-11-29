@@ -93,3 +93,10 @@ node scripts/verificar-inspecao-multas.mjs
 - **Modelo da indústria** (`lib/inspecao/modeloIndustria.ts`): 70 itens em 11 áreas (NR-1, 5, 6, 7, 10, 11, 12, 13, 17, 23, 24, 26, 33, 35 e Corpo de Bombeiros). Ementas, graus e tipos tirados do Anexo II da NR-28 consolidado até a Portaria MTE 1.758/2026. Itens com `ementa_a_conferir` têm o grau confirmado, mas a correspondência entre texto e subitem deve ser conferida antes de uso formal. A NR-10 nova (Portaria MTE 737/2026) renumera itens: revisar a área elétrica quando ela entrar em vigor.
 - **Placas novas**: AL-16 (empilhadeiras), ID-07 (carga máxima), ID-08 (vaso de pressão).
 - **Próximos ramos**: comércio varejista, construção civil (NR-18), mineração (NR-22), saúde (NR-32 + vigilância sanitária) — cada um é um novo arquivo de modelo + regras de outros órgãos, se houver.
+
+### Varejo de alimentos (supermercado, padaria, açougue)
+
+- **Modelo** `lib/inspecao/modeloVarejoAlimentos.ts` (ramo COMERCIO, CNAE 45–47): 12 áreas — gestão, loja, caixas (NR-17 Anexo I), açougue (NR-12 Anexo VII), padaria (NR-12 Anexo VI), câmaras frias, depósito/docas, EPI, elétrica, incêndio, sanitárias e boas práticas. Reaproveita itens da indústria com `itensDaIndustria(ids, 'var-i')`.
+- **Novo órgão `VISA`** (Vigilância Sanitária): regras `VISA-LEVE` (R$ 2 mil a 75 mil), `VISA-GRAVE` (75 mil a 200 mil) e `VISA-GRAVISSIMA` (200 mil a 1,5 milhão), Lei 6.437/1977, art. 2º, § 1º; em dobro na reincidência. A classe depende de atenuantes/agravantes; o modelo parte de "leve". Código sanitário estadual ou municipal prevalece: cadastre a regra com a UF.
+- **Resumo e PDF** mostram só os órgãos que têm itens no modelo da inspeção.
+- **Placas novas**: OB-13 (touca), OB-14 (lavar as mãos antes de manipular), OB-15 (luva de malha de aço), AL-17 (câmara fria).

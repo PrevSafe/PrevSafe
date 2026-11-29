@@ -17,11 +17,11 @@ import type { AreaDoModelo, GravidadeDoItem, ItemDoModelo, ModeloDeChecklist } f
 
 export const ID_DO_MODELO_INDUSTRIA = 'modelo-industria';
 
-type Regra = `MTE-NR28-${'S' | 'M'}${1 | 2 | 3 | 4}` | 'CBM-MEDIDAS-AUSENTES' | 'CBM-SEM-LICENCA' | 'CBM-LICENCA-VENCIDA' | 'CBM-SEM-MANUTENCAO' | 'CBM-INFLAMAVEIS';
+export type Regra = `MTE-NR28-${'S' | 'M'}${1 | 2 | 3 | 4}` | 'CBM-MEDIDAS-AUSENTES' | 'CBM-SEM-LICENCA' | 'CBM-LICENCA-VENCIDA' | 'CBM-SEM-MANUTENCAO' | 'CBM-INFLAMAVEIS' | 'VISA-LEVE' | 'VISA-GRAVE' | 'VISA-GRAVISSIMA';
 
 const GRAVIDADE_DO_GRAU: Record<string, GravidadeDoItem> = { '1': 'BAIXA', '2': 'MEDIA', '3': 'ALTA', '4': 'CRITICA' };
 
-function item(
+export function item(
   id: string,
   requisito: string,
   referencia: string,
@@ -30,17 +30,18 @@ function item(
   extra: { ementa?: string; conferir?: boolean; placas?: string[]; gravidade?: GravidadeDoItem } = {}
 ): ItemDoModelo {
   const cbm = regra.startsWith('CBM');
-  const grau = cbm ? '' : regra.slice(-1);
+  const visa = regra.startsWith('VISA');
+  const grau = cbm || visa ? '' : regra.slice(-1);
   return {
     id,
     requisito,
     referencia,
-    orgao: cbm ? 'CBM' : 'MTE',
+    orgao: cbm ? 'CBM' : visa ? 'VISA' : 'MTE',
     codigo_regra: regra,
     ...(extra.ementa ? { ementa: extra.ementa } : {}),
-    ...(extra.conferir || (!cbm && !extra.ementa) ? { ementa_a_conferir: true } : {}),
+    ...(extra.conferir || (!cbm && !visa && !extra.ementa) ? { ementa_a_conferir: true } : {}),
     acao_sugerida: acao,
-    gravidade: extra.gravidade || (cbm ? 'ALTA' : GRAVIDADE_DO_GRAU[grau]),
+    gravidade: extra.gravidade || (cbm || visa ? 'ALTA' : GRAVIDADE_DO_GRAU[grau]),
     ...(extra.placas?.length ? { placas: extra.placas } : {}),
   };
 }
@@ -194,6 +195,16 @@ const AREAS: AreaDoModelo[] = [
     ],
   },
 ];
+
+/** Copia itens deste modelo para outro, com id novo (prefixo + numero). */
+export function itensDaIndustria(ids: string[], prefixo: string): ItemDoModelo[] {
+  const todos = AREAS.flatMap((a) => a.itens);
+  return ids.map((id) => {
+    const it = todos.find((x) => x.id === id);
+    if (!it) throw new Error(`Item ${id} não existe no modelo da indústria`);
+    return { ...JSON.parse(JSON.stringify(it)), id: id.replace(/^ind-/, prefixo) };
+  });
+}
 
 export function modeloIndustria(organizationId = ''): ModeloDeChecklist {
   return {

@@ -25,6 +25,7 @@
  *      estabelecimento, grau/tipo pela regra, UFIR convertida, reincidencia
  *      no valor maximo; expostos por area nao mudam a faixa.
  *  10. Ramo pela CNAE e modelo da industria coerente com a tabela.
+ *  11. Varejo de alimentos: Vigilancia Sanitaria (Lei 6.437/1977) e modelo.
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -362,6 +363,33 @@ console.log('\n10. Ramos e modelo da indústria');
   const resumo = m.resumirInspecao(insp, tabela);
   confere('inspeção da indústria toda não conforme: nenhum item sem regra (UF BA)', resumo.itensSemRegra.length === 0, resumo.itensSemRegra.map((x) => x.item.id));
   confere('estimativa total positiva', resumo.valorTotal > 0, resumo.valorTotal);
+}
+
+console.log('\n11. Varejo de alimentos e Vigilância Sanitária');
+{
+  const regra = (c) => m.regraPorCodigo(tabela, c, 'BA');
+  const leve = m.estimarItem({ situacao: 'NAO_CONFORME', orgao: 'VISA' }, regra('VISA-LEVE'), ctx);
+  confere('VISA leve, patamar mínimo: R$ 2.000,00', leve.valor === 2000, leve);
+  const grave = m.estimarItem({ situacao: 'NAO_CONFORME', orgao: 'VISA', patamar: 'MAXIMO' }, regra('VISA-GRAVE'), ctx);
+  confere('VISA grave, patamar máximo: R$ 200.000,00', grave.valor === 200000, grave.valor);
+  const reinc = m.estimarItem({ situacao: 'NAO_CONFORME', orgao: 'VISA', reincidente: true }, regra('VISA-LEVE'), ctx);
+  confere('VISA reincidência em dobro: R$ 4.000,00', reinc.valor === 4000, reinc.valor);
+  confere('gravíssima vai até R$ 1.500.000', regra('VISA-GRAVISSIMA').valor_maximo === 1500000);
+  const varejo = padroes.MODELOS_DO_SISTEMA.find((x) => x.ramo === 'COMERCIO');
+  confere('modelo do varejo de alimentos no sistema', Boolean(varejo));
+  confere('CNAE 4711-3/02 (supermercado) sugere o varejo', ramos.modeloSugerido(padroes.MODELOS_DO_SISTEMA, ramos.ramoPelaCnae('4711-3/02'))?.id === varejo.id);
+  confere('CNAE 4721-1/02 (padaria) sugere o varejo', ramos.modeloSugerido(padroes.MODELOS_DO_SISTEMA, ramos.ramoPelaCnae('4721-1/02'))?.id === varejo.id);
+  const itens = varejo.areas.flatMap((a) => a.itens);
+  const todosIds = padroes.MODELOS_DO_SISTEMA.flatMap((x) => x.areas.flatMap((a) => a.itens.map((i) => i.id)));
+  confere('ids únicos entre os três modelos', new Set(todosIds).size === todosIds.length);
+  confere('todo item do varejo tem regra na tabela', m.codigosSemRegra(tabela, [varejo]).length === 0, m.codigosSemRegra(tabela, [varejo]));
+  confere('itens VISA usam o órgão VISA', itens.filter((i) => i.codigo_regra.startsWith('VISA')).every((i) => i.orgao === 'VISA'));
+  confere('placas do varejo estão no catálogo', itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)));
+  const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(varejo).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 35, patamar_padrao: 'MINIMO', uf: 'BA' };
+  const r = m.resumirInspecao(insp, tabela);
+  confere('varejo todo não conforme: nenhum item sem regra (UF BA)', r.itensSemRegra.length === 0);
+  confere('resumo do varejo mostra VISA, MTE e CBM (sem ANP, MAPA, ambiental)', JSON.stringify(m.orgaosDaInspecao(insp)) === JSON.stringify(['MTE', 'CBM', 'VISA']), m.orgaosDaInspecao(insp));
+  confere('VISA somada no resumo (10 itens × R$ 2.000)', r.porOrgao.VISA.valor === 20000, r.porOrgao.VISA);
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);

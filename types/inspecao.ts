@@ -20,7 +20,7 @@
  * e as multas sao de cada estado (Lei federal 13.425/2017 so traz normas
  * gerais), entao as regras do CBM sao por UF (RegraDeMulta.uf).
  */
-export type OrgaoFiscalizador = 'MTE' | 'CBM' | 'ANP' | 'MAPA_ADAB' | 'AMBIENTAL';
+export type OrgaoFiscalizador = 'MTE' | 'CBM' | 'ANP' | 'MAPA_ADAB' | 'AMBIENTAL' | 'VISA';
 
 /** Unidades da federacao. */
 export type UF =

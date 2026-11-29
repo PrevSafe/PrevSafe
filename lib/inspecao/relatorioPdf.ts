@@ -544,6 +544,12 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
         'na reincidência, embaraço ou fraude, o valor máximo do art. 201, parágrafo único, da CLT (NR-28, 28.3.1.1)'
     );
   }
+  if (resumo.itensNaoConformes.some((nc) => nc.item.orgao === 'VISA')) {
+    partes.push(
+      'na Vigilância Sanitária, a faixa da Lei 6.437/1977 (art. 2º, § 1º) pela classe da infração (leve, grave ou gravíssima, conforme atenuantes e agravantes), ' +
+        'em dobro na reincidência; onde houver código sanitário estadual ou municipal, valem os valores dele'
+    );
+  }
   partes.push(`nos demais órgãos, a faixa legal. Nas faixas, o valor é posicionado pelo patamar escolhido (${Object.values(ROTULO_DO_PATAMAR).join('; ').toLowerCase()})`);
   texto(
     partes.join('; ') +
