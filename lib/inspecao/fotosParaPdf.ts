@@ -10,6 +10,7 @@ import { downloadEvidencePhoto } from '@/lib/supabaseSync';
 import { reduzirParaPdf } from '@/lib/imagensParaPdf';
 import { sha256Hex } from '@/lib/evidenciasFotograficas';
 import { lerFoto } from '@/lib/inspecao/fotosOffline';
+import { imagemDaPlaca } from '@/lib/inspecao/placas';
 
 export interface FotoParaPdf {
   dataUrl: string;
@@ -48,6 +49,36 @@ export async function prepararFotosDaInspecao(
       if (reduzida) saida[foto.id] = { dataUrl: reduzida.dataUrl, larguraPx: reduzida.larguraPx, alturaPx: reduzida.alturaPx, integra };
     } catch {
       // segue sem esta foto
+    }
+  }
+  return saida;
+}
+
+/** Codigos das placas exigidas pelos itens nao conformes, sem repeticao. */
+export function placasDasNaoConformidades(inspecao: InspecaoDeCampo): string[] {
+  const codigos = inspecao.areas
+    .filter((a) => !a.nao_se_aplica)
+    .flatMap((a) => a.itens)
+    .filter((it) => it.situacao === 'NAO_CONFORME')
+    .flatMap((it) => it.placas || []);
+  return Array.from(new Set(codigos));
+}
+
+/**
+ * Imagens ilustrativas das placas (public/placas), convertidas para o PDF.
+ * Nunca lanca: placa sem imagem sai so com codigo e texto.
+ */
+export async function prepararPlacas(codigos: string[]): Promise<Record<string, FotoParaPdf>> {
+  const saida: Record<string, FotoParaPdf> = {};
+  for (const codigo of codigos) {
+    try {
+      const resposta = await fetch(imagemDaPlaca(codigo));
+      if (!resposta.ok) continue;
+      const bytes = await resposta.arrayBuffer();
+      const reduzida = await reduzirParaPdf(bytes, resposta.headers.get('content-type') || 'image/webp');
+      if (reduzida) saida[codigo] = { dataUrl: reduzida.dataUrl, larguraPx: reduzida.larguraPx, alturaPx: reduzida.alturaPx, integra: null };
+    } catch {
+      // segue sem a imagem desta placa
     }
   }
   return saida;

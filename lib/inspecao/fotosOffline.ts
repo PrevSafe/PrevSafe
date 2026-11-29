@@ -20,8 +20,21 @@ const DB_VERSAO = 1;
 const LOJA = 'fotos';
 const CHAVE_DISPOSITIVO = 'prevsafe_inspecao_dispositivo';
 
-/** Lado maior guardado. Suficiente para laudo; poupa o armazenamento do celular. */
-const LADO_MAXIMO_PX = 2048;
+/**
+ * Lado maior guardado. 1600 px imprime nitido numa foto de meia pagina A4 e
+ * mostra o detalhe ampliado na tela; acima disso so cresce o arquivo.
+ */
+const LADO_MAXIMO_PX = 1600;
+
+/** Fotos por item: evidencia suficiente sem estourar o armazenamento do celular. */
+export const MAX_FOTOS_POR_ITEM = 6;
+
+/** Extensao do arquivo no bucket pelo tipo. */
+export function extensaoDoTipo(mime: string): string {
+  if (mime === 'image/webp') return 'webp';
+  if (mime === 'image/png') return 'png';
+  return 'jpg';
+}
 
 interface FotoGuardada {
   id: string;
@@ -92,8 +105,10 @@ export function idDoDispositivo(): string {
 }
 
 /**
- * Reduz e regrava em JPEG. Celulares geram fotos de 4 a 12 MB; reduzidas a
- * 2048 px ficam em algumas centenas de KB, sem perder leitura do detalhe.
+ * Reduz a 1600 px e regrava em WebP (qualidade 0,80); onde o navegador nao
+ * gera WebP (Safari antigo), em JPEG (0,82). Celulares geram fotos de 4 a
+ * 12 MB; assim ficam entre 150 e 400 KB - o WebP sai uns 30% menor que o JPEG
+ * de mesma qualidade. O PDF converte qualquer dos dois na emissao.
  */
 export async function prepararFoto(arquivo: File | Blob): Promise<Blob> {
   if (typeof document === 'undefined') return arquivo;
@@ -116,8 +131,13 @@ export async function prepararFoto(arquivo: File | Blob): Promise<Blob> {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-    return blob || arquivo;
+    const comoBlob = (tipo: string, qualidade: number) =>
+      new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, tipo, qualidade));
+    // Navegador sem codificador WebP devolve PNG: confere o tipo e cai para JPEG.
+    const webp = await comoBlob('image/webp', 0.8);
+    if (webp && webp.type === 'image/webp') return webp;
+    const jpeg = await comoBlob('image/jpeg', 0.82);
+    return jpeg || arquivo;
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -177,7 +197,7 @@ export async function enviarFotosPendentes(organizationId: string, pendentes: Fo
       resultados.push({ ...p, emOutroAparelho: true });
       continue;
     }
-    const envio = await uploadEvidencePhoto(organizationId, `inspecao-${p.inspecaoId}`, blob, `${p.fotoId}.jpg`);
+    const envio = await uploadEvidencePhoto(organizationId, `inspecao-${p.inspecaoId}`, blob, `${p.fotoId}.${extensaoDoTipo(blob.type)}`);
     if (envio.ok && envio.evidence?.path) {
       resultados.push({ ...p, storagePath: envio.evidence.path });
       await apagarFoto(p.fotoId);

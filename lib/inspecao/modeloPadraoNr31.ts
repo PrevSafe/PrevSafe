@@ -37,7 +37,11 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231266-2"
+        "ementa": "231266-2",
+        "placas": [
+          "PR-03",
+          "AG-02"
+        ]
       },
       {
         "id": "nr31-003",
@@ -57,7 +61,12 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231268-9"
+        "ementa": "231268-9",
+        "placas": [
+          "AG-02",
+          "AL-01",
+          "PR-05"
+        ]
       },
       {
         "id": "nr31-005",
@@ -107,7 +116,12 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231274-3"
+        "ementa": "231274-3",
+        "placas": [
+          "AL-02",
+          "PR-01",
+          "PR-02"
+        ]
       },
       {
         "id": "nr31-010",
@@ -117,7 +131,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231275-1"
+        "ementa": "231275-1",
+        "placas": [
+          "AL-01"
+        ]
       }
     ]
   },
@@ -127,7 +144,7 @@ const AREAS: AreaDoModelo[] = [
     "itens": [
       {
         "id": "nr31-011",
-        "requisito": "Manipulação de agrotóxicos por menores de 18 anos",
+        "requisito": "Sem manipulação de agrotóxicos por menores de 18 anos",
         "referencia": "31.7.3 b",
         "acao_sugerida": "Afastar menores imediatamente",
         "gravidade": "CRITICA",
@@ -137,37 +154,47 @@ const AREAS: AreaDoModelo[] = [
       },
       {
         "id": "nr31-012",
-        "requisito": "Entrada em área tratada antes do intervalo de reentrada sem o EPI da bula",
+        "requisito": "Ninguém entra em área tratada antes do intervalo de reentrada sem o EPI da bula",
         "referencia": "31.7.3 d",
         "acao_sugerida": "Instituir controle de reentrada e orientar equipes",
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231226-3"
+        "ementa": "231226-3",
+        "placas": [
+          "AG-01"
+        ]
       },
       {
         "id": "nr31-013",
-        "requisito": "Uso de roupas pessoais na aplicação de agrotóxicos",
+        "requisito": "Aplicação de agrotóxicos sem uso de roupas pessoais (só vestimenta fornecida)",
         "referencia": "31.7.3 g",
         "acao_sugerida": "Fornecer vestimenta de aplicação e proibir roupa pessoal",
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231229-8"
+        "ementa": "231229-8",
+        "placas": [
+          "OB-07"
+        ]
       },
       {
         "id": "nr31-014",
-        "requisito": "Reutilização de embalagens vazias de agrotóxicos",
+        "requisito": "Sem reutilização de embalagens vazias de agrotóxicos",
         "referencia": "31.7.3 h",
         "acao_sugerida": "Recolher embalagens e destinar à devolução",
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231230-1"
+        "ementa": "231230-1",
+        "placas": [
+          "PR-08",
+          "AG-05"
+        ]
       },
       {
         "id": "nr31-015",
-        "requisito": "Transporte de agrotóxicos junto com alimentos, rações ou objetos pessoais",
+        "requisito": "Agrotóxicos não transportados junto com alimentos, rações ou objetos pessoais",
         "referencia": "31.7.3 j",
         "acao_sugerida": "Adequar compartimento de carga exclusivo",
         "gravidade": "ALTA",
@@ -177,7 +204,7 @@ const AREAS: AreaDoModelo[] = [
       },
       {
         "id": "nr31-016",
-        "requisito": "Tanque de água usado em agrotóxicos servindo para outros fins",
+        "requisito": "Tanque de água de agrotóxicos usado só para esse fim",
         "referencia": "31.7.3 k",
         "acao_sugerida": "Identificar tanque exclusivo",
         "gravidade": "ALTA",
@@ -187,17 +214,20 @@ const AREAS: AreaDoModelo[] = [
       },
       {
         "id": "nr31-017",
-        "requisito": "Lavagem de equipamentos de aplicação em cursos d'água",
+        "requisito": "Equipamentos de aplicação não lavados em cursos d'água",
         "referencia": "31.7.3 l",
         "acao_sugerida": "Criar área de lavagem com contenção",
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231234-4"
+        "ementa": "231234-4",
+        "placas": [
+          "PR-10"
+        ]
       },
       {
         "id": "nr31-018",
-        "requisito": "Transporte simultâneo de trabalhadores e agrotóxicos sem compartimento estanque",
+        "requisito": "Trabalhadores e agrotóxicos não transportados juntos sem compartimento estanque",
         "referencia": "31.7.3 m",
         "acao_sugerida": "Separar transporte de pessoas e de produtos",
         "gravidade": "ALTA",
@@ -223,7 +253,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231256-5"
+        "ementa": "231256-5",
+        "placas": [
+          "AG-01"
+        ]
       },
       {
         "id": "nr31-021",
@@ -243,7 +276,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231263-8"
+        "ementa": "231263-8",
+        "placas": [
+          "PR-10"
+        ]
       },
       {
         "id": "nr31-023",
@@ -262,7 +298,10 @@ const AREAS: AreaDoModelo[] = [
         "acao_sugerida": "Organizar devolução e arquivar comprovantes",
         "gravidade": "ALTA",
         "orgao": "MAPA_ADAB",
-        "codigo_regra": "MAPA-ART55"
+        "codigo_regra": "MAPA-ART55",
+        "placas": [
+          "AG-05"
+        ]
       }
     ]
   },
@@ -278,7 +317,12 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231247-6"
+        "ementa": "231247-6",
+        "placas": [
+          "OB-07",
+          "OB-05",
+          "OB-04"
+        ]
       },
       {
         "id": "nr31-025",
@@ -288,7 +332,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231249-2"
+        "ementa": "231249-2",
+        "placas": [
+          "AG-04"
+        ]
       },
       {
         "id": "nr31-026",
@@ -298,7 +345,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231250-6"
+        "ementa": "231250-6",
+        "placas": [
+          "OB-08"
+        ]
       },
       {
         "id": "nr31-027",
@@ -308,7 +358,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231251-4"
+        "ementa": "231251-4",
+        "placas": [
+          "AG-06"
+        ]
       },
       {
         "id": "nr31-028",
@@ -328,7 +381,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231254-9"
+        "ementa": "231254-9",
+        "placas": [
+          "AG-06"
+        ]
       }
     ]
   },
@@ -344,7 +400,11 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231143-7"
+        "ementa": "231143-7",
+        "placas": [
+          "EM-03",
+          "EM-04"
+        ]
       },
       {
         "id": "nr31-031",
@@ -354,7 +414,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231144-5"
+        "ementa": "231144-5",
+        "placas": [
+          "EM-05"
+        ]
       }
     ]
   },
@@ -370,7 +433,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "MEDIA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231215-8"
+        "ementa": "231215-8",
+        "placas": [
+          "OB-01"
+        ]
       },
       {
         "id": "nr31-033",
@@ -380,7 +446,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "MEDIA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231216-6"
+        "ementa": "231216-6",
+        "placas": [
+          "OB-01"
+        ]
       }
     ]
   },
@@ -396,7 +465,12 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231127-5"
+        "ementa": "231127-5",
+        "placas": [
+          "TR-01",
+          "TR-03",
+          "TR-05"
+        ]
       },
       {
         "id": "nr31-035",
@@ -416,7 +490,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231291-3"
+        "ementa": "231291-3",
+        "placas": [
+          "ID-06"
+        ]
       },
       {
         "id": "nr31-037",
@@ -426,7 +503,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231292-1"
+        "ementa": "231292-1",
+        "placas": [
+          "ID-03"
+        ]
       },
       {
         "id": "nr31-038",
@@ -436,7 +516,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231293-0"
+        "ementa": "231293-0",
+        "placas": [
+          "ID-06"
+        ]
       },
       {
         "id": "nr31-039",
@@ -456,7 +539,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231295-6"
+        "ementa": "231295-6",
+        "placas": [
+          "ID-06"
+        ]
       }
     ]
   },
@@ -472,7 +558,11 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231315-4"
+        "ementa": "231315-4",
+        "placas": [
+          "ID-05",
+          "AL-03"
+        ]
       },
       {
         "id": "nr31-042",
@@ -482,7 +572,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231317-0"
+        "ementa": "231317-0",
+        "placas": [
+          "ID-05"
+        ]
       },
       {
         "id": "nr31-043",
@@ -502,7 +595,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231322-7"
+        "ementa": "231322-7",
+        "placas": [
+          "AL-03"
+        ]
       },
       {
         "id": "nr31-045",
@@ -512,7 +608,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231324-3"
+        "ementa": "231324-3",
+        "placas": [
+          "AL-13"
+        ]
       }
     ]
   },
@@ -564,7 +663,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231333-2"
+        "ementa": "231333-2",
+        "placas": [
+          "PR-09"
+        ]
       },
       {
         "id": "nr31-050",
@@ -574,7 +676,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231335-9"
+        "ementa": "231335-9",
+        "placas": [
+          "PR-06"
+        ]
       },
       {
         "id": "nr31-051",
@@ -584,7 +689,11 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231381-2"
+        "ementa": "231381-2",
+        "placas": [
+          "AL-04",
+          "OB-12"
+        ]
       },
       {
         "id": "nr31-052",
@@ -594,7 +703,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231382-0"
+        "ementa": "231382-0",
+        "placas": [
+          "AL-04"
+        ]
       },
       {
         "id": "nr31-053",
@@ -604,7 +716,11 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231384-7"
+        "ementa": "231384-7",
+        "placas": [
+          "AL-04",
+          "OB-12"
+        ]
       },
       {
         "id": "nr31-054",
@@ -624,7 +740,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231396-0"
+        "ementa": "231396-0",
+        "placas": [
+          "OB-09"
+        ]
       },
       {
         "id": "nr31-056",
@@ -644,7 +763,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231416-9"
+        "ementa": "231416-9",
+        "placas": [
+          "PR-09"
+        ]
       },
       {
         "id": "nr31-058",
@@ -654,7 +776,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231418-5"
+        "ementa": "231418-5",
+        "placas": [
+          "AL-04"
+        ]
       },
       {
         "id": "nr31-059",
@@ -664,7 +789,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231420-7"
+        "ementa": "231420-7",
+        "placas": [
+          "AL-04"
+        ]
       },
       {
         "id": "nr31-060",
@@ -674,7 +802,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231421-5"
+        "ementa": "231421-5",
+        "placas": [
+          "OB-12"
+        ]
       },
       {
         "id": "nr31-061",
@@ -694,7 +825,11 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa_a_conferir": true
+        "ementa_a_conferir": true,
+        "placas": [
+          "OB-03",
+          "AL-12"
+        ]
       },
       {
         "id": "nr31-063",
@@ -704,7 +839,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa_a_conferir": true
+        "ementa_a_conferir": true,
+        "placas": [
+          "AL-10"
+        ]
       }
     ]
   },
@@ -720,7 +858,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231487-8 e seguintes"
+        "ementa": "231487-8 e seguintes",
+        "placas": [
+          "AL-14"
+        ]
       },
       {
         "id": "nr31-065",
@@ -730,7 +871,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231537-8"
+        "ementa": "231537-8",
+        "placas": [
+          "AL-11"
+        ]
       },
       {
         "id": "nr31-066",
@@ -740,7 +884,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "CRITICA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231540-8"
+        "ementa": "231540-8",
+        "placas": [
+          "AL-11"
+        ]
       }
     ]
   },
@@ -756,7 +903,10 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "MEDIA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231518-1"
+        "ementa": "231518-1",
+        "placas": [
+          "ID-02"
+        ]
       },
       {
         "id": "nr31-068",
@@ -818,7 +968,11 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa": "231557-2"
+        "ementa": "231557-2",
+        "placas": [
+          "EM-01",
+          "EM-06"
+        ]
       },
       {
         "id": "nr31-073",
@@ -828,7 +982,12 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa_a_conferir": true
+        "ementa_a_conferir": true,
+        "placas": [
+          "ID-01",
+          "AL-02",
+          "PR-01"
+        ]
       },
       {
         "id": "nr31-074",
@@ -838,7 +997,11 @@ const AREAS: AreaDoModelo[] = [
         "gravidade": "ALTA",
         "orgao": "MTE",
         "codigo_regra": "MTE-RURAL-ART18",
-        "ementa_a_conferir": true
+        "ementa_a_conferir": true,
+        "placas": [
+          "OB-10",
+          "PR-04"
+        ]
       },
       {
         "id": "nr31-075",
@@ -847,7 +1010,11 @@ const AREAS: AreaDoModelo[] = [
         "acao_sugerida": "Instalar e sinalizar extintores",
         "gravidade": "ALTA",
         "orgao": "CBM",
-        "codigo_regra": "CBM-MEDIDAS-AUSENTES"
+        "codigo_regra": "CBM-MEDIDAS-AUSENTES",
+        "placas": [
+          "EM-01",
+          "EM-01-PISO"
+        ]
       },
       {
         "id": "nr31-076",
@@ -856,7 +1023,12 @@ const AREAS: AreaDoModelo[] = [
         "acao_sugerida": "Instalar placas EM",
         "gravidade": "ALTA",
         "orgao": "CBM",
-        "codigo_regra": "CBM-MEDIDAS-AUSENTES"
+        "codigo_regra": "CBM-MEDIDAS-AUSENTES",
+        "placas": [
+          "EM-06",
+          "EM-02",
+          "EM-05"
+        ]
       },
       {
         "id": "nr31-077",
@@ -865,7 +1037,11 @@ const AREAS: AreaDoModelo[] = [
         "acao_sugerida": "Solicitar autorização na ANP",
         "gravidade": "ALTA",
         "orgao": "ANP",
-        "codigo_regra": "ANP-ART3-I"
+        "codigo_regra": "ANP-ART3-I",
+        "placas": [
+          "PR-04",
+          "OB-10"
+        ]
       }
     ]
   },
@@ -899,7 +1075,11 @@ const AREAS: AreaDoModelo[] = [
         "requisito": "Medidas de segurança contra incêndio com manutenção em dia (extintores na validade, iluminação e sinalização funcionando)",
         "referencia": "Legislação estadual de SCI — manutenção das medidas",
         "acao_sugerida": "Implantar inspeção mensal dos sistemas",
-        "gravidade": "MEDIA"
+        "gravidade": "MEDIA",
+        "placas": [
+          "EM-01",
+          "EM-06"
+        ]
       },
       {
         "id": "orgaos-004",
@@ -908,7 +1088,11 @@ const AREAS: AreaDoModelo[] = [
         "requisito": "GLP e inflamáveis armazenados conforme as instruções técnicas do Corpo de Bombeiros",
         "referencia": "Legislação estadual de SCI — ITs de GLP e líquidos inflamáveis",
         "acao_sugerida": "Adequar a central de GLP e o armazenamento de inflamáveis",
-        "gravidade": "ALTA"
+        "gravidade": "ALTA",
+        "placas": [
+          "AL-02",
+          "PR-02"
+        ]
       },
       {
         "id": "orgaos-005",
@@ -917,7 +1101,10 @@ const AREAS: AreaDoModelo[] = [
         "requisito": "Tanque de combustível com bacia de contenção, aterramento e instalação conforme as normas",
         "referencia": "Lei 9.847/1999, art. 3º, IX",
         "acao_sugerida": "Adequar a instalação do ponto de abastecimento",
-        "gravidade": "ALTA"
+        "gravidade": "ALTA",
+        "placas": [
+          "ID-01"
+        ]
       },
       {
         "id": "orgaos-006",
@@ -944,7 +1131,10 @@ const AREAS: AreaDoModelo[] = [
         "requisito": "Depósito de agrotóxicos conforme as normas de armazenamento",
         "referencia": "Lei 14.785/2023, art. 55",
         "acao_sugerida": "Adequar o depósito (local, ventilação, sinalização, separação)",
-        "gravidade": "ALTA"
+        "gravidade": "ALTA",
+        "placas": [
+          "AG-02"
+        ]
       },
       {
         "id": "orgaos-009",
@@ -971,7 +1161,10 @@ const AREAS: AreaDoModelo[] = [
         "requisito": "Embalagens e restos de agrotóxicos sem descarte, queima ou enterro irregular",
         "referencia": "Decreto 6.514/2008, art. 64",
         "acao_sugerida": "Recolher e destinar pela central de recebimento",
-        "gravidade": "ALTA"
+        "gravidade": "ALTA",
+        "placas": [
+          "PR-08"
+        ]
       },
       {
         "id": "orgaos-012",
@@ -994,7 +1187,7 @@ export function modeloPadraoNr31(organizationId = ''): ModeloDeChecklist {
     descricao:
       'Checklist de campo para estabelecimentos rurais: NR-31 por área, com os itens de Corpo de Bombeiros (regras da UF do estabelecimento), ANP, MAPA/defesa agropecuária e órgão ambiental.',
     norma_principal: 'NR-31',
-    versao: '2026.1',
+    versao: '2026.2',
     areas: JSON.parse(JSON.stringify(AREAS)),
     origem: 'PADRAO_DO_SISTEMA',
     ativo: true,

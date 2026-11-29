@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, CopyPlus, ListChecks, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, CopyPlus, ListChecks, Plus, Signpost, Trash2 } from 'lucide-react';
 import type { AreaDoModelo, GravidadeDoItem, ItemDoModelo, ModeloDeChecklist, TabelaDeMultas } from '@/types/inspecao';
 import { SIGLA_DO_ORGAO, codigosSemRegra } from '@/lib/inspecao/multas';
 import { novoId } from '@/lib/datas';
+import { imagemDaPlaca, placaPorCodigo } from '@/lib/inspecao/placas';
+import { EscolherPlacasModal } from '@/components/inspecao/EscolherPlacas';
 import { CampoTexto, CLASSE_BOTAO_PRIMARIO, CLASSE_BOTAO_SECUNDARIO, CLASSE_CAMPO, CLASSE_CARTAO, CLASSE_ROTULO, Modal } from '@/components/inspecao/comum';
 
 const GRAVIDADES: GravidadeDoItem[] = ['BAIXA', 'MEDIA', 'ALTA', 'CRITICA'];
@@ -254,7 +256,9 @@ function EditorDeItem({
       gravidade: 'MEDIA',
     }
   );
+  const [escolhendo, setEscolhendo] = useState(false);
   return (
+    <>
     <Modal titulo={item ? 'Editar item' : 'Novo item'} aoFechar={aoFechar}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block sm:col-span-2">
@@ -301,10 +305,39 @@ function EditorDeItem({
           <span className={CLASSE_ROTULO}>Ação corretiva sugerida</span>
           <input value={f.acao_sugerida} onChange={(e) => setF({ ...f, acao_sugerida: e.target.value })} className={CLASSE_CAMPO} />
         </label>
+        <div className="sm:col-span-2 space-y-1.5">
+          <span className={CLASSE_ROTULO}>Sinalização exigida (placas)</span>
+          <div className="flex gap-1.5 flex-wrap items-center">
+            {(f.placas || []).map((codigo) => (
+              <span key={codigo} className="flex items-center gap-1 rounded-lg border border-borda bg-superficie pl-1 pr-1.5 py-0.5 text-[11px]" title={placaPorCodigo(codigo)?.titulo}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imagemDaPlaca(codigo)} alt="" className="w-5 h-5 object-contain" />
+                <span className="font-bold">{codigo}</span>
+                <button type="button" aria-label={`Tirar ${codigo}`} className="text-red-700" onClick={() => setF({ ...f, placas: (f.placas || []).filter((c) => c !== codigo) })}>
+                  ×
+                </button>
+              </span>
+            ))}
+            <button type="button" onClick={() => setEscolhendo(true)} className={CLASSE_BOTAO_SECUNDARIO}>
+              <Signpost className="w-4 h-4" /> Escolher placas
+            </button>
+          </div>
+        </div>
       </div>
       <button type="button" disabled={!f.requisito.trim()} className={`${CLASSE_BOTAO_PRIMARIO} w-full`} onClick={() => aoSalvar({ ...f, requisito: f.requisito.trim() })}>
         Salvar item
       </button>
     </Modal>
+    {escolhendo && (
+      <EscolherPlacasModal
+        selecionadas={f.placas || []}
+        aoFechar={() => setEscolhendo(false)}
+        aoSalvar={(codigos) => {
+          setF({ ...f, placas: codigos.length ? codigos : undefined });
+          setEscolhendo(false);
+        }}
+      />
+    )}
+    </>
   );
 }

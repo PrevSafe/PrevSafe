@@ -77,3 +77,10 @@ as organizações no próximo carregamento, sem mexer nas versões criadas por e
 ```bash
 node scripts/verificar-inspecao-multas.mjs
 ```
+
+## Expostos por área, fotos e sinalização (rev. 2026.2)
+
+- **Expostos por área**: cada área tem o campo "Empregados expostos nesta área". Nas multas por empregado vale, nesta ordem: o número do item, o da área, o quadro geral da inspeção (`contextoDaArea` em `lib/inspecao/multas.ts`).
+- **Navegação**: "Próxima área", o clique numa área e o clique numa NC do resumo levam ao topo da área (ou ao item), com `scrollIntoView` — a tela rola num contêiner do layout, não na janela.
+- **Fotos**: até `MAX_FOTOS_POR_ITEM` (6) por item. No aparelho, a foto é reduzida para no máximo 1600 px no lado maior e gravada em WebP qualidade 0,8 (JPEG 0,82 onde o navegador não gera WebP). O banco (`prevsafe_records`) guarda só os metadados (caminho, SHA-256, data, aparelho); o arquivo vai para o bucket privado `prevsafe-evidencias`.
+- **Placas**: catálogo em `lib/inspecao/placas.ts`, imagens em `public/placas/<código>.webp`. O item do modelo lista as placas que comprovam a conformidade (`placas`); em campo dá para ver, tirar e incluir placas. No PDF, as placas dos itens não conformes aparecem no bloco da NC e na seção "5. Sinalização a instalar" (imagem, código, tamanho, quantidade mínima por área). Inspeções abertas antes desta versão recebem as placas do modelo ao carregar.

@@ -394,6 +394,12 @@ export function contextoDaInspecao(
   };
 }
 
+/** Contexto de uma area: os expostos da area substituem o padrao da inspecao. */
+export function contextoDaArea(contexto: ContextoDoCalculo, area: Pick<AreaInspecionada, 'empregados_expostos'>): ContextoDoCalculo {
+  const daArea = numero(area.empregados_expostos);
+  return daArea !== undefined && daArea >= 1 ? { ...contexto, empregadosPadrao: Math.round(daArea) } : contexto;
+}
+
 export function resumirInspecao(
   inspecao: Pick<InspecaoDeCampo, 'areas' | 'empregados_padrao' | 'patamar_padrao' | 'uf' | 'area_construida_m2'>,
   tabela: Pick<TabelaDeMultas, 'regras' | 'indexadores'> | null
@@ -415,6 +421,7 @@ export function resumirInspecao(
 
   for (const area of inspecao.areas || []) {
     const grupo = { ...totaisVazios(), avaliados: 0, total: 0, conformes: 0 };
+    const contextoArea = contextoDaArea(contexto, area);
     for (const item of itensDaArea(area)) {
       totalDeItens += 1;
       grupo.total += 1;
@@ -431,7 +438,7 @@ export function resumirInspecao(
       } else if (item.situacao === 'NAO_CONFORME') {
         naoConformes += 1;
         const regra = regraPorCodigo(tabela, item.codigo_regra, contexto.uf);
-        const estimativa = estimarItem(item, regra, contexto);
+        const estimativa = estimarItem(item, regra, contextoArea);
         const registro: ItemNaoConforme = { areaId: area.id, areaNome: area.nome, item, regra, estimativa };
         itensNaoConformes.push(registro);
         if (estimativa.semRegra) itensSemRegra.push(registro);

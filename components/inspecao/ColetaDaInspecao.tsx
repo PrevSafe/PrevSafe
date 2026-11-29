@@ -14,6 +14,7 @@ import {
   Lock,
   MapPin,
   Plus,
+  Signpost,
   Trash2,
   Unlock,
   Wifi,
@@ -37,6 +38,7 @@ import {
   ROTULO_DO_PATAMAR,
   UFS,
   congelarTabela,
+  contextoDaArea,
   contextoDaInspecao,
   descreverValorDaRegra,
   rotuloDoOrgao,
@@ -51,7 +53,9 @@ import {
   tabelaDaInspecao,
   tabelasPublicadas,
 } from '@/lib/inspecao/multas';
-import { guardarFoto, idDoDispositivo, prepararFoto, apagarFoto } from '@/lib/inspecao/fotosOffline';
+import { guardarFoto, idDoDispositivo, prepararFoto, apagarFoto, MAX_FOTOS_POR_ITEM } from '@/lib/inspecao/fotosOffline';
+import { imagemDaPlaca, placaPorCodigo } from '@/lib/inspecao/placas';
+import { EscolherPlacasModal } from '@/components/inspecao/EscolherPlacas';
 import { removeEvidencePhoto } from '@/lib/supabaseSync';
 import { novoId } from '@/lib/datas';
 import { obterLocalizacao, descreverPrecisao } from '@/lib/geolocalizacao';
@@ -152,17 +156,28 @@ export function ColetaDaInspecao({
     else if (aberto === it.id) setAberto(null);
   };
 
+  // A tela rola dentro de um conteiner do layout, nao na janela: por isso
+  // scrollIntoView no elemento, e nao window.scrollTo.
+  const topoDaArea = useRef<HTMLDivElement | null>(null);
+  const rolarPara = (alvo: () => HTMLElement | null) => {
+    if (typeof window === 'undefined') return;
+    window.setTimeout(() => alvo()?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
+  const irParaArea = (id: string, itemId?: string) => {
+    setAreaId(id);
+    setAberto(itemId || null);
+    rolarPara(() => (itemId ? document.getElementById(`item-${itemId}`) : topoDaArea.current));
+  };
+
   const proximaArea = () => {
     const idx = inspecao.areas.findIndex((a) => a.id === area.id);
     const prox = inspecao.areas[idx + 1];
-    if (prox) {
-      setAreaId(prox.id);
-      setAberto(null);
-      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      setAba('RESUMO');
-    }
+    if (prox) irParaArea(prox.id);
+    else setAba('RESUMO');
   };
+
+  const [placaAberta, setPlacaAberta] = useState<{ areaId: string; itemId: string; codigo: string } | null>(null);
+  const [escolhendoPlacas, setEscolhendoPlacas] = useState<{ areaId: string; itemId: string } | null>(null);
 
   // ----- fotos -----
   const entradaDeFoto = useRef<HTMLInputElement | null>(null);
@@ -176,7 +191,13 @@ export function ColetaDaInspecao({
   const receberFotos = async (arquivos: FileList | null) => {
     const alvo = alvoDaFoto.current;
     if (!arquivos || !alvo) return;
-    for (const arquivo of Array.from(arquivos)) {
+    const itemAlvo = inspecao.areas.find((a) => a.id === alvo.areaId)?.itens.find((i) => i.id === alvo.itemId);
+    const vagas = Math.max(0, MAX_FOTOS_POR_ITEM - (itemAlvo?.fotos || []).length);
+    const imagens = Array.from(arquivos).filter((a) => a.type.startsWith('image/'));
+    if (imagens.length > vagas) {
+      setAviso(`Cada item aceita até ${MAX_FOTOS_POR_ITEM} fotos. ${vagas === 0 ? 'Nenhuma foto foi incluída.' : `Só as ${vagas} primeira(s) foram incluídas.`}`);
+    }
+    for (const arquivo of imagens.slice(0, vagas)) {
       if (!arquivo.type.startsWith('image/')) continue;
       try {
         const id = novoId('foto');
@@ -357,7 +378,7 @@ export function ColetaDaInspecao({
       {aba === 'CHECKLIST' && area && (
         <>
           {/* Areas */}
-          <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          <div ref={topoDaArea} className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scroll-mt-4">
             {inspecao.areas.map((a) => {
               const p = progressoDaArea(a);
               const completa = p.avaliados === p.total;
@@ -366,10 +387,7 @@ export function ColetaDaInspecao({
                 <button
                   key={a.id}
                   type="button"
-                  onClick={() => {
-                    setAreaId(a.id);
-                    setAberto(null);
-                  }}
+                  onClick={() => irParaArea(a.id)}
                   className={`shrink-0 text-left rounded-xl border px-3 py-2 min-w-[9.5rem] ${
                     ativa ? 'bg-petroleo text-white border-petroleo' : 'bg-superficie border-borda text-tinta'
                   }`}
@@ -401,6 +419,23 @@ export function ColetaDaInspecao({
                 Esta área não existe no estabelecimento
               </label>
             </div>
+            {!area.nao_se_aplica && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <CampoTexto
+                  rotulo="Empregados expostos nesta área"
+                  tipo="number"
+                  valor={area.empregados_expostos}
+                  placeholder={`Quadro geral: ${inspecao.empregados_padrao}`}
+                  aoSalvar={(v) => {
+                    const n = lerNumero(v);
+                    alterarArea(area.id, (a) => ({ ...a, empregados_expostos: n === undefined || n < 1 ? undefined : Math.round(n) }));
+                  }}
+                />
+                <p className="text-[11px] text-tinta-2 pb-2">
+                  Usado nas multas por empregado desta área. Em branco, vale o quadro geral ({inspecao.empregados_padrao}). Um item pode ter número próprio.
+                </p>
+              </div>
+            )}
             <CampoTexto
               multilinha
               linhas={2}
@@ -414,12 +449,15 @@ export function ColetaDaInspecao({
             <div className="space-y-3">
               {area.itens.map((it, indice) => {
                 const regra = regraPorCodigo(tabela, it.codigo_regra, uf);
-                const estimativa = estimarItem(it, regra, contexto);
+                const estimativa = estimarItem(it, regra, contextoDaArea(contexto, area));
                 const expandido = aberto === it.id;
+                const qtdFotos = (it.fotos || []).length;
+                const placasDoItem = it.placas || [];
                 return (
                   <div
                     key={it.id}
-                    className={`${CLASSE_CARTAO} p-4 space-y-3 ${
+                    id={`item-${it.id}`}
+                    className={`${CLASSE_CARTAO} p-4 space-y-3 scroll-mt-4 ${
                       it.situacao === 'NAO_CONFORME' ? 'border-red-300 bg-red-50/40' : it.situacao === 'CONFORME' ? 'border-marca-borda' : ''
                     }`}
                   >
@@ -471,6 +509,35 @@ export function ColetaDaInspecao({
                       </div>
                     )}
 
+                    {placasDoItem.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="text-[11px] font-semibold text-tinta-2 flex items-center gap-1">
+                          <Signpost className="w-3.5 h-3.5" /> Sinalização exigida {it.situacao === 'NAO_CONFORME' ? '(a instalar)' : '(confira no local)'}
+                        </p>
+                        <div className="flex gap-1.5 flex-wrap">
+                          {placasDoItem.map((codigo) => {
+                            const placa = placaPorCodigo(codigo);
+                            return (
+                              <button
+                                key={codigo}
+                                type="button"
+                                onClick={() => setPlacaAberta({ areaId: area.id, itemId: it.id, codigo })}
+                                className="flex items-center gap-1.5 rounded-lg border border-borda bg-superficie pl-1 pr-2 py-1 text-left max-w-[15rem]"
+                                title={placa?.titulo || codigo}
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={imagemDaPlaca(codigo)} alt="" className="w-7 h-7 object-contain shrink-0" loading="lazy" />
+                                <span className="min-w-0">
+                                  <span className="block text-[10px] font-bold text-tinta">{codigo}</span>
+                                  <span className="block text-[10px] text-tinta-2 truncate">{placa?.titulo || 'Placa fora do catálogo'}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     {(it.fotos || []).length > 0 && (
                       <div className="flex gap-2 flex-wrap">
                         {it.fotos.map((f) => (
@@ -497,9 +564,20 @@ export function ColetaDaInspecao({
                     {(expandido || it.situacao === 'NAO_CONFORME') && (
                       <div className="space-y-3 border-t border-borda pt-3">
                         <div className="flex gap-2 flex-wrap">
-                          <button type="button" disabled={bloqueada} onClick={() => pedirFoto(it.id)} className={CLASSE_BOTAO_SECUNDARIO}>
-                            <Camera className="w-4 h-4" /> Foto
+                          <button
+                            type="button"
+                            disabled={bloqueada || qtdFotos >= MAX_FOTOS_POR_ITEM}
+                            onClick={() => pedirFoto(it.id)}
+                            className={CLASSE_BOTAO_SECUNDARIO}
+                            title={qtdFotos >= MAX_FOTOS_POR_ITEM ? `Limite de ${MAX_FOTOS_POR_ITEM} fotos por item` : undefined}
+                          >
+                            <Camera className="w-4 h-4" /> Foto ({qtdFotos}/{MAX_FOTOS_POR_ITEM})
                           </button>
+                          {!bloqueada && (
+                            <button type="button" onClick={() => setEscolhendoPlacas({ areaId: area.id, itemId: it.id })} className={CLASSE_BOTAO_SECUNDARIO}>
+                              <Signpost className="w-4 h-4" /> Placas
+                            </button>
+                          )}
                         </div>
                         <CampoTexto
                           multilinha
@@ -514,7 +592,7 @@ export function ColetaDaInspecao({
                             item={it}
                             tipo={regra?.tipo}
                             fatorReincidencia={regra?.fator_reincidencia || 1}
-                            empregadosPadrao={inspecao.empregados_padrao}
+                            empregadosPadrao={contextoDaArea(contexto, area).empregadosPadrao}
                             patamarPadrao={inspecao.patamar_padrao}
                             bloqueada={bloqueada}
                             alterar={(mudanca) => alterarItem(area.id, it.id, mudanca)}
@@ -733,8 +811,7 @@ export function ColetaDaInspecao({
                       className="text-left min-w-0"
                       onClick={() => {
                         setAba('CHECKLIST');
-                        setAreaId(nc.areaId);
-                        setAberto(nc.item.id);
+                        irParaArea(nc.areaId, nc.item.id);
                       }}
                     >
                       <span className="block text-sm text-tinta font-semibold">{nc.item.requisito}</span>
@@ -796,6 +873,57 @@ export function ColetaDaInspecao({
           <img src={fotoAmpliada} alt="Foto ampliada" className="w-full h-auto rounded-lg" />
         </Modal>
       )}
+
+      {placaAberta && (() => {
+        const placa = placaPorCodigo(placaAberta.codigo);
+        return (
+          <Modal titulo={`Placa ${placaAberta.codigo}`} aoFechar={() => setPlacaAberta(null)} largura="26rem">
+            <div className="space-y-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={imagemDaPlaca(placaAberta.codigo)} alt={placa?.titulo || placaAberta.codigo} className="w-full max-w-[16rem] mx-auto h-auto" />
+              <div className="text-sm text-tinta">
+                <p className="font-bold">{placa?.titulo || 'Placa fora do catálogo'}</p>
+                {placa && (
+                  <p className="text-xs text-tinta-2">
+                    {placa.categoria} · tamanho recomendado {placa.tamanho}
+                  </p>
+                )}
+              </div>
+              <p className="text-[11px] text-tinta-2">
+                A imagem é ilustrativa, do projeto de sinalização. Vale a placa instalada no local, com o mesmo pictograma e a mesma mensagem.
+              </p>
+              {!bloqueada && (
+                <button
+                  type="button"
+                  className={`${CLASSE_BOTAO_SECUNDARIO} w-full text-red-700`}
+                  onClick={() => {
+                    const { areaId: aId, itemId, codigo } = placaAberta;
+                    alterarItem(aId, itemId, (it) => ({ ...it, placas: (it.placas || []).filter((c) => c !== codigo) }));
+                    setPlacaAberta(null);
+                  }}
+                >
+                  <Trash2 className="w-4 h-4" /> Tirar esta placa do item
+                </button>
+              )}
+            </div>
+          </Modal>
+        );
+      })()}
+
+      {escolhendoPlacas && (() => {
+        const itemAlvo = inspecao.areas.find((a) => a.id === escolhendoPlacas.areaId)?.itens.find((i) => i.id === escolhendoPlacas.itemId);
+        if (!itemAlvo) return null;
+        return (
+          <EscolherPlacasModal
+            selecionadas={itemAlvo.placas || []}
+            aoFechar={() => setEscolhendoPlacas(null)}
+            aoSalvar={(codigos) => {
+              alterarItem(escolhendoPlacas.areaId, escolhendoPlacas.itemId, { placas: codigos });
+              setEscolhendoPlacas(null);
+            }}
+          />
+        );
+      })()}
 
       {novoAvulso && (
         <ItemAvulsoModal
@@ -991,3 +1119,4 @@ function ItemAvulsoModal({
     </Modal>
   );
 }
+

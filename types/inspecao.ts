@@ -141,6 +141,8 @@ export interface ItemDoModelo {
   ementa_a_conferir?: boolean;
   acao_sugerida: string;
   gravidade: GravidadeDoItem;
+  /** Placas que comprovam a conformidade (codigos de lib/inspecao/placas.ts). */
+  placas?: string[];
 }
 
 export interface AreaDoModelo {
@@ -205,6 +207,11 @@ export interface AreaInspecionada {
   descricao?: string;
   /** A area inteira nao existe no estabelecimento. */
   nao_se_aplica?: boolean;
+  /**
+   * Empregados expostos nesta area. Vale para os itens da area que nao
+   * informam o seu; vazio = o padrao da inspecao.
+   */
+  empregados_expostos?: number;
   observacao?: string;
   itens: ItemInspecionado[];
 }

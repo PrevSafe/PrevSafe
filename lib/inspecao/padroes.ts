@@ -59,18 +59,30 @@ const CODIGOS_ANTIGOS: Record<string, string> = {
  */
 export function inspecoesAoCarregar(lista: InspecaoDeCampo[] | undefined): InspecaoDeCampo[] | undefined {
   if (lista === undefined) return undefined;
+  // Placas do modelo do sistema por id de item: inspecao aberta antes da
+  // versao com sinalizacao recebe as placas que o item nunca teve.
+  const placasDoModelo = new Map<string, string[]>();
+  for (const m of MODELOS_DO_SISTEMA) for (const a of m.areas) for (const it of a.itens) if (it.placas?.length) placasDoModelo.set(it.id, it.placas);
   return lista.map((i) => {
     if (i.situacao === 'CONCLUIDA') return i;
     let mudou = false;
+    let migrouCbm = false;
     const areas = (i.areas || []).map((a) => ({
       ...a,
       itens: (a.itens || []).map((it) => {
-        if ((it.orgao as string) !== 'CBMBA') return it;
-        mudou = true;
-        return { ...it, orgao: 'CBM' as const, codigo_regra: CODIGOS_ANTIGOS[it.codigo_regra] || it.codigo_regra };
+        let novo = it;
+        if ((it.orgao as string) === 'CBMBA') {
+          migrouCbm = true;
+          novo = { ...novo, orgao: 'CBM' as const, codigo_regra: CODIGOS_ANTIGOS[it.codigo_regra] || it.codigo_regra };
+        }
+        if (novo.placas === undefined && !novo.avulso && placasDoModelo.has(novo.id)) {
+          novo = { ...novo, placas: [...(placasDoModelo.get(novo.id) as string[])] };
+        }
+        if (novo !== it) mudou = true;
+        return novo;
       }),
     }));
     if (!mudou) return i;
-    return { ...i, areas, uf: i.uf || 'BA' };
+    return { ...i, areas, uf: i.uf || (migrouCbm ? 'BA' : i.uf) };
   });
 }

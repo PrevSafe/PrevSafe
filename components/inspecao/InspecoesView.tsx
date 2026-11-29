@@ -6,7 +6,7 @@ import { usePrevSafe } from '@/context/PrevSafeContext';
 import type { InspecaoDeCampo, PatamarDaMulta, UF } from '@/types/inspecao';
 import { UFS, areasDoModelo, emReais, normalizarUf, progressoDaArea, resumirInspecao, tabelaDaInspecao, tabelaVigenteEm, ufsDosBombeiros } from '@/lib/inspecao/multas';
 import { apagarFoto, enviarFotosPendentes, idDoDispositivo, type FotoPendente } from '@/lib/inspecao/fotosOffline';
-import { prepararFotosDaInspecao } from '@/lib/inspecao/fotosParaPdf';
+import { placasDasNaoConformidades, prepararFotosDaInspecao, prepararPlacas } from '@/lib/inspecao/fotosParaPdf';
 import { gerarRelatorioDaInspecao, nomeDoArquivo } from '@/lib/inspecao/relatorioPdf';
 import { dataDeHoje, novoId } from '@/lib/datas';
 import { ColetaDaInspecao } from '@/components/inspecao/ColetaDaInspecao';
@@ -112,10 +112,11 @@ export function InspecoesView() {
     setAviso(null);
     try {
       const fotos = await prepararFotosDaInspecao(inspecao);
+      const placas = await prepararPlacas(placasDasNaoConformidades(inspecao));
       const tabela = tabelaDaInspecao(inspecao, fineTables);
       const cliente = clients.find((c) => c.id === inspecao.client_id) || null;
       const unidade = units.find((u) => u.id === inspecao.unit_id) || null;
-      const doc = gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, organizacao: organization, fotos });
+      const doc = gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, organizacao: organization, fotos, placas });
       doc.save(nomeDoArquivo(inspecao, cliente));
       if (inspecao.situacao === 'CONCLUIDA') atualizar(inspecao.id, (i) => ({ ...i, relatorio_emitido_em: new Date().toISOString() }));
     } catch (e: any) {

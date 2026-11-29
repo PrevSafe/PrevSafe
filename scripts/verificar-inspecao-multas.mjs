@@ -18,6 +18,9 @@
  *   6. Corpo de Bombeiros e estadual: vale a regra da UF da inspecao; UF sem
  *      regra fica "sem regra" (nunca a lei de outro estado); unidade fiscal
  *      (UFESP, Ufemg, UPF-RS) e convertida; MG calcula pela area.
+ *   7. Expostos por area: o numero da area vale para os itens dela; o do
+ *      item vence o da area; area em branco usa o quadro geral.
+ *   8. Toda placa citada no modelo existe no catalogo e tem imagem.
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -58,6 +61,7 @@ fs.writeFileSync(
     files: [
       path.join(RAIZ, 'lib/inspecao/multas.ts'),
       path.join(RAIZ, 'lib/inspecao/padroes.ts'),
+      path.join(RAIZ, 'lib/inspecao/placas.ts'),
     ],
   })
 );
@@ -77,10 +81,11 @@ fs.writeFileSync(path.join(TMP, 'package.json'), JSON.stringify({ type: 'commonj
 process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
 
 const require_ = createRequire(path.join(RAIZ, 'scripts', 'x.cjs'));
-let m, padroes;
+let m, padroes, placas;
 try {
   m = require_(path.join(DIR, 'multas.js'));
   padroes = require_(path.join(DIR, 'padroes.js'));
+  placas = require_(path.join(DIR, 'placas.js'));
 } catch (e) {
   inconclusivo('não foi possível carregar os módulos compilados', e.message);
 }
@@ -257,6 +262,41 @@ confere('todo código do modelo padrão existe na tabela', m.codigosSemRegra(tab
   const migrada = padroes.inspecoesAoCarregar(velha)[0];
   confere('inspeção antiga migra CBMBA para CBM-SEM-LICENCA na BA',
     migrada.uf === 'BA' && migrada.areas[0].itens[0].orgao === 'CBM' && migrada.areas[0].itens[0].codigo_regra === 'CBM-SEM-LICENCA');
+}
+
+console.log('\n7. Expostos por área');
+{
+  const nc = (id, extra = {}) => ({ id, situacao: 'NAO_CONFORME', orgao: 'MTE', codigo_regra: 'MTE-RURAL-ART18', fotos: [], ...extra });
+  const areas = [
+    { id: 'a1', nome: 'Oficina', empregados_expostos: 4, itens: [nc('i1'), nc('i2', { empregados_expostos: 2 })] },
+    { id: 'a2', nome: 'Escritório', itens: [nc('i3')] },
+  ];
+  const r = m.resumirInspecao({ areas, empregados_padrao: 120, patamar_padrao: 'MINIMO', uf: 'BA' }, tabela);
+  const v = Object.fromEntries(r.itensNaoConformes.map((x) => [x.item.id, x.estimativa.valor]));
+  confere('área com 4 expostos: 4 × R$ 392,89 = R$ 1.571,56', v.i1 === 1571.56, v.i1);
+  confere('item com 2 expostos vence a área: R$ 785,78', v.i2 === 785.78, v.i2);
+  confere('área em branco usa o quadro geral (120): R$ 47.146,80', v.i3 === 47146.8, v.i3);
+  const c = m.contextoDaArea(ctx, { empregados_expostos: 0 });
+  confere('área com 0 ou vazio não zera a multa (mantém o padrão)', c.empregadosPadrao === ctx.empregadosPadrao, c.empregadosPadrao);
+}
+
+console.log('\n8. Placas de sinalização');
+{
+  const citadas = [...new Set(modelo.areas.flatMap((a) => a.itens.flatMap((i) => i.placas || [])))];
+  const fora = citadas.filter((c) => !placas.placaPorCodigo(c));
+  confere('toda placa citada no modelo está no catálogo', fora.length === 0, fora);
+  const semImagem = placas.PLACAS.filter((p) => !fs.existsSync(path.join(RAIZ, 'public', placas.imagemDaPlaca(p.codigo))));
+  confere('toda placa do catálogo tem imagem em public/placas', semImagem.length === 0, semImagem.map((p) => p.codigo));
+  const codigos = placas.PLACAS.map((p) => p.codigo);
+  confere('códigos do catálogo são únicos', new Set(codigos).size === codigos.length);
+  const comPlaca = modelo.areas.flatMap((a) => a.itens).find((i) => (i.placas || []).length > 0);
+  const aberta = [{ id: 'y', situacao: 'EM_CAMPO', uf: 'MG', areas: [{ id: 'a', itens: [{ ...comPlaca, placas: undefined, situacao: 'NAO_AVALIADO', fotos: [] }] }] }];
+  const carregada = padroes.inspecoesAoCarregar(aberta)[0];
+  confere('inspeção aberta antiga recebe as placas do modelo (sem trocar a UF)',
+    JSON.stringify(carregada.areas[0].itens[0].placas) === JSON.stringify(comPlaca.placas) && carregada.uf === 'MG');
+  const tirou = [{ ...aberta[0], areas: [{ id: 'a', itens: [{ ...aberta[0].areas[0].itens[0], placas: [] }] }] }];
+  confere('placas tiradas em campo não voltam ao recarregar', padroes.inspecoesAoCarregar(tirou)[0].areas[0].itens[0].placas.length === 0);
+  confere('modelo usa placas em pelo menos 50 itens', modelo.areas.flatMap((a) => a.itens).filter((i) => (i.placas || []).length > 0).length >= 50);
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);

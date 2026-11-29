@@ -5,9 +5,9 @@
  *   capa; sumario;
  *   1 identificacao; 2 resumo executivo (exposicao por orgao e por area);
  *   3 nao conformidades, com evidencia fotografica e memoria de calculo;
- *   4 plano de acao; 5 resultado completo por area;
- *   6 metodologia, base legal e tabela de multas usada; 7 conclusao,
- *   limitacoes e assinaturas.
+ *   4 plano de acao; 5 sinalizacao a instalar (placas dos itens nao
+ *   conformes); 6 resultado completo por area; 7 metodologia, base legal e
+ *   tabela de multas usada; 8 conclusao, limitacoes e assinaturas.
  *
  * Inspecao nao concluida sai marcada como MINUTA em todas as paginas: os
  * valores ainda podem mudar (tabela nao fixada, itens nao avaliados).
@@ -28,6 +28,7 @@ import {
   resumirInspecao,
 } from '@/lib/inspecao/multas';
 import type { FotoParaPdf } from '@/lib/inspecao/fotosParaPdf';
+import { placaPorCodigo } from '@/lib/inspecao/placas';
 
 const t = (v: unknown) => paraWinAnsi(v ?? '');
 
@@ -85,9 +86,11 @@ export interface DadosDoRelatorio {
   unidade?: ClientUnit | null;
   organizacao?: Organization | null;
   fotos: Record<string, FotoParaPdf>;
+  /** Imagens ilustrativas das placas, por codigo (opcional). */
+  placas?: Record<string, FotoParaPdf>;
 }
 
-export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, organizacao, fotos }: DadosDoRelatorio): jsPDF {
+export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, organizacao, fotos, placas = {} }: DadosDoRelatorio): jsPDF {
   const minuta = inspecao.situacao !== 'CONCLUIDA';
   const resumo = resumirInspecao(inspecao, tabela);
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -353,6 +356,12 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
       ],
     ];
     if (nc.regra?.outras_sancoes) campos.push(['Outras sanções', nc.regra.outras_sancoes]);
+    if ((it.placas || []).length > 0) {
+      campos.push([
+        'Sinalização a instalar',
+        (it.placas || []).map((c) => `${c} ${placaPorCodigo(c)?.titulo || ''}`.trim()).join('; ') + ' (ver seção 5)',
+      ]);
+    }
     autoTable(doc, {
       startY: y,
       body: campos.map(([a, b]) => [t(a), t(b)]),
@@ -427,10 +436,65 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
     );
   }
 
-  // --------------------------------------------- 5 resultado por area
-  secao('5. Resultado completo do checklist');
+  // ------------------------------------------- 5 sinalizacao a instalar
+  secao('5. Sinalização a instalar');
+  {
+    // placa -> areas e quantidade de itens nao conformes que a exigem
+    const porPlaca = new Map<string, { areas: string[]; itens: number }>();
+    for (const nc of resumo.itensNaoConformes) {
+      for (const codigo of nc.item.placas || []) {
+        const atual = porPlaca.get(codigo) || { areas: [], itens: 0 };
+        atual.itens += 1;
+        if (!atual.areas.includes(nc.areaNome)) atual.areas.push(nc.areaNome);
+        porPlaca.set(codigo, atual);
+      }
+    }
+    if (porPlaca.size === 0) {
+      texto('Nenhuma não conformidade exige placa de sinalização do catálogo.');
+    } else {
+      texto(
+        'Placas exigidas pelos itens não conformes. A quantidade mínima é uma por área listada; confirme no local o número de pontos (acessos, máquinas, depósitos). As imagens são ilustrativas: vale a placa instalada com o mesmo pictograma e a mesma mensagem (NR-26).',
+        { tamanho: 8.5, cor: TINTA_2, espaco: 3 }
+      );
+      const linhas = Array.from(porPlaca.entries()).sort(([a], [b]) => a.localeCompare(b));
+      const LADO = 16;
+      autoTable(doc, {
+        startY: y,
+        head: [['', 'Código', 'Placa', 'Tamanho', 'Qtd. mín.', 'Onde'].map(t)],
+        body: linhas.map(([codigo, info]) => {
+          const placa = placaPorCodigo(codigo);
+          return ['', codigo, t(placa?.titulo || 'Placa fora do catálogo'), t(placa?.tamanho || '—'), String(info.areas.length), t(info.areas.join('; '))];
+        }),
+        theme: 'grid',
+        margin: { left: MARGEM, right: MARGEM, top: TOPO, bottom: ALTURA - RODAPE + 2 },
+        styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, textColor: PETROLEO, lineColor: BORDA, lineWidth: 0.2, valign: 'middle', overflow: 'linebreak' },
+        headStyles: { fillColor: PETROLEO, textColor: [255, 255, 255], fontStyle: 'bold' },
+        columnStyles: { 0: { cellWidth: LADO + 3, minCellHeight: LADO + 3 }, 1: { cellWidth: 16, fontStyle: 'bold' }, 3: { cellWidth: 20 }, 4: { cellWidth: 16, halign: 'center' } },
+        rowPageBreak: 'avoid',
+        showHead: 'everyPage',
+        didDrawCell: (d: any) => {
+          if (d.section !== 'body' || d.column.index !== 0) return;
+          const codigo = linhas[d.row.index]?.[0];
+          const img = codigo ? placas[codigo] : undefined;
+          if (!img) return;
+          const razao = img.alturaPx / Math.max(1, img.larguraPx);
+          let w = LADO;
+          let h = w * razao;
+          if (h > LADO) {
+            h = LADO;
+            w = h / razao;
+          }
+          doc.addImage(img.dataUrl, 'JPEG', d.cell.x + (d.cell.width - w) / 2, d.cell.y + (d.cell.height - h) / 2, w, h);
+        },
+      });
+      y = ((doc as any).lastAutoTable?.finalY ?? y) + 6;
+    }
+  }
+
+  // --------------------------------------------- 6 resultado por area
+  secao('6. Resultado completo do checklist');
   inspecao.areas.forEach((area) => {
-    subtitulo(area.nome);
+    subtitulo(area.empregados_expostos && !area.nao_se_aplica ? `${area.nome} — ${area.empregados_expostos} empregado(s) expostos` : area.nome);
     if (area.nao_se_aplica) {
       texto('Área inexistente no estabelecimento — não se aplica.', { cor: TINTA_2 });
       return;
@@ -453,7 +517,7 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
   });
 
   // ------------------------------------------ 6 metodologia e base legal
-  secao('6. Metodologia, base legal e tabela de multas');
+  secao('7. Metodologia, base legal e tabela de multas');
   texto(
     'A inspeção foi feita em campo, área por área, com checklist baseado na NR-31 (segurança e saúde no trabalho na agricultura, pecuária, ' +
       'silvicultura, exploração florestal e aquicultura) e nas exigências do Corpo de Bombeiros Militar do estado, da ANP, do MAPA e da defesa agropecuária estadual e do órgão ambiental. ' +
@@ -461,7 +525,7 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
   );
   texto(
     'A estimativa de multa de cada não conformidade aplica a regra do órgão competente: no MTE, para atividade rural, o valor por empregado em situação ' +
-      'irregular (Lei 5.889/1973, art. 18) multiplicado pelos empregados expostos; nos demais órgãos, a faixa legal, posicionada pelo patamar escolhido ' +
+      'irregular (Lei 5.889/1973, art. 18) multiplicado pelos empregados expostos (o número informado no item; sem ele, o da área; sem este, o quadro geral); nos demais órgãos, a faixa legal, posicionada pelo patamar escolhido ' +
       `(${Object.values(ROTULO_DO_PATAMAR).join('; ').toLowerCase()}). Na reincidência aplica-se o fator previsto na regra. ` +
       'Valor arbitrado, quando informado, substitui o cálculo. As multas do Corpo de Bombeiros seguem a lei do estado do estabelecimento ' +
       `(${inspecao.uf || 'UF não informada'}); valores em unidade fiscal estadual são convertidos pelo valor da unidade no ano.`,
@@ -503,7 +567,7 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
   }
 
   // --------------------------------------------- 7 conclusao e assinatura
-  secao('7. Conclusão e limitações');
+  secao('8. Conclusão e limitações');
   texto(
     inspecao.conclusao ||
       (resumo.naoConformes === 0
