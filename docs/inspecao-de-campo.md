@@ -119,3 +119,8 @@ node scripts/verificar-inspecao-multas.mjs
 - **Modelo** `lib/inspecao/modeloMineracao.ts` (ramo MINERACAO, CNAE 05–09): 10 áreas — gestão (PGR, PAE, CIPAMIN, Anexo II), lavra e estabilidade, vias e leiras, correias e beneficiamento, explosivos, subsolo, elétrica e acessos, estéril/rejeitos/barragens, sinalização/incêndio/EPI/conforto e obrigações na ANM. NR-22 na redação da Portaria MTE 225/2024 (alterada pelas Portarias 105 e 261/2026); ementas do Anexo II da NR-28 (quase todas I4).
 - **Novo órgão `ANM`**: regra `ANM-INFRACAO` (Decreto 9.406/2018, art. 53, red. Decreto 11.197/2022 — R$ 2 mil a R$ 1 bilhão, em dobro na reincidência). O valor real vem da dosimetria da Resolução ANM 122/2022: informe o valor arbitrado quando houver.
 - **Placas novas**: AL-20 (explosivos), PR-11 (proibido permanecer na área de detonação).
+
+### Serviços de saúde
+
+- **Modelo** `lib/inspecao/modeloSaude.ts` (ramo SAUDE, CNAE 86–88): 10 áreas — gestão (PGR com riscos biológicos, PCMSO, CAT, vacinação, capacitação), áreas assistenciais (lavatório, vedações do 32.2.4.5, vestimentas, EPI), perfurocortantes, químicos/gases/quimioterápicos, radiações ionizantes, resíduos (NR-32 e PGRSS da RDC 222/2018), lavanderia/limpeza/manutenção, conforto e ergonomia, elétrica e incêndio, e Vigilância Sanitária (licença, RDC 63/2011, 15/2012, 36/2013). Ementas da NR-32 no Anexo II da NR-28.
+- **Placas novas**: AL-21 (risco biológico), AL-22 (radiação ionizante), OB-18 (perfurocortantes — não reencape).

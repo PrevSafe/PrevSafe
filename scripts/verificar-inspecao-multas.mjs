@@ -29,6 +29,7 @@
  *  12. Restaurantes e varejo diverso: ramos, sugestao e coerencia.
  *  13. Construcao civil: CNAE 41-43, NR-18 e coerencia do modelo.
  *  14. Mineracao: CNAE 05-09, NR-22, ANM e coerencia do modelo.
+ *  15. Saude: CNAE 86-88, NR-32, Vigilancia Sanitaria e coerencia do modelo.
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -467,6 +468,29 @@ console.log('\n14. Mineração e ANM');
   confere('resumo da mineração inclui ANM e não inclui VISA', JSON.stringify(m.orgaosDaInspecao(insp)) === JSON.stringify(['MTE', 'CBM', 'ANM']), m.orgaosDaInspecao(insp));
   const blaster = r.itensNaoConformes.find((x) => x.item.id === 'min-014');
   confere('explosivo sem blaster (I4 S, 300 empregados): 4.949 UFIR = R$ 5.266,23', blaster.estimativa.valor === 5266.23, blaster.estimativa.valor);
+}
+
+console.log('\n15. Serviços de saúde');
+{
+  const M = padroes.MODELOS_DO_SISTEMA;
+  const sau = M.find((x) => x.ramo === 'SAUDE');
+  confere('modelo da saúde no sistema', Boolean(sau));
+  for (const c of ['8610-1/01', '8630-5/03', '8640-2/02', '8711-5/02']) {
+    confere(`CNAE ${c} sugere a saúde`, ramos.modeloSugerido(M, ramos.ramoPelaCnae(c))?.id === sau.id);
+  }
+  const itens = sau.areas.flatMap((a) => a.itens);
+  const ids = M.flatMap((x) => x.areas.flatMap((a) => a.itens.map((i) => i.id)));
+  confere('ids únicos com a saúde', new Set(ids).size === ids.length);
+  confere('saúde: toda regra existe na tabela', m.codigosSemRegra(tabela, [sau]).length === 0, m.codigosSemRegra(tabela, [sau]));
+  confere('saúde: placas no catálogo', itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)), itens.flatMap((i) => i.placas || []).filter((c) => !placas.placaPorCodigo(c)));
+  confere('saúde: ementas NR-32 no formato 132xxx-x', itens.filter((i) => /^NR-32/.test(i.referencia) && i.ementa).every((i) => /^132\d{3}-\d$/.test(i.ementa)));
+  confere('códigos do catálogo de placas únicos (saúde)', new Set(placas.PLACAS.map((p) => p.codigo)).size === placas.PLACAS.length);
+  const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(sau).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 450, patamar_padrao: 'MINIMO', uf: 'RS', area_construida_m2: 8000 };
+  const r = m.resumirInspecao(insp, tabela);
+  confere('saúde toda não conforme: nenhum item sem regra (UF RS)', r.itensSemRegra.length === 0, r.itensSemRegra.map((x) => x.item.id));
+  confere('resumo da saúde: MTE, CBM e VISA', JSON.stringify(m.orgaosDaInspecao(insp)) === JSON.stringify(['MTE', 'CBM', 'VISA']), m.orgaosDaInspecao(insp));
+  const reencape = r.itensNaoConformes.find((x) => x.item.id === 'sau-014');
+  confere('reencape de agulha (I4 S, 450 empregados): 4.949 UFIR = R$ 5.266,23', reencape.estimativa.valor === 5266.23, reencape.estimativa.valor);
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);
