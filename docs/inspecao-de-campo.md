@@ -137,3 +137,12 @@ node scripts/verificar-inspecao-multas.mjs
 - **NR-20 geral** (posto = instalação Classe I): prontuário (20.6.1), análise de riscos (20.7), procedimentos (20.9.1), capacitação (20.12), fontes de ignição (20.13), plano de resposta e simulados (20.15). O curso (Básico 4 h ou Intermediário 12 h) depende da classificação da atividade do frentista no PGR — item marcado "a conferir".
 - **Regras novas**: `ANP-ART3-VIII` (normas de segurança, R$ 20 mil a R$ 1 milhão), `ANP-ART3-XI` (qualidade, R$ 20 mil a R$ 5 milhões), `ANP-ART3-XV` (informação ao consumidor, R$ 5 mil a R$ 50 mil) e `AMB-DEC6514-ART66` (sem licença ambiental ou descumprindo condicionantes, R$ 500 a R$ 10 milhões — CONAMA 273/2000). O helper `item()` agora deriva o órgão também de `ANP-*` e `AMB-*`.
 - **Placas novas**: PR-12 (proibido completar após o desarme), PR-13 (proibido flanela/estopa), AL-23 (aviso do benzeno, 20×14 cm).
+
+### Transporte e logística, hotelaria e educação
+
+- **Ramos novos**: `TRANSPORTE` (CNAE 49–53), `HOTELARIA` (CNAE 55) e `EDUCACAO` (CNAE 85). Antes caíam no modelo Geral.
+- **Transporte e logística** (`modeloTransporte.ts`): gestão (PGR com a atividade externa do motorista e fatores psicossociais), pátio e docas, empilhadeiras e equipamentos (NR-11: 111038-1, 111039-0, 111046-2, 111127-2), armazenagem (111058-6, 111129-9; câmara fria do varejo), oficina/lavagem/abastecimento (ANP, NR-20, óleo usado), EPI, ergonomia, elétrica (sala de baterias), incêndio e conforto. Jornada do motorista (CLT 235-A a 235-H) e produtos perigosos (ANTT) ficam fora.
+- **Hotelaria** (`modeloHotelaria.ts`): gestão com psicossociais, governança e camareiras (NR-17), lavanderia (NR-12, calor), cozinha (itens do restaurante via `itensDaAlimentacao`), manutenção predial, caldeiras e aquecedores (NR-13), piscina (químicos, casa de máquinas, controle sanitário), EPI, elétrica, incêndio (planta de evacuação nos quartos, brigada por turno) e conforto/licença sanitária.
+- **Educação** (`modeloEducacao.ts`): gestão com psicossociais e primeiros socorros (Lei 13.722/2018, sem multa federal — item de PGR), salas de aula (conforto acústico e uso da voz, trocadores na educação infantil), laboratórios e oficinas, cozinha e merenda, limpeza/portaria/manutenção, elétrica, brigada e plano de abandono (Lei 13.425/2017) e conforto.
+- **Fatores psicossociais**: os três modelos trazem o item NR-1, 1.5.3.1.4 (ementa 101137-5, I3) marcado "a conferir".
+- **Placas novas**: AL-24 (doca de carga — risco de queda) e OB-19 (laboratório — jaleco, óculos e luvas).

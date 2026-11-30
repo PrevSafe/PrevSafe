@@ -32,6 +32,7 @@
  *  15. Saude: CNAE 86-88, NR-32, Vigilancia Sanitaria e coerencia do modelo.
  *  16. Modelo Geral: sugerido para servicos e para cliente sem CNAE (nunca o rural).
  *  17. Posto de combustivel: NR-20 e Anexo IV (benzeno), ANP e licenca ambiental.
+ *  18. Transporte e logistica, hotelaria e educacao.
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -502,7 +503,7 @@ console.log('\n16. Modelo Geral');
   const rural = M.find((x) => x.ramo === 'RURAL');
   confere('modelo Geral no sistema', Boolean(ger));
   confere('cliente sem CNAE: sugere o Geral', ramos.modeloSugerido(M, ramos.ramoPelaCnae(''))?.id === ger.id);
-  for (const c of ['6201-5/01', '6920-6/01', '8513-9/00', '5510-8/01', '4930-2/02', '8220-2/00', '6422-1/00']) {
+  for (const c of ['6201-5/01', '6920-6/01', '7020-4/00', '9602-5/01', '8011-1/01', '8220-2/00', '6422-1/00']) {
     const s = ramos.modeloSugerido(M, ramos.ramoPelaCnae(c));
     confere(`CNAE ${c} sugere o Geral (não o rural)`, s?.id === ger.id && s?.id !== rural.id, s?.nome);
   }
@@ -514,7 +515,7 @@ console.log('\n16. Modelo Geral');
   confere('Geral: placas no catálogo', itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)));
   const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(ger).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 25, patamar_padrao: 'MINIMO', uf: 'SP' };
   confere('Geral todo não conforme: nenhum item sem regra (UF SP)', m.resumirInspecao(insp, tabela).itensSemRegra.length === 0);
-  confere('todos os ramos com modelo, exceto Serviços (coberto pelo Geral)', ['RURAL', 'INDUSTRIA', 'COMERCIO', 'COMERCIO_ALIMENTOS', 'ALIMENTACAO', 'CONSTRUCAO', 'MINERACAO', 'SAUDE', 'POSTO_COMBUSTIVEL', 'GERAL'].every((r) => M.some((x) => x.ramo === r)));
+  confere('todos os ramos com modelo, exceto Serviços (coberto pelo Geral)', ['RURAL', 'INDUSTRIA', 'COMERCIO', 'COMERCIO_ALIMENTOS', 'ALIMENTACAO', 'CONSTRUCAO', 'MINERACAO', 'SAUDE', 'POSTO_COMBUSTIVEL', 'TRANSPORTE', 'HOTELARIA', 'EDUCACAO', 'GERAL'].every((r) => M.some((x) => x.ramo === r)));
 }
 
 console.log('\n17. Posto de combustível');
@@ -552,6 +553,42 @@ console.log('\n17. Posto de combustível');
   confere('ANP art. 3º, XV: R$ 5.000 a R$ 50.000, desconto de 30%', regraXv.valor_minimo === 5000 && regraXv.valor_maximo === 50000 && regraXv.desconto_percentual === 0.3);
   const regraLic = tabela.regras.find((x) => x.codigo === 'AMB-DEC6514-ART66');
   confere('sem licença ambiental (Dec. 6.514, art. 66): R$ 500 a R$ 10 milhões', regraLic.valor_minimo === 500 && regraLic.valor_maximo === 10000000);
+}
+
+console.log('\n18. Transporte e logística, hotelaria e educação');
+{
+  const M = padroes.MODELOS_DO_SISTEMA;
+  const casos = [
+    ['TRANSPORTE', ['4930-2/02', '4911-6/00', '5211-7/99', '5250-8/05', '5320-2/02', '4921-3/01']],
+    ['HOTELARIA', ['5510-8/01', '5590-6/99']],
+    ['EDUCACAO', ['8513-9/00', '8511-2/00', '8531-7/00', '8599-6/04']],
+  ];
+  const ids = M.flatMap((x) => x.areas.flatMap((a) => a.itens.map((i) => i.id)));
+  confere('ids únicos com os três modelos novos', new Set(ids).size === ids.length);
+  confere('códigos do catálogo de placas únicos (transporte/escola)', new Set(placas.PLACAS.map((p) => p.codigo)).size === placas.PLACAS.length);
+  for (const [ramo, cnaes] of casos) {
+    const mod = M.find((x) => x.ramo === ramo);
+    confere(`modelo ${ramo} no sistema`, Boolean(mod));
+    for (const c of cnaes) confere(`CNAE ${c} → ${ramo}`, ramos.ramoPelaCnae(c) === ramo && ramos.modeloSugerido(M, ramos.ramoPelaCnae(c))?.id === mod.id);
+    const itens = mod.areas.flatMap((a) => a.itens);
+    confere(`${ramo}: toda regra existe na tabela`, m.codigosSemRegra(tabela, [mod]).length === 0, m.codigosSemRegra(tabela, [mod]));
+    confere(`${ramo}: placas no catálogo`, itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)), itens.flatMap((i) => i.placas || []).filter((c) => !placas.placaPorCodigo(c)));
+    confere(`${ramo}: item de fatores psicossociais (NR-1, 1.5.3.1.4 — 101137-5)`, itens.some((i) => i.ementa === '101137-5' && i.codigo_regra === 'MTE-NR28-S3'));
+    const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(mod).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 40, patamar_padrao: 'MINIMO', uf: 'BA', area_construida_m2: 2000 };
+    confere(`${ramo} todo não conforme: nenhum item sem regra (UF BA)`, m.resumirInspecao(insp, tabela).itensSemRegra.length === 0, m.resumirInspecao(insp, tabela).itensSemRegra.map((x) => x.item.id));
+  }
+  const tra = M.find((x) => x.ramo === 'TRANSPORTE').areas.flatMap((a) => a.itens);
+  const porId = (lista, id) => lista.find((i) => i.id === id);
+  confere('empilhadeira a combustão em local fechado: 111127-2 (I4 S)', porId(tra, 'tra-022').ementa === '111127-2' && porId(tra, 'tra-022').codigo_regra === 'MTE-NR28-S4');
+  confere('buzina e alarme de ré: 111046-2 (I2 S)', porId(tra, 'tra-021').codigo_regra === 'MTE-NR28-S2');
+  confere('porta-paletes: 111058-6 com placa ID-07', porId(tra, 'tra-030').ementa === '111058-6' && porId(tra, 'tra-030').placas.includes('ID-07'));
+  confere('doca com placa AL-24', porId(tra, 'tra-011').placas.includes('AL-24'));
+  const hot = M.find((x) => x.ramo === 'HOTELARIA').areas.flatMap((a) => a.itens);
+  confere('hotel reaproveita a cozinha do restaurante (coifa = CBM)', porId(hot, 'hot-r003').orgao === 'CBM');
+  confere('hotel: caldeiras da NR-13 presentes', hot.some((i) => /^NR-13/.test(i.referencia)));
+  const esc = M.find((x) => x.ramo === 'EDUCACAO').areas.flatMap((a) => a.itens);
+  confere('escola: laboratório com placa OB-19', porId(esc, 'esc-020').placas.includes('OB-19'));
+  confere('escola: brigada e abandono (CBM)', porId(esc, 'esc-040').orgao === 'CBM');
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);

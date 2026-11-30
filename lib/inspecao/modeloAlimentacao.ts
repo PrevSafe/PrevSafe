@@ -135,3 +135,13 @@ export function modeloAlimentacao(organizationId = ''): ModeloDeChecklist {
     updated_at: '2026-11-29T00:00:00.000Z',
   };
 }
+
+/** Copia itens deste modelo para outro (id com o prefixo novo no lugar de 'res-'). */
+export function itensDaAlimentacao(ids: string[], prefixo: string) {
+  const todos = AREAS.flatMap((a) => a.itens);
+  return ids.map((id) => {
+    const it = todos.find((x) => x.id === id);
+    if (!it) throw new Error(`Item ${id} não existe no modelo de alimentação`);
+    return { ...JSON.parse(JSON.stringify(it)), id: id.replace(/^res-/, prefixo) };
+  });
+}

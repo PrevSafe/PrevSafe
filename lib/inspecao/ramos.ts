@@ -15,6 +15,9 @@ export const ROTULO_DO_RAMO: Record<RamoDeAtividade, string> = {
   MINERACAO: 'Mineração',
   SAUDE: 'Saúde (hospitais e clínicas)',
   POSTO_COMBUSTIVEL: 'Posto de combustível',
+  TRANSPORTE: 'Transporte e logística',
+  HOTELARIA: 'Hotelaria e hospedagem',
+  EDUCACAO: 'Educação (escolas, creches, cursos)',
   SERVICOS: 'Serviços',
   GERAL: 'Geral (qualquer ramo)',
 };
@@ -43,7 +46,10 @@ export function ramoPelaCnae(cnae: string | null | undefined): RamoDeAtividade |
     if (grupo === 473) return 'POSTO_COMBUSTIVEL';
   }
   if (div >= 45 && div <= 47) return 'COMERCIO';
+  if (div >= 49 && div <= 53) return 'TRANSPORTE';
+  if (div === 55) return 'HOTELARIA';
   if (div === 56) return 'ALIMENTACAO';
+  if (div === 85) return 'EDUCACAO';
   if (div >= 86 && div <= 88) return 'SAUDE';
   return 'SERVICOS';
 }
