@@ -27,6 +27,7 @@
  *  10. Ramo pela CNAE e modelo da industria coerente com a tabela.
  *  11. Varejo de alimentos: Vigilancia Sanitaria (Lei 6.437/1977) e modelo.
  *  12. Restaurantes e varejo diverso: ramos, sugestao e coerencia.
+ *  13. Construcao civil: CNAE 41-43, NR-18 e coerencia do modelo.
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -416,6 +417,28 @@ console.log('\n12. Restaurantes e varejo diverso');
     const r = m.resumirInspecao(insp, tabela);
     confere(`${mod.nome}: tudo não conforme sem item sem regra (UF SP)`, r.itensSemRegra.length === 0, r.itensSemRegra.map((x) => x.item.id));
   }
+}
+
+console.log('\n13. Construção civil');
+{
+  const M = padroes.MODELOS_DO_SISTEMA;
+  const con = M.find((x) => x.ramo === 'CONSTRUCAO');
+  confere('modelo da construção civil no sistema', Boolean(con));
+  for (const c of ['4120-4/00', '4211-1/01', '4399-1/03']) {
+    confere(`CNAE ${c} sugere a construção civil`, ramos.modeloSugerido(M, ramos.ramoPelaCnae(c))?.id === con.id);
+  }
+  const itens = con.areas.flatMap((a) => a.itens);
+  const ids = M.flatMap((x) => x.areas.flatMap((a) => a.itens.map((i) => i.id)));
+  confere('ids únicos entre os seis modelos', new Set(ids).size === ids.length);
+  confere('construção: toda regra existe na tabela', m.codigosSemRegra(tabela, [con]).length === 0, m.codigosSemRegra(tabela, [con]));
+  confere('construção: placas no catálogo', itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)));
+  confere('construção: ementas NR-18 no formato 3181xx-x', itens.filter((i) => /^NR-18/.test(i.referencia) && i.ementa).every((i) => /^318\d{3}-\d$/.test(i.ementa)));
+  confere('construção: ao menos 40 itens', itens.length >= 40, itens.length);
+  const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(con).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 80, patamar_padrao: 'MINIMO', uf: 'MG', area_construida_m2: 1200 };
+  const r = m.resumirInspecao(insp, tabela);
+  confere('construção toda não conforme: nenhum item sem regra (UF MG)', r.itensSemRegra.length === 0, r.itensSemRegra.map((x) => x.item.id));
+  const nr18 = r.itensNaoConformes.find((x) => x.item.id === 'con-014');
+  confere('escavação (I3 S, 80 empregados): 2.899 UFIR = R$ 3.084,83', nr18.estimativa.valor === 3084.83, nr18.estimativa.valor);
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);

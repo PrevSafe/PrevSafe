@@ -107,3 +107,9 @@ node scripts/verificar-inspecao-multas.mjs
 - **Restaurantes** (`modeloAlimentacao.ts`): 11 áreas — gestão, cozinha (fogões, coifa, piso, calor), máquinas (NR-12 Anexo VII vale para bares e restaurantes), GLP, câmaras e estoque, salão, EPI, elétrica, ergonomia e brigada, sanitárias e boas práticas (RDC 216/2004: temperatura quente/fria, etiquetagem, óleo de fritura, higienização de hortifrutícolas).
 - **Varejo diverso** (`modeloVarejoGeral.ts`): 10 áreas — gestão, loja (vitrines, trabalho em pé), caixas, estoque e mezanino, produtos perigosos, EPI, elétrica, incêndio, sanitárias e licenças de atividades reguladas (farmácia, cosméticos). Áreas que a loja não tiver: marcar "não se aplica".
 - Reaproveitamento de itens entre modelos: `itensDaIndustria(ids, prefixo)` e `itensDoVarejo(ids, prefixo)` copiam o item com id novo.
+
+### Construção civil
+
+- **Modelo** `lib/inspecao/modeloConstrucao.ts` (ramo CONSTRUCAO, CNAE 41–43): 9 áreas — gestão da obra (PGR do canteiro, treinamento básico de 4 h, capacitação de operadores), áreas de vivência, elétrica do canteiro, demolição/escavações, proteção contra quedas, escadas e andaimes, máquinas e cargas, sinalização e EPI, incêndio. NR-18 na redação da Portaria SEPRT 3.733/2020 (consolidada até a Portaria MTE 203/2026); ementas do Anexo II da NR-28 (quase todas I3).
+- A faixa da NR-28 usa o número de empregados do estabelecimento — numa obra, informe o efetivo do canteiro.
+- **Placas novas**: OB-16 (capacete), OB-17 (cinto paraquedista), AL-18 (escavação), AL-19 (carga suspensa).
