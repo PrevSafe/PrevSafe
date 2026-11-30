@@ -31,6 +31,7 @@
  *  14. Mineracao: CNAE 05-09, NR-22, ANM e coerencia do modelo.
  *  15. Saude: CNAE 86-88, NR-32, Vigilancia Sanitaria e coerencia do modelo.
  *  16. Modelo Geral: sugerido para servicos e para cliente sem CNAE (nunca o rural).
+ *  17. Posto de combustivel: NR-20 e Anexo IV (benzeno), ANP e licenca ambiental.
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -513,7 +514,44 @@ console.log('\n16. Modelo Geral');
   confere('Geral: placas no catálogo', itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)));
   const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(ger).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 25, patamar_padrao: 'MINIMO', uf: 'SP' };
   confere('Geral todo não conforme: nenhum item sem regra (UF SP)', m.resumirInspecao(insp, tabela).itensSemRegra.length === 0);
-  confere('todos os ramos com modelo, exceto Serviços (coberto pelo Geral)', ['RURAL', 'INDUSTRIA', 'COMERCIO', 'COMERCIO_ALIMENTOS', 'ALIMENTACAO', 'CONSTRUCAO', 'MINERACAO', 'SAUDE', 'GERAL'].every((r) => M.some((x) => x.ramo === r)));
+  confere('todos os ramos com modelo, exceto Serviços (coberto pelo Geral)', ['RURAL', 'INDUSTRIA', 'COMERCIO', 'COMERCIO_ALIMENTOS', 'ALIMENTACAO', 'CONSTRUCAO', 'MINERACAO', 'SAUDE', 'POSTO_COMBUSTIVEL', 'GERAL'].every((r) => M.some((x) => x.ramo === r)));
+}
+
+console.log('\n17. Posto de combustível');
+{
+  const M = padroes.MODELOS_DO_SISTEMA;
+  const pos = M.find((x) => x.ramo === 'POSTO_COMBUSTIVEL');
+  confere('modelo do posto no sistema', Boolean(pos));
+  for (const c of ['4731-8/00', '4732-6/00', '47.31-8-00']) {
+    confere(`CNAE ${c} → posto de combustível`, ramos.ramoPelaCnae(c) === 'POSTO_COMBUSTIVEL' && ramos.modeloSugerido(M, ramos.ramoPelaCnae(c))?.id === pos.id);
+  }
+  confere('CNAE 4744-0/99 (material de construção) continua comércio', ramos.ramoPelaCnae('4744-0/99') === 'COMERCIO');
+  confere('CNAE 4721-1/02 (padaria) continua varejo de alimentos', ramos.ramoPelaCnae('4721-1/02') === 'COMERCIO_ALIMENTOS');
+  const itens = pos.areas.flatMap((a) => a.itens);
+  const ids = M.flatMap((x) => x.areas.flatMap((a) => a.itens.map((i) => i.id)));
+  confere('ids únicos com o posto', new Set(ids).size === ids.length);
+  confere('posto: toda regra existe na tabela', m.codigosSemRegra(tabela, [pos]).length === 0, m.codigosSemRegra(tabela, [pos]));
+  confere('posto: placas no catálogo', itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)), itens.flatMap((i) => i.placas || []).filter((c) => !placas.placaPorCodigo(c)));
+  confere('códigos do catálogo de placas únicos (posto)', new Set(placas.PLACAS.map((p) => p.codigo)).size === placas.PLACAS.length);
+  confere('posto: ementas NR-20 no formato 220xxx-x', itens.filter((i) => /^NR-20/.test(i.referencia) && i.ementa).every((i) => /^220\d{3}-\d$/.test(i.ementa)));
+  const porId = (id) => itens.find((i) => i.id === id);
+  confere('hemograma semestral: 220311-1, tipo M grau 3', porId('pos-003').ementa === '220311-1' && porId('pos-003').codigo_regra === 'MTE-NR28-M3');
+  confere('aviso do benzeno: 220332-4, grau 1 (baixa), placa AL-23', porId('pos-023').codigo_regra === 'MTE-NR28-S1' && porId('pos-023').gravidade === 'BAIXA' && porId('pos-023').placas.includes('AL-23'));
+  confere('flanela proibida: 220323-5 com placa PR-13', porId('pos-022').ementa === '220323-5' && porId('pos-022').placas.includes('PR-13'));
+  confere('itens ANP com órgão ANP e ambientais com órgão AMBIENTAL', itens.filter((i) => i.codigo_regra.startsWith('ANP')).every((i) => i.orgao === 'ANP') && itens.filter((i) => i.codigo_regra.startsWith('AMB')).every((i) => i.orgao === 'AMBIENTAL'));
+  confere('itens ANP e ambientais sem marca de ementa a conferir', itens.filter((i) => i.orgao !== 'MTE').every((i) => !i.ementa_a_conferir));
+  const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(pos).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 14, patamar_padrao: 'MINIMO', uf: 'BA', area_construida_m2: 600 };
+  const r = m.resumirInspecao(insp, tabela);
+  confere('posto todo não conforme: nenhum item sem regra (UF BA)', r.itensSemRegra.length === 0, r.itensSemRegra.map((x) => x.item.id));
+  confere('resumo do posto: MTE, CBM, ANP e Ambiental', JSON.stringify(m.orgaosDaInspecao(insp)) === JSON.stringify(['MTE', 'CBM', 'ANP', 'AMBIENTAL']), m.orgaosDaInspecao(insp));
+  const descarga = r.itensNaoConformes.find((x) => x.item.id === 'pos-046');
+  confere('descarga insegura (ANP art. 3º, VIII), patamar mínimo: R$ 20.000', descarga.estimativa.valor === 20000, descarga.estimativa.valor);
+  const semAutorizacao = r.itensNaoConformes.find((x) => x.item.id === 'pos-050');
+  confere('sem autorização da ANP, patamar mínimo: R$ 50.000', semAutorizacao.estimativa.valor === 50000, semAutorizacao.estimativa.valor);
+  const regraXv = tabela.regras.find((x) => x.codigo === 'ANP-ART3-XV');
+  confere('ANP art. 3º, XV: R$ 5.000 a R$ 50.000, desconto de 30%', regraXv.valor_minimo === 5000 && regraXv.valor_maximo === 50000 && regraXv.desconto_percentual === 0.3);
+  const regraLic = tabela.regras.find((x) => x.codigo === 'AMB-DEC6514-ART66');
+  confere('sem licença ambiental (Dec. 6.514, art. 66): R$ 500 a R$ 10 milhões', regraLic.valor_minimo === 500 && regraLic.valor_maximo === 10000000);
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);

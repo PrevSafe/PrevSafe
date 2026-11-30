@@ -556,6 +556,15 @@ export function gerarRelatorioDaInspecao({ inspecao, tabela, cliente, unidade, o
         '(porte do empreendimento e nível de gravidade); a estimativa usa o patamar escolhido e deve ser substituída pelo valor arbitrado quando houver cálculo'
     );
   }
+  if (!rural && resumo.itensNaoConformes.some((nc) => nc.item.orgao === 'ANP')) {
+    partes.push(
+      'na ANP, a faixa da Lei 9.847/1999, art. 3º, pelo inciso da infração, com redução de 30% se o autuado renunciar ao recurso (art. 4º, § 3º); ' +
+        'a reincidência não dobra a multa, mas a segunda reincidência leva à suspensão da atividade (art. 8º)'
+    );
+  }
+  if (!rural && resumo.itensNaoConformes.some((nc) => nc.item.orgao === 'AMBIENTAL')) {
+    partes.push('no órgão ambiental, a faixa do Decreto 6.514/2008 pelo artigo da infração (licença: art. 66; lançamento de óleo ou resíduos: art. 62)');
+  }
   partes.push(`nos demais órgãos, a faixa legal. Nas faixas, o valor é posicionado pelo patamar escolhido (${Object.values(ROTULO_DO_PATAMAR).join('; ').toLowerCase()})`);
   texto(
     partes.join('; ') +

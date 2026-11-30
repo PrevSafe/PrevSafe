@@ -14,6 +14,7 @@ export const ROTULO_DO_RAMO: Record<RamoDeAtividade, string> = {
   CONSTRUCAO: 'Construção civil',
   MINERACAO: 'Mineração',
   SAUDE: 'Saúde (hospitais e clínicas)',
+  POSTO_COMBUSTIVEL: 'Posto de combustível',
   SERVICOS: 'Serviços',
   GERAL: 'Geral (qualquer ramo)',
 };
@@ -38,6 +39,8 @@ export function ramoPelaCnae(cnae: string | null | undefined): RamoDeAtividade |
     // bebidas, hortifruti, outros alimentos).
     const grupo = Number(String(cnae || '').replace(/\D/g, '').slice(0, 3));
     if (grupo === 471 || grupo === 472) return 'COMERCIO_ALIMENTOS';
+    // Grupo 47.3: combustiveis (4731-8) e lubrificantes (4732-6) no varejo.
+    if (grupo === 473) return 'POSTO_COMBUSTIVEL';
   }
   if (div >= 45 && div <= 47) return 'COMERCIO';
   if (div === 56) return 'ALIMENTACAO';
@@ -49,6 +52,7 @@ export function ramoPelaCnae(cnae: string | null | undefined): RamoDeAtividade |
 const RAMO_ALTERNATIVO: Partial<Record<RamoDeAtividade, RamoDeAtividade>> = {
   COMERCIO_ALIMENTOS: 'COMERCIO',
   ALIMENTACAO: 'COMERCIO_ALIMENTOS',
+  POSTO_COMBUSTIVEL: 'COMERCIO',
 };
 
 /**
