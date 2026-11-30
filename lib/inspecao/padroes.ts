@@ -17,6 +17,9 @@ import { modeloConstrucao } from '@/lib/inspecao/modeloConstrucao';
 import { modeloMineracao } from '@/lib/inspecao/modeloMineracao';
 import { modeloSaude } from '@/lib/inspecao/modeloSaude';
 import { modeloPostoCombustivel } from '@/lib/inspecao/modeloPostoCombustivel';
+import { modeloTransporte } from '@/lib/inspecao/modeloTransporte';
+import { modeloHotelaria } from '@/lib/inspecao/modeloHotelaria';
+import { modeloEducacao } from '@/lib/inspecao/modeloEducacao';
 import { modeloGeral } from '@/lib/inspecao/modeloGeral';
 import { tabelaPadrao } from '@/lib/inspecao/tabelaPadrao';
 
@@ -30,6 +33,9 @@ export const MODELOS_DO_SISTEMA: ModeloDeChecklist[] = [
   modeloMineracao(),
   modeloSaude(),
   modeloPostoCombustivel(),
+  modeloTransporte(),
+  modeloHotelaria(),
+  modeloEducacao(),
   modeloGeral(),
 ];
 export const TABELAS_DO_SISTEMA: TabelaDeMultas[] = [tabelaPadrao()];

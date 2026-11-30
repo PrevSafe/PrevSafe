@@ -182,6 +182,9 @@ export type RamoDeAtividade =
   | 'MINERACAO'
   | 'SAUDE'
   | 'POSTO_COMBUSTIVEL'
+  | 'TRANSPORTE'
+  | 'HOTELARIA'
+  | 'EDUCACAO'
   | 'SERVICOS'
   | 'GERAL';
 
