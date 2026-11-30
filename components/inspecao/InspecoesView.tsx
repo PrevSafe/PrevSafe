@@ -448,8 +448,14 @@ function NovaInspecao({
             </select>
             <span className="block text-[11px] text-tinta-2 mt-1">
               {ramo
-                ? `CNAE ${cnae} → ${ROTULO_DO_RAMO[ramo]}.${sugerido ? '' : ' Ainda não há modelo deste ramo: escolha o mais próximo.'}`
-                : 'Sem CNAE no cadastro: escolha o modelo pelo ramo do cliente.'}
+                ? `CNAE ${cnae} → ${ROTULO_DO_RAMO[ramo]}.${
+                    !sugerido
+                      ? ' Ainda não há modelo deste ramo: escolha o mais próximo.'
+                      : sugerido.ramo !== ramo
+                        ? ` Sem modelo próprio deste ramo: sugerido “${sugerido.nome}”.`
+                        : ''
+                  }`
+                : `Sem CNAE no cadastro${sugerido ? ': sugerido o modelo Geral' : ''}. Se houver modelo do ramo do cliente, escolha-o.`}
               {modelo && sugerido && modelo.id !== sugerido.id ? ` O sugerido é “${sugerido.nome}”.` : ''}
             </span>
           </label>
