@@ -51,9 +51,12 @@ const RAMO_ALTERNATIVO: Partial<Record<RamoDeAtividade, RamoDeAtividade>> = {
   ALIMENTACAO: 'COMERCIO_ALIMENTOS',
 };
 
-/** Modelo sugerido: o do ramo; senao o do ramo mais proximo; senao um geral. */
+/**
+ * Modelo sugerido: o do ramo; senao o do ramo mais proximo; senao o Geral.
+ * Sem CNAE (ramo null) tambem sugere o Geral, nunca um modelo de outro ramo.
+ */
 export function modeloSugerido<T extends Pick<ModeloDeChecklist, 'id' | 'ramo'>>(modelos: T[], ramo: RamoDeAtividade | null): T | undefined {
-  if (!ramo) return undefined;
+  if (!ramo) return modelos.find((m) => m.ramo === 'GERAL');
   const alternativo = RAMO_ALTERNATIVO[ramo];
   return (
     modelos.find((m) => m.ramo === ramo) ||

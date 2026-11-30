@@ -124,3 +124,8 @@ node scripts/verificar-inspecao-multas.mjs
 
 - **Modelo** `lib/inspecao/modeloSaude.ts` (ramo SAUDE, CNAE 86–88): 10 áreas — gestão (PGR com riscos biológicos, PCMSO, CAT, vacinação, capacitação), áreas assistenciais (lavatório, vedações do 32.2.4.5, vestimentas, EPI), perfurocortantes, químicos/gases/quimioterápicos, radiações ionizantes, resíduos (NR-32 e PGRSS da RDC 222/2018), lavanderia/limpeza/manutenção, conforto e ergonomia, elétrica e incêndio, e Vigilância Sanitária (licença, RDC 63/2011, 15/2012, 36/2013). Ementas da NR-32 no Anexo II da NR-28.
 - **Placas novas**: AL-21 (risco biológico), AL-22 (radiação ionizante), OB-18 (perfurocortantes — não reencape).
+
+### Modelo Geral
+
+- **Modelo** `lib/inspecao/modeloGeral.ts` (ramo GERAL): base comum para qualquer empresa sem modelo próprio — gestão de SST, ambientes, ergonomia, teleatendimento (NR-17 Anexo II), máquinas e cargas, químicos, EPI, elétrica, incêndio, conforto e licença sanitária quando exigida. Blocos marcados "(se houver)" são marcados "não se aplica" quando não existirem.
+- **Sugestão**: ramo sem modelo próprio (ex.: Serviços — escritórios, TI, educação, hotelaria, bancos, transporte) e cliente sem CNAE passam a receber o modelo Geral. Antes, sem modelo do ramo, o sistema sugeria o primeiro da lista (o rural).

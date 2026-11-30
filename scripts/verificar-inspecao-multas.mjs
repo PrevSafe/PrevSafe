@@ -30,6 +30,7 @@
  *  13. Construcao civil: CNAE 41-43, NR-18 e coerencia do modelo.
  *  14. Mineracao: CNAE 05-09, NR-22, ANM e coerencia do modelo.
  *  15. Saude: CNAE 86-88, NR-32, Vigilancia Sanitaria e coerencia do modelo.
+ *  16. Modelo Geral: sugerido para servicos e para cliente sem CNAE (nunca o rural).
  *
  * Saida: 0 tudo passou, 1 houve falha, 2 INCONCLUSIVO.
  */
@@ -491,6 +492,28 @@ console.log('\n15. Serviços de saúde');
   confere('resumo da saúde: MTE, CBM e VISA', JSON.stringify(m.orgaosDaInspecao(insp)) === JSON.stringify(['MTE', 'CBM', 'VISA']), m.orgaosDaInspecao(insp));
   const reencape = r.itensNaoConformes.find((x) => x.item.id === 'sau-014');
   confere('reencape de agulha (I4 S, 450 empregados): 4.949 UFIR = R$ 5.266,23', reencape.estimativa.valor === 5266.23, reencape.estimativa.valor);
+}
+
+console.log('\n16. Modelo Geral');
+{
+  const M = padroes.MODELOS_DO_SISTEMA;
+  const ger = M.find((x) => x.ramo === 'GERAL');
+  const rural = M.find((x) => x.ramo === 'RURAL');
+  confere('modelo Geral no sistema', Boolean(ger));
+  confere('cliente sem CNAE: sugere o Geral', ramos.modeloSugerido(M, ramos.ramoPelaCnae(''))?.id === ger.id);
+  for (const c of ['6201-5/01', '6920-6/01', '8513-9/00', '5510-8/01', '4930-2/02', '8220-2/00', '6422-1/00']) {
+    const s = ramos.modeloSugerido(M, ramos.ramoPelaCnae(c));
+    confere(`CNAE ${c} sugere o Geral (não o rural)`, s?.id === ger.id && s?.id !== rural.id, s?.nome);
+  }
+  confere('CNAE rural continua no NR-31', ramos.modeloSugerido(M, ramos.ramoPelaCnae('0115-6/00'))?.id === rural.id);
+  const itens = ger.areas.flatMap((a) => a.itens);
+  const ids = M.flatMap((x) => x.areas.flatMap((a) => a.itens.map((i) => i.id)));
+  confere('ids únicos com o Geral', new Set(ids).size === ids.length);
+  confere('Geral: toda regra existe na tabela', m.codigosSemRegra(tabela, [ger]).length === 0, m.codigosSemRegra(tabela, [ger]));
+  confere('Geral: placas no catálogo', itens.flatMap((i) => i.placas || []).every((c) => placas.placaPorCodigo(c)));
+  const insp = { situacao: 'EM_CAMPO', areas: m.areasDoModelo(ger).map((a) => ({ ...a, itens: a.itens.map((i) => ({ ...i, situacao: 'NAO_CONFORME' })) })), empregados_padrao: 25, patamar_padrao: 'MINIMO', uf: 'SP' };
+  confere('Geral todo não conforme: nenhum item sem regra (UF SP)', m.resumirInspecao(insp, tabela).itensSemRegra.length === 0);
+  confere('todos os ramos com modelo, exceto Serviços (coberto pelo Geral)', ['RURAL', 'INDUSTRIA', 'COMERCIO', 'COMERCIO_ALIMENTOS', 'ALIMENTACAO', 'CONSTRUCAO', 'MINERACAO', 'SAUDE', 'GERAL'].every((r) => M.some((x) => x.ramo === r)));
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram.`);
