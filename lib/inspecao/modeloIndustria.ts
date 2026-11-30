@@ -13,11 +13,11 @@
  * da redacao em vigor; a nova NR-10 (Portaria MTE 737/2026) renumera itens e
  * exigira revisao deste modelo quando entrar em vigor.
  */
-import type { AreaDoModelo, GravidadeDoItem, ItemDoModelo, ModeloDeChecklist } from '@/types/inspecao';
+import type { AreaDoModelo, GravidadeDoItem, ItemDoModelo, ModeloDeChecklist, OrgaoFiscalizador } from '@/types/inspecao';
 
 export const ID_DO_MODELO_INDUSTRIA = 'modelo-industria';
 
-export type Regra = `MTE-NR28-${'S' | 'M'}${1 | 2 | 3 | 4}` | 'CBM-MEDIDAS-AUSENTES' | 'CBM-SEM-LICENCA' | 'CBM-LICENCA-VENCIDA' | 'CBM-SEM-MANUTENCAO' | 'CBM-INFLAMAVEIS' | 'VISA-LEVE' | 'VISA-GRAVE' | 'VISA-GRAVISSIMA' | 'ANM-INFRACAO';
+export type Regra = `MTE-NR28-${'S' | 'M'}${1 | 2 | 3 | 4}` | 'CBM-MEDIDAS-AUSENTES' | 'CBM-SEM-LICENCA' | 'CBM-LICENCA-VENCIDA' | 'CBM-SEM-MANUTENCAO' | 'CBM-INFLAMAVEIS' | 'VISA-LEVE' | 'VISA-GRAVE' | 'VISA-GRAVISSIMA' | 'ANM-INFRACAO' | `ANP-ART3-${'I' | 'VIII' | 'IX' | 'XI' | 'XII' | 'XV'}` | `AMB-DEC6514-ART${'62' | '64' | '66'}`;
 
 const GRAVIDADE_DO_GRAU: Record<string, GravidadeDoItem> = { '1': 'BAIXA', '2': 'MEDIA', '3': 'ALTA', '4': 'CRITICA' };
 
@@ -29,20 +29,29 @@ export function item(
   acao: string,
   extra: { ementa?: string; conferir?: boolean; placas?: string[]; gravidade?: GravidadeDoItem } = {}
 ): ItemDoModelo {
-  const cbm = regra.startsWith('CBM');
-  const visa = regra.startsWith('VISA');
-  const anm = regra.startsWith('ANM');
-  const grau = cbm || visa || anm ? '' : regra.slice(-1);
+  const orgao: OrgaoFiscalizador = regra.startsWith('CBM')
+    ? 'CBM'
+    : regra.startsWith('VISA')
+      ? 'VISA'
+      : regra.startsWith('ANM')
+        ? 'ANM'
+        : regra.startsWith('ANP')
+          ? 'ANP'
+          : regra.startsWith('AMB')
+            ? 'AMBIENTAL'
+            : 'MTE';
+  const mte = orgao === 'MTE';
+  const grau = mte ? regra.slice(-1) : '';
   return {
     id,
     requisito,
     referencia,
-    orgao: cbm ? 'CBM' : visa ? 'VISA' : anm ? 'ANM' : 'MTE',
+    orgao,
     codigo_regra: regra,
     ...(extra.ementa ? { ementa: extra.ementa } : {}),
-    ...(extra.conferir || (!cbm && !visa && !anm && !extra.ementa) ? { ementa_a_conferir: true } : {}),
+    ...(extra.conferir || (mte && !extra.ementa) ? { ementa_a_conferir: true } : {}),
     acao_sugerida: acao,
-    gravidade: extra.gravidade || (cbm || visa || anm ? 'ALTA' : GRAVIDADE_DO_GRAU[grau]),
+    gravidade: extra.gravidade || (mte ? GRAVIDADE_DO_GRAU[grau] : 'ALTA'),
     ...(extra.placas?.length ? { placas: extra.placas } : {}),
   };
 }
