@@ -23,6 +23,7 @@
  *    28.3.3 (Portaria MTE 104/2026) preve reajuste anual: ao sair o ato,
  *    atualize o valor do indexador UFIR numa nova versao.
  *  - Vigilancia Sanitaria: Lei 6.437/1977, art. 2o, par. 1o (MP 2.190-34/2001).
+ *  - ANM: Decreto 9.406/2018, art. 53 (red. Decreto 11.197/2022); Res. ANM 122/2022.
  *  - ANP: Lei 9.847/1999, arts. 3o, 4o e 8o.
  *  - MAPA/ADAB: Lei 14.785/2023, art. 55. Sem tabela de valores da ADAB
  *    publicada; usa-se a faixa federal.
@@ -197,6 +198,27 @@ const REGRAS_VISA: RegraDeMulta[] = [
   regraVisa('VISA-GRAVISSIMA', 'gravíssima', 'III', 200000, 1500000),
 ];
 
+// ---------------------------------------------------------------------------
+// ANM: Decreto 9.406/2018, art. 53 (red. Decreto 11.197/2022): multa de
+// R$ 2 mil a R$ 1 bilhao conforme a gravidade; em dobro na reincidencia
+// (par. 4o). Dosimetria (porte e nivel de gravidade) na Resolucao ANM 122/2022.
+// ---------------------------------------------------------------------------
+const REGRAS_ANM: RegraDeMulta[] = [
+  {
+    codigo: 'ANM-INFRACAO',
+    orgao: 'ANM',
+    descricao: 'Infração ao Código de Mineração ou à Política Nacional de Segurança de Barragens',
+    base_legal: 'Decreto-Lei 227/1967; Decreto 9.406/2018, arts. 52 a 54-C (red. Decreto 11.197/2022); Lei 12.334/2010',
+    tipo: 'FAIXA',
+    valor_minimo: 2000,
+    valor_maximo: 1000000000,
+    fator_reincidencia: 2,
+    outras_sancoes: 'Advertência, multa diária, suspensão das atividades, apreensão, caducidade do título minerário.',
+    observacao:
+      'O valor real sai da dosimetria da Resolução ANM 122/2022 (faixa pelo porte do empreendimento e nível de gravidade 1 a 5). Use o patamar mínimo como piso e informe o valor arbitrado quando houver cálculo pela resolução.',
+  },
+];
+
 export const INDEXADORES_PADRAO: Indexador[] = [
   { codigo: 'UFIR', descricao: 'Unidade Fiscal de Referência (multas da NR-28)', valor: 1.0641, fonte: 'Último valor da UFIR (extinta pela Lei 10.522/2002); NR-28, 28.3.3, prevê reajuste anual por portaria' },
   { codigo: 'UFESP', descricao: 'Unidade Fiscal do Estado de São Paulo', valor: 38.42, fonte: 'Comunicado DICAR 88/2025 — exercício 2026' },
@@ -220,6 +242,7 @@ export const REGRAS_PADRAO: RegraDeMulta[] = [
   },
   ...REGRAS_NR28,
   ...REGRAS_VISA,
+  ...REGRAS_ANM,
   ...REGRAS_CBM_BA,
   ...REGRAS_CBM_MG,
   ...REGRAS_CBM_SP,
@@ -309,7 +332,7 @@ export function tabelaPadrao(organizationId = ''): TabelaDeMultas {
     versao: '2026.1',
     vigencia_inicio: '2026-01-30',
     ato_normativo:
-      'Portaria MTE 1.131/2025 e NR-28, Anexo I (Portarias DNSST 3/1992 e MTE 104/2026); Corpo de Bombeiros: Lei BA 12.929/2013 (red. Lei 15.066/2025), Decreto MG 47.998/2020, Decreto SP 69.118/2024, Decreto RS 51.803/2014; Lei 6.437/1977 (vigilância sanitária); Lei 9.847/1999; Lei 14.785/2023; Decreto 6.514/2008',
+      'Portaria MTE 1.131/2025 e NR-28, Anexo I (Portarias DNSST 3/1992 e MTE 104/2026); Corpo de Bombeiros: Lei BA 12.929/2013 (red. Lei 15.066/2025), Decreto MG 47.998/2020, Decreto SP 69.118/2024, Decreto RS 51.803/2014; Lei 6.437/1977 (vigilância sanitária); Decreto 9.406/2018 (ANM); Lei 9.847/1999; Lei 14.785/2023; Decreto 6.514/2008',
     situacao: 'PUBLICADA',
     regras: JSON.parse(JSON.stringify(REGRAS_PADRAO)),
     indexadores: JSON.parse(JSON.stringify(INDEXADORES_PADRAO)),

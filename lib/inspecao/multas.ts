@@ -39,7 +39,7 @@ import type {
   TabelaDeMultas,
 } from '@/types/inspecao';
 
-export const ORGAOS: OrgaoFiscalizador[] = ['MTE', 'CBM', 'VISA', 'ANP', 'MAPA_ADAB', 'AMBIENTAL'];
+export const ORGAOS: OrgaoFiscalizador[] = ['MTE', 'CBM', 'VISA', 'ANM', 'ANP', 'MAPA_ADAB', 'AMBIENTAL'];
 
 export const UFS: Array<{ uf: UF; nome: string }> = [
   { uf: 'AC', nome: 'Acre' }, { uf: 'AL', nome: 'Alagoas' }, { uf: 'AP', nome: 'Amapá' }, { uf: 'AM', nome: 'Amazonas' },
@@ -68,6 +68,7 @@ export const ROTULO_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
   MAPA_ADAB: 'MAPA / defesa agropecuária — Agrotóxicos',
   AMBIENTAL: 'Ambiental — órgão estadual / IBAMA',
   VISA: 'Vigilância Sanitária (ANVISA / estadual / municipal)',
+  ANM: 'ANM — Agência Nacional de Mineração',
 };
 
 export const SIGLA_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
@@ -77,6 +78,7 @@ export const SIGLA_DO_ORGAO: Record<OrgaoFiscalizador, string> = {
   MAPA_ADAB: 'MAPA',
   AMBIENTAL: 'Ambiental',
   VISA: 'VISA',
+  ANM: 'ANM',
 };
 
 /** Posicao do patamar dentro da faixa minimo-maximo. */
