@@ -25,7 +25,6 @@ import {
   SlidersHorizontal,
   GraduationCap
 } from 'lucide-react';
-import { CartaoMetrica } from '@/components/dashboards/CartaoMetrica';
 import { HierarchyTab } from './HierarchyTab';
 import { GHERiskInventoryTab } from './GHERiskInventoryTab';
 import { ExamPCMSOTab } from './ExamPCMSOTab';
@@ -104,17 +103,9 @@ export const SSTUnifiedEngineeringView: React.FC<SSTUnifiedEngineeringViewProps>
 
   // Stats calculation
   const clientUnits = (units || []).filter(u => !selectedClientId || u.client_id === selectedClientId);
-  const clientSectors = (hierarchySectors || []).filter(s => !selectedClientId || s.client_id === selectedClientId);
-  const clientJobs = (hierarchyJobs || []).filter(j => !selectedClientId || j.client_id === selectedClientId);
   const clientGhes = (ghes || []).filter(g => !selectedClientId || g.client_id === selectedClientId);
-  const clientRisks = (environmentalRisks || []).filter(r => clientGhes.some(g => g.id === r.ghe_id));
   // Mesma regra da lista da aba 3: o card contava os protocolos de TODOS os
   // clientes, e a lista abaixo dele contava so os de um.
-  const clientExamProtocols = protocolosDoCliente(examProtocols || [], ghes || [], selectedClientId);
-  const clientEmployees = (employees || []).filter(e => !selectedClientId || e.client_id === selectedClientId);
-  const clientWorkOrders = (workOrdersOS || []).filter(o => !selectedClientId || o.client_id === selectedClientId);
-  const clientTrainings = (integrationTrainings || []).filter(t => !selectedClientId || t.client_id === selectedClientId);
-  const clientEvents = (esocialEvents || []).filter(e => !selectedClientId || e.client_id === selectedClientId);
 
   const clienteAtual = clients.find(c => c.id === selectedClientId);
   const nomeDoCliente = clienteAtual?.trade_name || clienteAtual?.legal_name || 'nenhuma empresa selecionada';
@@ -172,15 +163,11 @@ export const SSTUnifiedEngineeringView: React.FC<SSTUnifiedEngineeringViewProps>
         </div>
       </div>
 
-      {/* Numeros da empresa em uso, no cartao do shell claro. */}
-      <section className="grid gap-3.5 grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
-        <CartaoMetrica icone={Building2} tom="teal" valor={clientSectors.length} rotulo="Setores" nota={`${clientJobs.length} cargos CBO`} onClick={() => setActiveTab('HIERARCHY')} />
-        <CartaoMetrica icone={ShieldAlert} tom="ambar" valor={clientGhes.length} rotulo="GHEs" nota={`${clientRisks.length} riscos NR-01/NR-15`} onClick={() => setActiveTab('GHE_RISKS')} />
-        <CartaoMetrica icone={Stethoscope} tom="teal" valor={clientExamProtocols.length} rotulo="Exames do PCMSO" nota="Tabela 27 do eSocial" onClick={() => setActiveTab('EXAMS_PCMSO')} />
-        <CartaoMetrica icone={Users} tom="marca" valor={clientEmployees.length} rotulo="Trabalhadores ativos" nota="Matrícula & ficha de EPI" onClick={() => setActiveTab('EMPLOYEES')} />
-        <CartaoMetrica icone={Briefcase} tom="neutro" valor={clientWorkOrders.length} rotulo="OS da SST emitidas" nota={`NR-01 1.4.1 · ${clientTrainings.length} treinamentos`} onClick={() => setActiveTab('WORK_ORDERS_OS')} />
-        <CartaoMetrica icone={FileCode2} tom="marca" valor={clientEvents.length} rotulo="XMLs do eSocial" nota="S-2210, S-2220, S-2240" onClick={() => setActiveTab('DOCS_XML')} />
-      </section>
+      {/* Os seis cartoes de numeros sairam daqui a pedido do Gean, para
+          economizar tela. No celular eles ocupavam a altura toda antes das
+          etapas: era preciso rolar uma tela inteira para chegar na aba 1. Os
+          numeros continuam dentro de cada aba, junto dos dados que contam, e
+          o atalho que os cartoes davam esta nos proprios botoes de etapa. */}
 
       {/* Etapas. Quebram linha em vez de rolar na horizontal: com o scroller,
           as abas 7 a 14 ficavam fora da tela sem nada indicando que existiam. */}
