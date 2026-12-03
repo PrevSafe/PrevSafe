@@ -86,10 +86,17 @@ export const SSTUnifiedEngineeringView: React.FC<SSTUnifiedEngineeringViewProps>
     employees = [],
     esocialEvents = [],
     workOrdersOS = [],
-    integrationTrainings = []
+    integrationTrainings = [],
+    activeClientId
   } = usePrevSafe();
 
-  const [selectedClientId, setSelectedClientId] = useState<string>(clients?.[0]?.id || '');
+  // A tela segue a empresa em uso da barra superior, trocada pela pilula ou
+  // pela janela "Localizar empresas". Antes isto era estado local iniciado em
+  // clients[0] e sem ligacao nenhuma com o topo: dava para a pilula dizer
+  // FISIOMED enquanto a tela mostrava os dados de outra empresa, e nada na
+  // tela denunciava a divergencia. O fallback para o primeiro cliente so vale
+  // enquanto ninguem escolheu empresa alguma, e e o mesmo da pilula.
+  const selectedClientId = activeClientId || clients?.[0]?.id || '';
   const [activeTab, setActiveTab] = useState<'HIERARCHY' | 'GHE_RISKS' | 'ACTION_PLAN' | 'EXAMS_PCMSO' | 'EMPLOYEES' | 'WORK_ORDERS_OS' | 'DOCS_XML' | 'INTEGRATION_TRAINING' | 'SIGNATURES' | 'CONTRACTED' | 'MACHINES' | 'CHEMICALS' | 'TRAINING_MATRIX' | 'ERGONOMICS' | 'TECHNICAL_RESPONSIBILITY'>(initialTab || 'HIERARCHY');
 
   // Sync when initialTab prop updates from external navigation
@@ -130,25 +137,10 @@ export const SSTUnifiedEngineeringView: React.FC<SSTUnifiedEngineeringViewProps>
           </p>
         </div>
 
+        {/* O seletor de EMPRESA saiu daqui: repetia a pilula da barra
+            superior, que ja troca a empresa pela janela "Localizar empresas".
+            Qual empresa esta em uso continua escrito no subtitulo logo acima. */}
         <div className="flex flex-wrap items-end gap-2.5">
-          <div className="min-w-0">
-            <label htmlFor="sst-client-selector" className="block text-[10px] font-bold tracking-[0.08em] text-tinta-3 mb-1">
-              EMPRESA
-            </label>
-            <select
-              id="sst-client-selector"
-              value={selectedClientId}
-              onChange={(e) => setSelectedClientId(e.target.value)}
-              className="h-[38px] w-full sm:w-64 rounded-[9px] border border-borda bg-superficie px-3 text-[13px] font-semibold text-tinta focus:outline-none focus:border-marca-escura transition"
-            >
-              {clients.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.trade_name || c.legal_name} ({c.document_number})
-                </option>
-              ))}
-            </select>
-          </div>
-
           {onNavigate && (
             <button
               type="button"
