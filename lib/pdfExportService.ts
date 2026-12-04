@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable, { UserOptions } from 'jspdf-autotable';
+import { desenharPranchaExposicao } from './pranchaExposicao';
 import { 
   ServiceOrder, 
   ESocialEvent, 
@@ -4327,7 +4328,23 @@ Data: ${data}`;
     styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
   });
 
-  secao('7.2 Registros do inventário');
+  // 7.2 Prancha de exposicao -- a pagina que se le antes de ler os numeros.
+  // Fica antes dos registros de proposito: quem recebe o PGR ve primeiro
+  // onde a empresa esta em relacao aos limites, e so depois o detalhe.
+  secao('7.2 Perfil de exposição');
+  // A prancha desenha direto no documento, fora do autoTable, entao reserva
+  // o espaco antes e devolve o cursor depois -- senao a proxima tabela
+  // comecaria por cima do desenho.
+  garantirEspaco(92);
+  const prancha = desenharPranchaExposicao(doc, riscosDoCliente as any[], {
+    topo: curY + 4,
+    margem: margin,
+    largura: util,
+  });
+  curY += prancha.altura + 8;
+  (doc as any).lastAutoTable = { finalY: curY - 4 };
+
+  secao('7.3 Registros do inventário');
   if (riscosDoCliente.length === 0) {
     paragrafo(
       pendente('7.2', 'Inventário vazio: nenhum agente de risco cadastrado. Sem inventário este documento não atende ao subitem 1.5.7.1 e não deve ser entregue como PGR concluído.'),
