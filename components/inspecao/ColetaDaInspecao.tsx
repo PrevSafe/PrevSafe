@@ -395,7 +395,7 @@ export function ColetaDaInspecao({
                   }`}
                 >
                   <span className="block text-xs font-bold truncate">{a.nome}</span>
-                  <span className={`block text-[11px] ${ativa ? 'text-white/80' : 'text-tinta-2'}`}>
+                  <span className={`block text-[11px] ${ativa ? 'text-white/80' : 'text-tinta-2'}` /* contraste-ok: branco sobre o bg-petroleo do botao pai, 12,26 */}>
                     {a.nao_se_aplica ? 'Não se aplica' : `${p.avaliados}/${p.total}`}
                     {p.naoConformes > 0 && ` · ${p.naoConformes} NC`}
                     {completa && !a.nao_se_aplica && ' ✓'}
@@ -556,7 +556,7 @@ export function ColetaDaInspecao({
                               </button>
                             )}
                             {f.pendente_envio && (
-                              <span className="absolute bottom-1 left-1 text-[9px] font-bold bg-amber-500 text-white rounded px-1">pendente</span>
+                              <span className="absolute bottom-1 left-1 text-[9px] font-bold bg-amber-700 text-white rounded px-1">pendente</span>
                             )}
                           </div>
                         ))}
@@ -960,7 +960,7 @@ function BotaoSituacao({
   children: React.ReactNode;
 }) {
   const ativoCor =
-    cor === 'verde' ? 'bg-marca-escura text-white border-marca-escura' : cor === 'vermelho' ? 'bg-red-600 text-white border-red-600' : 'bg-slate-500 text-white border-slate-500';
+    cor === 'verde' ? 'bg-marca-escura text-white border-marca-escura' : cor === 'vermelho' ? 'bg-red-600 text-white border-red-600' : 'bg-slate-700 text-white border-slate-700';
   return (
     <button
       type="button"
