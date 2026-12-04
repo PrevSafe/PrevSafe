@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useDeferredValue, useMemo, useState } from 'react';
+import { TrilhoLimiar } from '@/components/ui/TrilhoLimiar';
+import { travessiaDoRisco } from '@/lib/limiar';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { SSTGroupHomogeneousExposure, SSTEnvironmentalRisk, RiskCategoryType, OccupationalRiskCatalogItem } from '@/types';
 import {
@@ -1124,15 +1126,33 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
 
                       {/* Metrics & Controls Grid */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-borda text-xs">
-                        <div className="bg-superficie p-2 rounded border border-borda">
-                          <span className="text-[10px] text-tinta-2 block font-semibold">Avaliação</span>
-                          <span className="font-bold text-tinta">{risk.evaluation_type}</span>
-                          {risk.measured_value && (
-                            <span className="text-[11px] text-teal-700 block font-mono">
-                              {risk.measured_value} {risk.measurement_unit}
-                            </span>
-                          )}
-                        </div>
+                        {(() => {
+                          // Trilho da travessia: so aparece quando ha numero
+                          // de verdade nos dois lados. O limite e texto livre
+                          // ("85.0 dB(A) para 8h"), entao quando nao da para
+                          // extrair numero a celula fica como sempre foi --
+                          // melhor sem trilho que com um limite suposto.
+                          const t = travessiaDoRisco(risk);
+                          return (
+                            <div className="bg-superficie p-2 rounded border border-borda">
+                              <span className="text-[10px] text-tinta-2 block font-semibold">Avaliação</span>
+                              <span className="font-bold text-tinta">{risk.evaluation_type}</span>
+                              {risk.measured_value && (
+                                <span className="text-[11px] text-teal-700 block font-mono">
+                                  {risk.measured_value} {risk.measurement_unit}
+                                </span>
+                              )}
+                              {t && (
+                                <TrilhoLimiar
+                                  travessia={t}
+                                  unidade={risk.measurement_unit}
+                                  textoLimite={risk.tolerance_limit}
+                                  className="mt-2"
+                                />
+                              )}
+                            </div>
+                          );
+                        })()}
 
                         {(() => {
                           // A classificacao sai da matriz do modelo, e nao do
