@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable, { UserOptions } from 'jspdf-autotable';
+import { desenharPranchaExposicao } from './pranchaExposicao';
 import { 
   ServiceOrder, 
   ESocialEvent, 
@@ -3635,8 +3636,8 @@ Data: ${data}`;
   // A situacao vem do cadastro. Lacuna aqui e a da secao propria, e e la que
   // ela entra na 10.3, uma vez so.
   const situacaoDaAep = aepsDoCliente.length > 0
-    ? `${aepsDoCliente.length} AEP registrada(s) no sistema (seções 5.3 e 7.4)`
-    : 'Com pendência na seção 7.4: nenhuma AEP registrada';
+    ? `${aepsDoCliente.length} AEP registrada(s) no sistema (seções 5.3 e 7.5)`
+    : 'Com pendência na seção 7.5: nenhuma AEP registrada';
   const situacaoDaEmergencia = emergenciaDefinida
     ? 'Definidos na seção 9.4'
     : emergenciaEmBranco
@@ -4327,7 +4328,23 @@ Data: ${data}`;
     styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
   });
 
-  secao('7.2 Registros do inventário');
+  // 7.2 Prancha de exposicao -- a pagina que se le antes de ler os numeros.
+  // Fica antes dos registros de proposito: quem recebe o PGR ve primeiro
+  // onde a empresa esta em relacao aos limites, e so depois o detalhe.
+  secao('7.2 Perfil de exposição');
+  // A prancha desenha direto no documento, fora do autoTable, entao reserva
+  // o espaco antes e devolve o cursor depois -- senao a proxima tabela
+  // comecaria por cima do desenho.
+  garantirEspaco(92);
+  const prancha = desenharPranchaExposicao(doc, riscosDoCliente as any[], {
+    topo: curY + 4,
+    margem: margin,
+    largura: util,
+  });
+  curY += prancha.altura + 8;
+  (doc as any).lastAutoTable = { finalY: curY - 4 };
+
+  secao('7.3 Registros do inventário');
   if (riscosDoCliente.length === 0) {
     paragrafo(
       pendente('7.2', 'Inventário vazio: nenhum agente de risco cadastrado. Sem inventário este documento não atende ao subitem 1.5.7.1 e não deve ser entregue como PGR concluído.'),
@@ -4395,7 +4412,7 @@ Data: ${data}`;
     });
   }
 
-  secao('7.3 Registro de avaliações ambientais');
+  secao('7.4 Registro de avaliações ambientais');
   const comMedicao = riscosDoCliente.filter(temMedicao);
   tabela({
     head: [['Agente', 'GES', 'Método', 'Resultado', 'NA / LEO', 'Conclusão']],
@@ -4418,7 +4435,7 @@ Data: ${data}`;
     styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
   });
 
-  secao('7.4 Resultados da avaliação ergonômica preliminar');
+  secao('7.5 Resultados da avaliação ergonômica preliminar');
   paragrafo(
     'Os resultados da AEP, e da AET quando realizada, integram este inventário (item 17.3.5 da ' +
     'NR-17). O registro da AEP é obrigatório (subitem 17.3.1.2.1) e o relatório de AET é ' +
@@ -4545,7 +4562,7 @@ Data: ${data}`;
       (r: any) => String(r?.risk_category || '').toUpperCase().startsWith('ERGON')
     );
     if (!temRiscoErgonomico) {
-      pendente('7.4', 'Há avaliação ergonômica preliminar registrada e nenhum agente ergonômico no inventário da seção 7.2. O item 17.3.5 manda os resultados da AEP integrarem o inventário de riscos do PGR: inventarie o perigo, ou registre a ausência de risco com a justificativa.');
+      pendente('7.5', 'Há avaliação ergonômica preliminar registrada e nenhum agente ergonômico no inventário da seção 7.3. O item 17.3.5 manda os resultados da AEP integrarem o inventário de riscos do PGR: inventarie o perigo, ou registre a ausência de risco com a justificativa.');
     }
 
     // GHE sem AEP nenhuma: a NR-17 alcanca todas as situacoes de trabalho.
@@ -5633,7 +5650,7 @@ export function exportPGRTRDocumentPdf({
  * conclusao sai como PENDENTE, porque ausencia de conclusao e avaliacao que
  * ninguem fez.
  *
- * As regras do que falta sao as mesmas da aba de cadastro e da secao 7.4 do
+ * As regras do que falta sao as mesmas da aba de cadastro e da secao 7.5 do
  * PGR, porque vem do mesmo lugar: faltasDaAEP, em lib/nr17.ts.
  */
 export function exportAEPDocumentPdf({
@@ -7837,6 +7854,10 @@ export function exportLTCATDocumentPdf({
   // '04' (25 anos) fazia o laudo afirmar um enquadramento previdenciario que
   // ninguem tinha classificado - e esse numero vai para o eSocial S-2240.
   const ltcatRows: any[] = [];
+  // Os mesmos agentes da secao 2, como objetos, para a prancha da secao 3.
+  // Tem que ser o mesmo filtro: uma prancha com agente que a tabela nao
+  // lista (ou sem um que ela lista) contradiz o proprio laudo.
+  const agentesNocivos: any[] = [];
   ghes.forEach((ghe: any) => {
     // O LTCAT trata de AGENTE NOCIVO (Anexo IV do Decreto 3.048/1999). Fator
     // ergonomico - inclusive psicossocial - e risco de acidente ficam no PGR:
@@ -7846,6 +7867,7 @@ export function exportLTCATDocumentPdf({
         && !ehFatorErgonomico(r) && !ehRiscoDeAcidente(r)
     );
     gheRisks.forEach((r: any) => {
+      agentesNocivos.push(r);
       const aposentadoria = r.special_retirement_applies
         ? (r.gfip_code
             ? `SIM — Código GFIP ${r.gfip_code}`
@@ -7886,6 +7908,40 @@ export function exportLTCATDocumentPdf({
     styles: { fontSize: 6.8, cellPadding: 2 },
     headStyles: { fillColor: [126, 34, 206], textColor: [255, 255, 255], fontStyle: 'bold' }
   });
+
+  // 3. Perfil de exposicao -- a mesma prancha da secao 7.2 do PGR, aqui
+  // depois da conclusao tecnica. A secao 2 lista agente por agente com a
+  // sua intensidade; esta pagina mostra os mesmos agentes contra os seus
+  // limites, de uma vez, para quem le o laudo antes de ler a tabela.
+  {
+    const alturaPagina = doc.internal.pageSize.getHeight();
+    let yPrancha = ((doc as any).lastAutoTable?.finalY ?? curY) + 8;
+    if (yPrancha + 100 > alturaPagina - 20) {
+      doc.addPage();
+      yPrancha = 24;
+    }
+    autoTable(doc, {
+      startY: yPrancha,
+      margin: { left: margin, right: margin },
+      theme: 'grid',
+      head: [[{
+        content: '3. PERFIL DE EXPOSIÇÃO — MEDIÇÃO CONTRA O LIMITE DE TOLERÂNCIA',
+        styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 }
+      }]],
+      body: []
+    });
+    const prancha = desenharPranchaExposicao(doc, agentesNocivos, {
+      topo: (doc as any).lastAutoTable.finalY + 8,
+      margem: margin,
+      largura: pageWidth - margin * 2,
+    });
+    // A prancha desenha fora do autoTable, entao devolve o cursor: hoje a
+    // secao 3 e a ultima, mas a proxima secao que alguem acrescentar aqui
+    // comecaria por cima do desenho.
+    (doc as any).lastAutoTable = {
+      finalY: (doc as any).lastAutoTable.finalY + 8 + prancha.altura,
+    };
+  }
 
   applyPageNumbers(doc);
   doc.save(`ltcat-inss-${(client.trade_name || client.legal_name || 'empresa').replace(/\s+/g, '_').toLowerCase()}.pdf`);

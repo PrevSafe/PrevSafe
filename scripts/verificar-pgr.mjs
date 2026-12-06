@@ -1868,12 +1868,12 @@ check(
   'demais portes: a AET e devida nas quatro situacoes'
 );
 
-// --- Secao 7.4: os registros ----------------------------------------------
+// --- Secao 7.5: os registros ----------------------------------------------
 check(
-  tc.includes('7.4 Resultados da avaliação ergonômica preliminar'),
-  '7.4 mantem o titulo do modelo'
+  tc.includes('7.5 Resultados da avaliação ergonômica preliminar'),
+  '7.5 mantem o titulo do modelo'
 );
-check(tc.includes('Recepcao - atendimento em posto informatizado'), '7.4 lista a AEP registrada');
+check(tc.includes('Recepcao - atendimento em posto informatizado'), '7.5 lista a AEP registrada');
 check(
   !tc.includes('Linha de montagem de outra empresa'),
   'NAO traz AEP de outro cliente'
@@ -1965,7 +1965,7 @@ check(
 
 // Coerencia com o inventario (item 17.3.5) e cobertura dos GHE (item 17.2.1).
 check(
-  tc.includes('nenhum agente ergonômico no inventário da seção 7.2'),
+  tc.includes('nenhum agente ergonômico no inventário da seção 7.3'),
   'AEP registrada sem risco ergonomico inventariado gera pendencia do 17.3.5'
 );
 check(
@@ -2173,11 +2173,11 @@ check(!tp.includes('Gestor de outra empresa'), 'ação de outro cliente não ent
 for (const n of ['R-GHE-01-01.1', 'R-GHE-01-02.1', 'R-GHE-01-03.1', 'R-GHE-01-04.1', 'R-GHE-01-05.1']) {
   check(quadro.includes(n), `o quadro numera a ação ${n} pelo registro do inventário`);
 }
-const inventario72 = entre(tp, '7.2 Registros do inventário', '7.3 Registro de avaliações ambientais');
-check(inventario72.includes('Ação no plano (seção 8)')
-  && inventario72.includes('R-GHE-01-03.1 - sem ação aceita (pendência na seção 8.2)')
-  && inventario72.includes('R-GHE-01-02.1 - Concluída - eficácia verificada'),
-  'o registro do inventário (7.2) remete à ação do plano, pelo mesmo número');
+const inventario73 = entre(tp, '7.3 Registros do inventário', '7.4 Registro de avaliações ambientais');
+check(inventario73.includes('Ação no plano (seção 8)')
+  && inventario73.includes('R-GHE-01-03.1 - sem ação aceita (pendência na seção 8.2)')
+  && inventario73.includes('R-GHE-01-02.1 - Concluída - eficácia verificada'),
+  'o registro do inventário (7.3) remete à ação do plano, pelo mesmo número');
 const pendAgregada = entre(pend103, 'sem ação aceita no plano', '(subitens 1.5.5.2.1 e 1.5.5.2.2)');
 check(/2 risco\(s\) do inventário sem ação aceita no plano/.test(pend103)
   && pendAgregada.includes('Sem ação cadastrada: R-GHE-01-03.1')
@@ -2320,7 +2320,7 @@ check(
 );
 
 // 4.2: situacao apurada, nao texto fixo.
-check(/\d AEP registrada\(s\) no sistema \(seções 5\.3 e 7\.4\)/.test(tc), '4.2 reconhece a AEP registrada');
+check(/\d AEP registrada\(s\) no sistema \(seções 5\.3 e 7\.5\)/.test(tc), '4.2 reconhece a AEP registrada');
 check(!tc.includes('AEP da NR-17 não registrada no sistema'), '4.2 não diz mais que a AEP falta quando ela existe');
 check(tc.includes('Procedimentos de emergência e simulados Parte do PGR (seção 9.4) Definidos na seção 9.4'),
   '4.2 reconhece os procedimentos de emergência cadastrados');
