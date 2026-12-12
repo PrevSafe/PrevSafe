@@ -175,19 +175,23 @@ export const SSTUnifiedEngineeringView: React.FC<SSTUnifiedEngineeringViewProps>
               aria-current={ativa ? 'page' : undefined}
               onClick={() => setActiveTab(aba.chave)}
               title={`${aba.num}. ${aba.nome} (${aba.nota})`}
-              className={`flex items-center gap-2 rounded-[9px] border px-3 py-2 text-left transition ${
+              // Modelo B: a aba ativa e um bloco cheio, nao um tom claro.
+              // O contraste tem que aguentar tela de celular no sol, e a
+              // altura tem que servir ao dedo -- dai o py-2.5 com texto de
+              // 14px, que da 48px de alvo.
+              className={`flex items-center gap-2.5 rounded-lg border-2 px-3.5 py-2.5 text-left transition ${
                 ativa
-                  ? 'bg-marca-suave border-marca-borda text-tinta'
-                  : 'bg-superficie border-borda text-tinta-2 hover:bg-superficie-2 hover:text-tinta'
+                  ? 'bg-petroleo border-petroleo text-white'
+                  : 'bg-superficie border-borda-forte text-tinta-2 hover:border-tinta-3 hover:text-tinta'
               }`}
             >
-              <span className={`text-[10px] font-mono font-bold w-7 text-center shrink-0 ${ativa ? 'text-marca-escura' : 'text-tinta-3'}`}>
+              <span className={`text-[11px] font-mono font-bold w-7 text-center shrink-0 ${ativa ? 'text-marca-clara' : 'text-tinta-3'}`}>
                 {aba.num}
               </span>
-              <Icone className={`w-4 h-4 shrink-0 ${ativa ? 'text-marca-escura' : 'text-tinta-3'}`} />
+              <Icone className={`w-[18px] h-[18px] shrink-0 ${ativa ? 'text-marca-clara' : 'text-tinta-3'}`} />
               <span className="min-w-0">
-                <span className={`block text-[13px] leading-tight ${ativa ? 'font-semibold' : 'font-medium'}`}>{aba.nome}</span>
-                <span className="block text-[10px] uppercase tracking-wider text-tinta-3 leading-tight mt-0.5">{aba.nota}</span>
+                <span className={`block text-[14px] leading-tight ${ativa ? 'font-bold' : 'font-semibold'}`}>{aba.nome}</span>
+                <span className={`block text-[10px] uppercase tracking-wider leading-tight mt-0.5 ${ativa ? 'text-[#A8C4CC]' : 'text-tinta-3'}`}>{aba.nota}</span>
               </span>
             </button>
           );

@@ -2,7 +2,6 @@
 
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { TrilhoLimiar } from '@/components/ui/TrilhoLimiar';
-import { TabelaDeRiscos } from '@/components/sst/TabelaDeRiscos';
 import { travessiaDoRisco } from '@/lib/limiar';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { SSTGroupHomogeneousExposure, SSTEnvironmentalRisk, RiskCategoryType, OccupationalRiskCatalogItem } from '@/types';
@@ -1042,20 +1041,11 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                 </div>
               </div>
 
-              {/* Tela grande: tabela densa. Celular: os cartoes abaixo.
-                  A estrutura muda pelo tamanho da tela, nao por configuracao. */}
-              {filteredRisks.length > 0 && (
-                <div className="hidden lg:block" id="risk-inventory-table">
-                  <TabelaDeRiscos
-                    riscos={filteredRisks}
-                    aoEditar={handleOpenRiskModal}
-                    aoExcluir={deleteEnvironmentalRisk}
-                  />
-                </div>
-              )}
-
-              {/* Risk Cards List */}
-              <div className="space-y-3 lg:hidden" id="risk-inventory-list">
+              {/* Modelo B em qualquer largura: cartao, alvo grande, tipo
+                  pesado. A tabela densa que ficava aqui a partir de `lg`
+                  saiu -- o sistema inteiro passa a falar uma lingua so.
+                  Ela esta no historico, se a densidade fizer falta. */}
+              <div className="space-y-3" id="risk-inventory-list">
                 {filteredRisks.length === 0 ? (
                   <div className="text-center py-10 bg-fundo rounded-xl border border-borda p-6 space-y-2">
                     <ShieldAlert className="w-8 h-8 text-tinta-2 mx-auto" />
@@ -1067,7 +1057,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     <div
                       key={risk.id}
                       id={`risk-card-${risk.id}`}
-                      className="bg-fundo border border-borda hover:border-borda rounded-xl p-4 space-y-3 transition-all"
+                      className="bg-fundo border-2 border-borda hover:border-borda-forte rounded-xl p-4 space-y-3 transition-all"
                     >
                       <div className="flex items-start justify-between">
                         <div className="space-y-1">
@@ -1082,7 +1072,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                             <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[10px] font-semibold rounded">
                               {risk.risk_category}
                             </span>
-                            <span className="text-xs font-bold text-tinta">{risk.agent_name}</span>
+                            <span className="text-[15px] font-bold text-tinta leading-tight">{risk.agent_name}</span>
                           </div>
                           <p className="text-xs text-tinta-2">
                             <strong>Fonte Geradora:</strong> {risk.generating_source}
