@@ -2,6 +2,7 @@
 
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { TrilhoLimiar } from '@/components/ui/TrilhoLimiar';
+import { TabelaDeRiscos } from '@/components/sst/TabelaDeRiscos';
 import { travessiaDoRisco } from '@/lib/limiar';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { SSTGroupHomogeneousExposure, SSTEnvironmentalRisk, RiskCategoryType, OccupationalRiskCatalogItem } from '@/types';
@@ -1041,8 +1042,20 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                 </div>
               </div>
 
+              {/* Tela grande: tabela densa. Celular: os cartoes abaixo.
+                  A estrutura muda pelo tamanho da tela, nao por configuracao. */}
+              {filteredRisks.length > 0 && (
+                <div className="hidden lg:block" id="risk-inventory-table">
+                  <TabelaDeRiscos
+                    riscos={filteredRisks}
+                    aoEditar={handleOpenRiskModal}
+                    aoExcluir={deleteEnvironmentalRisk}
+                  />
+                </div>
+              )}
+
               {/* Risk Cards List */}
-              <div className="space-y-3" id="risk-inventory-list">
+              <div className="space-y-3 lg:hidden" id="risk-inventory-list">
                 {filteredRisks.length === 0 ? (
                   <div className="text-center py-10 bg-fundo rounded-xl border border-borda p-6 space-y-2">
                     <ShieldAlert className="w-8 h-8 text-tinta-2 mx-auto" />
@@ -1110,16 +1123,16 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                           <button
                             type="button"
                             onClick={() => handleOpenRiskModal(risk)}
-                            className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded transition-colors"
+                            className="p-3.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded transition-colors"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Edit3 className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => deleteEnvironmentalRisk(risk.id)}
-                            className="p-1.5 text-tinta-2 hover:text-rose-700 hover:bg-superficie-2 rounded transition-colors"
+                            className="p-3.5 text-tinta-2 hover:text-rose-700 hover:bg-superficie-2 rounded transition-colors"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
