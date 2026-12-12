@@ -56,7 +56,6 @@ import {
   FinancialCategoryKey,
   CashFlowSummary,
   Tenant,
-  TenantThemeSettings,
   SaaSSubscriptionPlan,
   TenantStatus,
   SubscriptionPlanId,
@@ -165,7 +164,6 @@ import {
   generateAnonymousVoteHash,
   generateAuditProofReceipt
 } from '@/lib/cipaService';
-import { DEFAULT_THEME_SETTINGS, applyTenantThemeToDom } from '@/lib/themeUtils';
 import { getSupabaseClient } from '@/lib/supabase';
 import { getClientIp, getCachedClientIp } from '@/lib/clientIp';
 import { getAppUrl, buildDocumentVerificationUrl } from '@/lib/appUrl';
@@ -719,9 +717,6 @@ interface PrevSafeContextType {
   deleteTenant: (id: string) => void;
 
   // Tenant Theme & Customization (PWA & Portal)
-  tenantTheme: TenantThemeSettings;
-  updateTenantTheme: (settings: Partial<TenantThemeSettings>, tenantId?: string) => void;
-  resetTenantTheme: (tenantId?: string) => void;
 
   // User Management & RBAC Access Control
   addProfile: (data: Omit<Profile, 'id' | 'organization_id' | 'created_at' | 'updated_at'>) => Profile;
@@ -1030,26 +1025,6 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   const [localizarEmpresasAberto, setLocalizarEmpresasAberto] = useState(false);
   const abrirLocalizarEmpresas = useCallback(() => setLocalizarEmpresasAberto(true), []);
   const fecharLocalizarEmpresas = useCallback(() => setLocalizarEmpresasAberto(false), []);
-  const [tenantTheme, setTenantTheme] = useState<TenantThemeSettings>(
-    INITIAL_ORGANIZATION.theme_settings || DEFAULT_THEME_SETTINGS
-  );
-
-  // Sync theme when activeTenantContext changes
-  useEffect(() => {
-    if (activeTenantContext?.theme_settings) {
-      setTenantTheme(activeTenantContext.theme_settings);
-    } else if (organization.theme_settings) {
-      setTenantTheme(organization.theme_settings);
-    } else {
-      setTenantTheme(DEFAULT_THEME_SETTINGS);
-    }
-  }, [activeTenantContext, organization.theme_settings]);
-
-  // Apply CSS variables dynamically to DOM root
-  useEffect(() => {
-    applyTenantThemeToDom(tenantTheme);
-  }, [tenantTheme]);
-
   // SST States
   const [hierarchySectors, setHierarchySectors] = useState<SSTHierarchySector[]>(INITIAL_HIERARCHY_SECTORS);
   const [hierarchyJobs, setHierarchyJobs] = useState<SSTHierarchyJob[]>(INITIAL_HIERARCHY_JOBS);
@@ -5835,84 +5810,6 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
   // ==========================================
   // Tenant Theme & Customization (PWA & Portal)
   // ==========================================
-  const updateTenantTheme = useCallback((settings: Partial<TenantThemeSettings>, targetTenantId?: string) => {
-    setTenantTheme(prev => {
-      const updated = { ...prev, ...settings };
-      return updated;
-    });
-
-    const tenantIdToUpdate = targetTenantId || activeTenantContext?.id;
-
-    if (tenantIdToUpdate) {
-      setTenants(prev => prev.map(t => {
-        if (t.id !== tenantIdToUpdate) return t;
-        const updatedTheme = { ...(t.theme_settings || DEFAULT_THEME_SETTINGS), ...settings };
-        return { ...t, theme_settings: updatedTheme };
-      }));
-
-      if (activeTenantContext?.id === tenantIdToUpdate) {
-        setActiveTenantContext(prev => prev ? {
-          ...prev,
-          theme_settings: { ...(prev.theme_settings || DEFAULT_THEME_SETTINGS), ...settings }
-        } : null);
-      }
-    }
-
-    setOrganization(prev => ({
-      ...prev,
-      theme_settings: { ...(prev.theme_settings || DEFAULT_THEME_SETTINGS), ...settings }
-    }));
-
-    dispatchNotification({
-      recipient_user_id: currentProfile.id,
-      recipient_name: currentProfile.full_name,
-      event_type: 'tenant.theme_updated' as any,
-      title: 'Tema Visual do Tenant Atualizado',
-      message: `Identidade visual e cor principal atualizadas dinamicamente via variáveis CSS (${settings.primary_color || 'custom'}).`,
-      channel: 'PORTAL',
-      related_entity_type: 'ORGANIZATION' as any,
-      related_entity_id: tenantIdToUpdate || organization.id
-    });
-
-    logAudit('ORGANIZATION_UPDATED' as any, 'ORGANIZATION' as any, tenantIdToUpdate || organization.id, 'Personalização de Tema e Cores (PWA/Portal)', settings);
-  }, [activeTenantContext, organization.id, currentProfile.id, currentProfile.full_name, dispatchNotification, logAudit]);
-
-  const resetTenantTheme = useCallback((targetTenantId?: string) => {
-    const tenantIdToUpdate = targetTenantId || activeTenantContext?.id;
-    const defaultTheme = DEFAULT_THEME_SETTINGS;
-
-    setTenantTheme(defaultTheme);
-
-    if (tenantIdToUpdate) {
-      setTenants(prev => prev.map(t => {
-        if (t.id !== tenantIdToUpdate) return t;
-        return { ...t, theme_settings: defaultTheme };
-      }));
-
-      if (activeTenantContext?.id === tenantIdToUpdate) {
-        setActiveTenantContext(prev => prev ? { ...prev, theme_settings: defaultTheme } : null);
-      }
-    }
-
-    setOrganization(prev => ({
-      ...prev,
-      theme_settings: defaultTheme
-    }));
-
-    dispatchNotification({
-      recipient_user_id: currentProfile.id,
-      recipient_name: currentProfile.full_name,
-      event_type: 'tenant.theme_updated' as any,
-      title: 'Tema Restaurado para o Padrão',
-      message: 'As cores originais PrevSafe Esmeralda foram restauradas com sucesso.',
-      channel: 'PORTAL',
-      related_entity_type: 'ORGANIZATION' as any,
-      related_entity_id: tenantIdToUpdate || organization.id
-    });
-
-    logAudit('ORGANIZATION_UPDATED' as any, 'ORGANIZATION' as any, tenantIdToUpdate || organization.id, 'Restauração do Tema Padrão PrevSafe');
-  }, [activeTenantContext, organization.id, currentProfile.id, currentProfile.full_name, dispatchNotification, logAudit]);
-
   // ==========================================
   // SST Technical Management & eSocial Handlers
   // ==========================================
@@ -8615,9 +8512,6 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     tenants,
     saasPlans,
     activeTenantContext,
-    tenantTheme,
-    updateTenantTheme,
-    resetTenantTheme,
     createTenant,
     updateTenant,
     toggleTenantStatus,
@@ -8797,9 +8691,6 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     tenants,
     saasPlans,
     activeTenantContext,
-    tenantTheme,
-    updateTenantTheme,
-    resetTenantTheme,
     activeClientId,
     localizarEmpresasAberto,
     abrirLocalizarEmpresas,

@@ -17,7 +17,6 @@ import { DocumentsView } from '@/components/documents/DocumentsView';
 import { NotificationsView, EvaluationsView } from '@/components/notifications/NotificationsView';
 import { AuditLogsView, SettingsView } from '@/components/audit/AuditLogsView';
 import { SaaSManagementView } from '@/components/admin/SaaSManagementView';
-import { TenantThemeSettingsView } from '@/components/settings/TenantThemeSettingsView';
 import { UsersManagementView } from '@/components/users/UsersManagementView';
 import { ClientPortalView } from '@/components/client-portal/ClientPortalView';
 import { TechnicianFieldView } from '@/components/field-pwa/TechnicianFieldView';
@@ -311,9 +310,6 @@ export default function Home() {
         return <SaaSManagementView onNavigate={setActiveView} />;
       case 'users-management':
         return <UsersManagementView onNavigate={setActiveView} />;
-      case 'tenant-theme-settings':
-      case 'theme-settings':
-        return <TenantThemeSettingsView onNavigate={setActiveView} />;
       case 'site-content':
         return <SiteContentView onNavigate={setActiveView} />;
       case 'settings':

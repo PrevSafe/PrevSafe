@@ -263,15 +263,6 @@ export function montarCatalogo({
         },
         { id: 'evaluations', label: 'Avaliações & Pós-Venda', icon: Star },
         { id: 'audit-logs', label: 'Auditoria Geral (Audit Log)', icon: History, code: '620' },
-        { 
-          id: 'tenant-theme-settings', 
-          label: 'Tema & Cores PWA/Portal', 
-          icon: Palette, 
-          code: '630',
-          badge: 'CSS Vars', 
-          badgeColor: 'bg-marca', 
-          highlight: true 
-        },
         { id: 'site-content', label: 'Site & Conteúdo', icon: Newspaper, code: '650', badge: 'Público', badgeColor: 'bg-marca' },
         { id: 'settings', label: 'Configurações da Empresa', icon: Settings, code: '640' },
       ]

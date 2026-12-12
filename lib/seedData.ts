@@ -45,20 +45,6 @@ export const INITIAL_ORGANIZATION: Organization = {
   email: 'evoluaevenca@gmail.com',
   phone: '(73) 99918-9499',
   status: 'ACTIVE',
-  theme_settings: {
-    primary_color: '#10b981',
-    primary_hover: '#059669',
-    secondary_color: '#064e3b',
-    accent_color: '#06b6d4',
-    pwa_theme_color: '#022c22',
-    portal_brand_name: 'PrevSafe',
-    portal_tagline: 'Gestão de Segurança e Saúde no Trabalho',
-    pwa_app_title: 'PrevSafe Campo',
-    pwa_icon_emoji: '🛡️',
-    border_radius: 'rounded-2xl',
-    contrast_mode: 'balanced',
-    enable_glow: true
-  },
   created_at: '2026-01-01T08:00:00Z',
   updated_at: '2026-01-01T08:00:00Z'
 };
