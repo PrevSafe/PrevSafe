@@ -345,7 +345,14 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
 
       {produtos.length > 0 && (
         <div className="bg-superficie border border-borda rounded-2xl overflow-hidden">
-          <table className="w-full text-xs">
+          {/* A tabela nao cabe na largura de um celular. Sem esta caixa de
+              rolagem ela era CORTADA pelo overflow-hidden do cartao, que
+              existe para arredondar o canto: a ultima coluna, a das acoes,
+              ficava 66px fora da tela e nao havia como alcancar -- no
+              celular nao dava para editar nem excluir. O min-w evita o outro
+              extremo, de espremer as colunas ate o texto virar sopa. */}
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-xs">
             <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider">
               <tr>
                 <th className="py-3 px-4 text-left">Produto</th>
@@ -438,6 +445,7 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
               })}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
