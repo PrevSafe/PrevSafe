@@ -1,5 +1,7 @@
 'use client';
 
+import { IDENTIDADE } from '@/lib/identidadeVisual';
+
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { formatDate, formatCurrency } from '@/lib/utils';
@@ -51,7 +53,6 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
     requests = [], 
     evaluations = [], 
     sstSignatures = [], 
-    tenantTheme, 
     activeTenantContext, 
     clientAcceptService, 
     clientRequestRework, 
@@ -259,12 +260,12 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
       <div className="bg-superficie border border-borda text-tinta p-6 rounded-3xl shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
         <div 
           className="absolute -right-20 -top-20 w-72 h-72 rounded-full blur-3xl opacity-10 pointer-events-none transition-all"
-          style={{ backgroundColor: 'var(--tenant-primary)' }}
+          style={{ backgroundColor: 'var(--destaque)' }}
         />
         <div className="space-y-2 relative z-10">
-          <div className="flex items-center space-x-2 text-tenant-primary text-xs font-bold uppercase tracking-wider">
-            <span className="text-base">{tenantTheme.pwa_icon_emoji || '🛡️'}</span>
-            <span>{tenantTheme.portal_brand_name || 'Portal do Cliente SST'} • {tenantTheme.portal_tagline || 'Área Segura de Autoatendimento'}</span>
+          <div className="flex items-center space-x-2 text-destaque text-xs font-bold uppercase tracking-wider">
+            <span className="text-base">{IDENTIDADE.simboloDoPortal}</span>
+            <span>{IDENTIDADE.nomeDoPortal} • {IDENTIDADE.chamadaDoPortal}</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-tinta">{currentClient.trade_name}</h1>
@@ -275,7 +276,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
               {currentClient.employee_count} Colaboradores
             </span>
             {activeTenantContext && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border" style={{ borderColor: 'var(--tenant-primary)', color: 'var(--tenant-primary)' }}>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border" style={{ borderColor: 'var(--destaque)', color: 'var(--destaque)' }}>
                 {activeTenantContext.trade_name}
               </span>
             )}
@@ -311,9 +312,9 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
             )}
           </div>
           <div className="h-8 w-px bg-superficie-2 hidden sm:block" />
-          <div className="flex items-center space-x-2 text-tenant-primary text-xs font-bold">
+          <div className="flex items-center space-x-2 text-destaque text-xs font-bold">
             <ShieldCheck className="w-5 h-5 flex-shrink-0" />
-            <span className="text-[11px] text-tinta leading-tight">eSocial S-2240<br/><span className="text-tenant-primary font-normal">Sincronizado</span></span>
+            <span className="text-[11px] text-tinta leading-tight">eSocial S-2240<br/><span className="text-destaque font-normal">Sincronizado</span></span>
           </div>
         </div>
       </div>
@@ -323,12 +324,12 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
         <div 
           onClick={() => setActiveTab('OS')}
           className={`p-3.5 rounded-2xl border transition cursor-pointer ${
-            activeTab === 'OS' ? 'bg-superficie border-tenant-primary shadow-tenant-glow' : 'bg-superficie border-borda hover:border-borda'
+            activeTab === 'OS' ? 'bg-superficie border-destaque shadow-destaque-glow' : 'bg-superficie border-borda hover:border-borda'
           }`}
         >
           <div className="flex items-center justify-between text-tinta-2 text-xs font-semibold">
             <span>Ordens de Serviço</span>
-            <Clock className="w-4 h-4 text-tenant-primary" />
+            <Clock className="w-4 h-4 text-destaque" />
           </div>
           <div className="text-2xl font-bold text-tinta mt-1 font-mono">{clientOS.length}</div>
           <div className="text-[10px] text-tinta-2 mt-0.5">
@@ -339,12 +340,12 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
         <div 
           onClick={() => setActiveTab('DOCS')}
           className={`p-3.5 rounded-2xl border transition cursor-pointer ${
-            activeTab === 'DOCS' ? 'bg-superficie border-tenant-primary shadow-tenant-glow' : 'bg-superficie border-borda hover:border-borda'
+            activeTab === 'DOCS' ? 'bg-superficie border-destaque shadow-destaque-glow' : 'bg-superficie border-borda hover:border-borda'
           }`}
         >
           <div className="flex items-center justify-between text-tinta-2 text-xs font-semibold">
             <span>Laudos Liberados</span>
-            <FileText className="w-4 h-4 text-tenant-primary" />
+            <FileText className="w-4 h-4 text-destaque" />
           </div>
           <div className="text-2xl font-bold text-tinta mt-1 font-mono">{clientDocs.length}</div>
           <div className="text-[10px] text-tinta-2 mt-0.5">Com ART & Liberação</div>
@@ -369,7 +370,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
         <div 
           onClick={() => setActiveTab('REQUESTS')}
           className={`p-3.5 rounded-2xl border transition cursor-pointer ${
-            activeTab === 'REQUESTS' ? 'bg-superficie border-tenant-primary shadow-tenant-glow' : 'bg-superficie border-borda hover:border-borda'
+            activeTab === 'REQUESTS' ? 'bg-superficie border-destaque shadow-destaque-glow' : 'bg-superficie border-borda hover:border-borda'
           }`}
         >
           <div className="flex items-center justify-between text-tinta-2 text-xs font-semibold">
@@ -385,7 +386,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
         <div 
           onClick={() => setActiveTab('EVALUATIONS')}
           className={`p-3.5 rounded-2xl border transition cursor-pointer ${
-            activeTab === 'EVALUATIONS' ? 'bg-superficie border-tenant-primary shadow-tenant-glow' : 'bg-superficie border-borda hover:border-borda'
+            activeTab === 'EVALUATIONS' ? 'bg-superficie border-destaque shadow-destaque-glow' : 'bg-superficie border-borda hover:border-borda'
           }`}
         >
           <div className="flex items-center justify-between text-tinta-2 text-xs font-semibold">
@@ -404,7 +405,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
         <button
           onClick={() => setActiveTab('OS')}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap flex items-center space-x-2 ${
-            activeTab === 'OS' ? 'bg-tenant-primary text-tinta shadow-tenant-glow' : 'text-tinta-2 hover:text-tinta'
+            activeTab === 'OS' ? 'bg-destaque text-white shadow-destaque-glow' : 'text-tinta-2 hover:text-tinta'
           }`}
         >
           <Clock className="w-4 h-4" />
@@ -414,7 +415,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
         <button
           onClick={() => setActiveTab('DOCS')}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap flex items-center space-x-2 ${
-            activeTab === 'DOCS' ? 'bg-tenant-primary text-tinta shadow-tenant-glow' : 'text-tinta-2 hover:text-tinta'
+            activeTab === 'DOCS' ? 'bg-destaque text-white shadow-destaque-glow' : 'text-tinta-2 hover:text-tinta'
           }`}
         >
           <FileText className="w-4 h-4" />
@@ -439,7 +440,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
         <button
           onClick={() => setActiveTab('REQUESTS')}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap flex items-center space-x-2 ${
-            activeTab === 'REQUESTS' ? 'bg-tenant-primary text-tinta shadow-tenant-glow' : 'text-tinta-2 hover:text-tinta'
+            activeTab === 'REQUESTS' ? 'bg-destaque text-white shadow-destaque-glow' : 'text-tinta-2 hover:text-tinta'
           }`}
         >
           <AlertCircle className="w-4 h-4" />
@@ -454,7 +455,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
         <button
           onClick={() => setActiveTab('CONTRACTS')}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap flex items-center space-x-2 ${
-            activeTab === 'CONTRACTS' ? 'bg-tenant-primary text-tinta shadow-tenant-glow' : 'text-tinta-2 hover:text-tinta'
+            activeTab === 'CONTRACTS' ? 'bg-destaque text-white shadow-destaque-glow' : 'text-tinta-2 hover:text-tinta'
           }`}
         >
           <Award className="w-4 h-4" />
@@ -464,7 +465,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
         <button
           onClick={() => setActiveTab('EVALUATIONS')}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap flex items-center space-x-2 ${
-            activeTab === 'EVALUATIONS' ? 'bg-tenant-primary text-tinta shadow-tenant-glow' : 'text-tinta-2 hover:text-tinta'
+            activeTab === 'EVALUATIONS' ? 'bg-destaque text-white shadow-destaque-glow' : 'text-tinta-2 hover:text-tinta'
           }`}
         >
           <Star className="w-4 h-4" />

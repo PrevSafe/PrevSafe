@@ -367,15 +367,6 @@ export const NAVIGATION_CODES: NavigationCodeItem[] = [
     badge: 'Auditoria'
   },
   {
-    code: '630',
-    aliases: ['tema', 'personalizacao', 'cores'],
-    viewId: 'tenant-theme-settings',
-    title: 'Personalização Visual & Tema SaaS',
-    category: 'GOVERNANÇA & ACESSO',
-    description: 'Cores institucionais, logotipo e estilo do portal do cliente e PWA',
-    badge: 'White-Label'
-  },
-  {
     code: '650',
     aliases: ['site', 'blog', 'conteudo', 'publicacao', 'artigo', 'noticia', 'landing', 'marketing'],
     viewId: 'site-content',

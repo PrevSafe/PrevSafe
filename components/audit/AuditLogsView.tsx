@@ -632,14 +632,6 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
 
           <div className="pt-4 space-y-2.5">
             <button
-              onClick={() => onNavigate('tenant-theme-settings')}
-              className="bg-marca-escura w-full px-4 py-3 hover:opacity-90 text-white border border-marca-escura rounded-2xl text-xs font-bold transition flex items-center justify-center space-x-2 shadow-sm"
-            >
-              <Palette className="w-4 h-4 text-marca-escura" />
-              <span>Personalizar Tema & Cores do Tenant (PWA/Portal)</span>
-            </button>
-
-            <button
               onClick={() => onNavigate('saas-management')}
               className="w-full px-4 py-3 bg-teal-500/10 hover:bg-teal-500/20 text-teal-800 border border-teal-500/30 rounded-2xl text-xs font-bold transition flex items-center justify-center space-x-2"
             >

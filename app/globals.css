@@ -163,88 +163,83 @@
   }
 }
 
+/* Cor de destaque do PrevSafe. Antes estas variaveis eram injetadas em tempo
+ * real pela tela 630, para cada assinante ter a sua cor. A tela saiu: a
+ * identidade agora e uma so, e vem da identidade visual da marca -- nao mais
+ * do esmeralda #10b981 do Tailwind, que nao e a cor do PrevSafe. */
 :root {
-  --tenant-primary: #10b981;
-  --tenant-primary-rgb: 16, 185, 129;
-  --tenant-primary-hover: #059669;
-  --tenant-primary-hover-rgb: 5, 150, 105;
-  --tenant-primary-50: rgba(16, 185, 129, 0.05);
-  --tenant-primary-100: rgba(16, 185, 129, 0.1);
-  --tenant-primary-200: rgba(16, 185, 129, 0.2);
-  --tenant-primary-subtle: rgba(16, 185, 129, 0.12);
-  --tenant-primary-border: rgba(16, 185, 129, 0.35);
-  --tenant-primary-glow: 0 0 24px rgba(16, 185, 129, 0.4);
-  --tenant-secondary: #0f172a;
-  --tenant-secondary-rgb: 15, 23, 42;
-  --tenant-accent: #06b6d4;
-  --tenant-accent-rgb: 6, 182, 212;
-  --tenant-pwa-theme: #022c22;
+  --destaque:          #1B7A31;
+  --destaque-rgb:      27, 122, 49;
+  --destaque-hover:    #14612A;
+  --destaque-subtle:   rgba(47, 178, 74, 0.12);
+  --destaque-border:   rgba(27, 122, 49, 0.35);
+  --destaque-glow:     0 0 24px rgba(47, 178, 74, 0.35);
 }
 
-/* Tenant Dynamic Theme Helper Classes */
-.bg-tenant-primary {
-  background-color: var(--tenant-primary);
+/* Classes de destaque (portal do cliente e PWA de campo) */
+.bg-destaque {
+  background-color: var(--destaque);
 }
 
-.bg-tenant-primary-hover:hover {
-  background-color: var(--tenant-primary-hover);
+.bg-destaque-hover:hover {
+  background-color: var(--destaque-hover);
 }
 
-.bg-tenant-subtle {
-  background-color: var(--tenant-primary-subtle);
+.bg-destaque-subtle {
+  background-color: var(--destaque-subtle);
 }
 
-.text-tenant-primary {
-  color: var(--tenant-primary);
+.text-destaque {
+  color: var(--destaque);
 }
 
-.border-tenant-primary {
-  border-color: var(--tenant-primary);
+.border-destaque {
+  border-color: var(--destaque);
 }
 
-.border-tenant-border {
-  border-color: var(--tenant-primary-border);
+.border-destaque-border {
+  border-color: var(--destaque-border);
 }
 
-.ring-tenant-primary {
-  --tw-ring-color: var(--tenant-primary);
+.ring-destaque {
+  --tw-ring-color: var(--destaque);
 }
 
-.shadow-tenant-glow {
-  box-shadow: var(--tenant-primary-glow);
+.shadow-destaque-glow {
+  box-shadow: var(--destaque-glow);
 }
 
-.btn-tenant-primary {
-  background-color: var(--tenant-primary);
+.btn-destaque {
+  background-color: var(--destaque);
   color: #ffffff;
   transition: all 0.2s ease-in-out;
 }
 
-.btn-tenant-primary:hover {
-  background-color: var(--tenant-primary-hover);
-  box-shadow: var(--tenant-primary-glow);
+.btn-destaque:hover {
+  background-color: var(--destaque-hover);
+  box-shadow: var(--destaque-glow);
 }
 
-.btn-tenant-outline {
-  background-color: var(--tenant-primary-subtle);
-  border: 1px solid var(--tenant-primary-border);
-  color: var(--tenant-primary);
+.btn-destaque-outline {
+  background-color: var(--destaque-subtle);
+  border: 1px solid var(--destaque-border);
+  color: var(--destaque);
   transition: all 0.2s ease-in-out;
 }
 
-.btn-tenant-outline:hover {
-  background-color: rgba(var(--tenant-primary-rgb), 0.22);
-  border-color: var(--tenant-primary);
+.btn-destaque-outline:hover {
+  background-color: rgba(var(--destaque-rgb), 0.22);
+  border-color: var(--destaque);
 }
 
-.badge-tenant-primary {
-  background-color: var(--tenant-primary-subtle);
-  border: 1px solid var(--tenant-primary-border);
-  color: var(--tenant-primary);
+.badge-destaque {
+  background-color: var(--destaque-subtle);
+  border: 1px solid var(--destaque-border);
+  color: var(--destaque);
 }
 
-.accent-tenant-primary {
-  accent-color: var(--tenant-primary);
+.accent-destaque {
+  accent-color: var(--destaque);
 }
 
 

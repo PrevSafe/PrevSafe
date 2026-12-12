@@ -95,26 +95,6 @@ export type ChannelType = 'WHATSAPP' | 'EMAIL' | 'SMS' | 'PORTAL' | 'APP';
 
 export type RecurrenceType = 'ONE_TIME' | 'MONTHLY' | 'QUARTERLY' | 'SEMIANNUAL' | 'ANNUAL' | 'CUSTOM';
 
-// 14.0 Tenant Theme & Customization (PWA & Portal)
-export interface TenantThemeSettings {
-  primary_color: string;
-  primary_hover?: string;
-  secondary_color?: string;
-  accent_color?: string;
-  pwa_theme_color?: string;
-  portal_brand_name?: string;
-  portal_tagline?: string;
-  portal_logo_url?: string;
-  pwa_app_title?: string;
-  pwa_icon_emoji?: string;
-  border_radius?: 'rounded-lg' | 'rounded-xl' | 'rounded-2xl' | 'rounded-3xl';
-  contrast_mode?: 'high' | 'balanced' | 'soft' | 'outdoor_sunlight';
-  enable_outdoor_high_contrast?: boolean;
-  outdoor_contrast_preset?: 'yellow_nr18' | 'green_safety' | 'amber_solar' | 'monochrome_pure';
-  enable_glow?: boolean;
-  custom_css?: string;
-}
-
 // 14.1 Organizations
 export interface Organization {
   id: string;
@@ -124,7 +104,6 @@ export interface Organization {
   email: string;
   phone: string;
   status: 'ACTIVE' | 'INACTIVE';
-  theme_settings?: TenantThemeSettings;
   // Empresa que a equipe assume por padrao ao entrar no sistema. Antes
   // "principal" era so o primeiro cliente ativo da lista, o que mudava
   // sozinho quando um cliente novo entrava.
@@ -1826,7 +1805,6 @@ export interface Tenant {
   invite_sent_at?: string;
   database_isolation_mode: 'SHARED_ROW_LEVEL_SECURITY' | 'DEDICATED_SCHEMA';
   custom_domain?: string;
-  theme_settings?: TenantThemeSettings;
   notes?: string;
 }
 

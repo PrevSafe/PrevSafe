@@ -1,5 +1,7 @@
 'use client';
 
+import { IDENTIDADE } from '@/lib/identidadeVisual';
+
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -188,7 +190,6 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
     serviceOrders = [], 
     clients = [], 
     currentProfile, 
-    tenantTheme,
     completeStage, 
     createNewDocument, 
     saveFieldEvidence, 
@@ -794,15 +795,15 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
       <div className="bg-superficie text-tinta p-6 rounded-3xl shadow-sm border border-borda flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
         <div 
           className="absolute -right-16 -top-16 w-60 h-60 rounded-full blur-3xl opacity-10 pointer-events-none"
-          style={{ backgroundColor: 'var(--tenant-primary)' }}
+          style={{ backgroundColor: 'var(--destaque)' }}
         />
         <div className="flex items-center space-x-3.5 relative z-10">
-          <div className="p-3 bg-tenant-primary/10 border border-tenant-primary/20 text-tenant-primary rounded-2xl flex-shrink-0">
-            <span className="text-2xl">{tenantTheme.pwa_icon_emoji || '👷'}</span>
+          <div className="p-3 bg-destaque-subtle border border-destaque-border text-destaque rounded-2xl flex-shrink-0">
+            <span className="text-2xl">{IDENTIDADE.simboloDoPortal}</span>
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-base tracking-tight text-tinta">{tenantTheme.pwa_app_title || 'PrevSafe Campo PWA'}</span>
+              <span className="font-bold text-base tracking-tight text-tinta">{IDENTIDADE.tituloDoAppDeCampo}</span>
               
               {/* Online/Offline Toggle button */}
               <button
@@ -876,7 +877,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-borda pb-4">
           <div>
             <div className="flex items-center space-x-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-tenant-primary bg-tenant-primary/10 border border-tenant-primary/20 px-2.5 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-destaque bg-destaque-subtle border border-destaque-border px-2.5 py-0.5 rounded-full">
                 Vistoria Técnica Agendada Hoje
               </span>
               <span className="text-[10px] text-tinta-2 font-mono">
@@ -895,7 +896,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
             <select
               value={selectedOSId}
               onChange={(e) => setSelectedOSId(e.target.value)}
-              className="bg-fundo text-tinta text-xs font-bold rounded-xl border border-borda px-3 py-1.5 focus:outline-none focus:border-tenant-primary"
+              className="bg-fundo text-tinta text-xs font-bold rounded-xl border border-borda px-3 py-1.5 focus:outline-none focus:border-destaque"
             >
               {serviceOrders.map(os => {
                 const c = clients.find(cl => cl.id === os.client_id);
@@ -930,7 +931,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
           <button
             onClick={() => setSelectedVisitTab('CHECKLIST')}
             className={`flex-1 py-2.5 text-xs font-bold text-center rounded-xl transition flex items-center justify-center space-x-1.5 whitespace-nowrap min-w-[120px] ${
-              selectedVisitTab === 'CHECKLIST' ? 'bg-tenant-primary text-tinta shadow-tenant-glow' : 'text-tinta-2 hover:text-tinta'
+              selectedVisitTab === 'CHECKLIST' ? 'bg-destaque text-white shadow-destaque-glow' : 'text-tinta-2 hover:text-tinta'
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
@@ -939,7 +940,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
           <button
             onClick={() => setSelectedVisitTab('PHOTOS')}
             className={`flex-1 py-2.5 text-xs font-bold text-center rounded-xl transition flex items-center justify-center space-x-1.5 whitespace-nowrap min-w-[100px] ${
-              selectedVisitTab === 'PHOTOS' ? 'bg-tenant-primary text-tinta shadow-tenant-glow' : 'text-tinta-2 hover:text-tinta'
+              selectedVisitTab === 'PHOTOS' ? 'bg-destaque text-white shadow-destaque-glow' : 'text-tinta-2 hover:text-tinta'
             }`}
           >
             <Camera className="w-4 h-4" />
@@ -948,7 +949,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
           <button
             onClick={() => setSelectedVisitTab('SIGNATURE')}
             className={`flex-1 py-2.5 text-xs font-bold text-center rounded-xl transition flex items-center justify-center space-x-1.5 whitespace-nowrap min-w-[120px] ${
-              selectedVisitTab === 'SIGNATURE' ? 'bg-tenant-primary text-tinta shadow-tenant-glow' : 'text-tinta-2 hover:text-tinta'
+              selectedVisitTab === 'SIGNATURE' ? 'bg-destaque text-white shadow-destaque-glow' : 'text-tinta-2 hover:text-tinta'
             }`}
           >
             <FileSignature className="w-4 h-4" />
