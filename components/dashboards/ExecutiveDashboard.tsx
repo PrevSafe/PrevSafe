@@ -5,7 +5,6 @@ import { usePrevSafe } from '@/context/PrevSafeContext';
 import { formatDate } from '@/lib/utils';
 import { CartaoMetrica } from './CartaoMetrica';
 import { AcessoRapido } from './AcessoRapido';
-import { PainelPrincipal } from './PainelPrincipal';
 import { 
   Users, 
   FileSpreadsheet, 
@@ -148,11 +147,13 @@ export const ExecutiveDashboard: React.FC<{ onNavigate: (view: string) => void }
       {/* Alertas Automáticos de Prazos SST (Exames S-2220 e Laudos PGR/PCMSO conforme SLA) */}
       <SSTDeadlineAlertBanner onNavigate={onNavigate} />
 
-      {/* Painel principal, no layout do prototipo aprovado pelo Gean. */}
-      <PainelPrincipal onNavigate={onNavigate} />
-
-      <div className="pt-2 border-t border-borda">
-        <div className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-tinta-3 pt-4">
+      {/* O resumo do dia saiu daqui em 13/12/2026: ele e a tela "Painel"
+          (components/dashboards/PainelPrincipal.tsx). Esta tela ficou sendo
+          so a analise da consultoria -- receita, distribuicao das OS e o
+          lote do eSocial --, que antes competia com o resumo pelo mesmo
+          espaco no topo. */}
+      <div className="pt-1">
+        <div className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-tinta-3">
           Análise da consultoria
         </div>
       </div>
