@@ -20,6 +20,7 @@
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { ContractedOrganization, GroRegimeContratada, LocalDaContratada } from '@/types';
+import { ListaB, acaoEditar, acaoExcluir } from '@/components/sst/ListaB';
 import { formatDate } from '@/lib/utils';
 import { dataDeHoje } from '@/lib/datas';
 import {
@@ -317,85 +318,58 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
       )}
 
       {contratadas.length > 0 && (
-        <div className="bg-superficie border border-borda rounded-2xl overflow-hidden">
-          {/* A tabela nao cabe na largura de um celular. Sem esta caixa de
-              rolagem ela era CORTADA pelo overflow-hidden do cartao, que
-              existe para arredondar o canto: a ultima coluna, a das acoes,
-              ficava 66px fora da tela e nao havia como alcancar -- no
-              celular nao dava para editar nem excluir. O min-w evita o outro
-              extremo, de espremer as colunas ate o texto virar sopa. */}
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-xs">
-            <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4 text-left">Contratada</th>
-                <th className="py-3 px-4 text-left">Serviço contratado</th>
-                <th className="py-3 px-4 text-left">Regime de GRO (1.5.8.1)</th>
-                <th className="py-3 px-4 text-left">O que falta</th>
-                <th className="py-3 px-4 text-center">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda">
-              {contratadas.map((o) => {
-                const falta = pendenciasDe(o);
-                const local = LOCAIS.find((l) => l.valor === o.work_location);
+        <ListaB
+          registros={contratadas}
+          idDaLista="lista-contratadas"
+          chave={(o) => o.id}
+          titulo={(o) => o.legal_name}
+          subtitulo={(o) => {
+            const local = LOCAIS.find((l) => l.valor === o.work_location);
+            return [o.document_number, local ? local.rotulo : 'Local de atuação não informado']
+              .filter(Boolean).join(' · ');
+          }}
+          etiqueta={(o) => {
+            const falta = pendenciasDe(o);
+            return falta.length === 0
+              ? { texto: 'Completo', tom: 'ok' }
+              : { texto: `${falta.length} pendência${falta.length > 1 ? 's' : ''}`, tom: 'atencao' };
+          }}
+          campos={[
+            { rotulo: 'Serviço contratado', valor: (o) => o.contracted_service },
+            {
+              rotulo: 'Regime de GRO (1.5.8.1)',
+              valor: (o) => {
                 const regime = REGIMES.find((r) => r.valor === o.gro_regime);
-                return (
-                  <tr key={o.id} className="hover:bg-fundo align-top">
-                    <td className="py-3 px-4">
-                      <p className="font-bold text-tinta">{o.legal_name}</p>
-                      {o.document_number && (
-                        <p className="text-[10px] text-tinta-2 font-mono">{o.document_number}</p>
-                      )}
-                      <p className="text-[10px] text-tinta-2 mt-0.5">
-                        {local ? local.rotulo : 'Local de atuação não informado'}
-                      </p>
-                    </td>
-                    <td className="py-3 px-4 text-tinta">{o.contracted_service}</td>
-                    <td className="py-3 px-4 text-tinta">
-                      {regime ? regime.rotulo : <span className="text-amber-700">Não definido</span>}
-                    </td>
-                    <td className="py-3 px-4">
-                      {falta.length === 0 ? (
-                        <span className="text-marca-escura font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Completo
-                        </span>
-                      ) : (
-                        <span className="text-amber-700">{falta.join('; ')}</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => abrirModal(o)}
-                          className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Editar contratada"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirm(`Remover a contratada ${o.legal_name}?`)) {
-                              deleteContractedOrganization(o.id);
-                            }
-                          }}
-                          className="p-1.5 text-tinta-2 hover:text-rose-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Remover contratada"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                return regime
+                  ? regime.rotulo
+                  : <span className="text-amber-800 font-semibold">Não definido</span>;
+              },
+            },
+            {
+              rotulo: 'O que falta',
+              largo: true,
+              valor: (o) => {
+                const falta = pendenciasDe(o);
+                return falta.length === 0 ? (
+                  <span className="text-marca-escura font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Nada pendente
+                  </span>
+                ) : (
+                  <span className="text-amber-800">{falta.join('; ')}</span>
                 );
-              })}
-            </tbody>
-          </table>
-          </div>
-        </div>
+              },
+            },
+          ]}
+          acoes={[
+            acaoEditar<ContractedOrganization>((o) => abrirModal(o)),
+            acaoExcluir<ContractedOrganization>((o) => {
+              if (confirm(`Remover a contratada ${o.legal_name}?`)) {
+                deleteContractedOrganization(o.id);
+              }
+            }),
+          ]}
+        />
       )}
 
       {isModalOpen && (
