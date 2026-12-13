@@ -486,10 +486,11 @@ export function PainelPrincipal({ onNavigate }: { onNavigate: (view: string) => 
           ativos.length === 0
             ? 'Cadastre a primeira empresa para começar a acompanhar entregas, prazos e pendências.'
             : [
-                unidadesDaEmpresa.length
-                  ? `${unidadesDaEmpresa.length} unidade${unidadesDaEmpresa.length === 1 ? '' : 's'} ativa${unidadesDaEmpresa.length === 1 ? '' : 's'}`
-                  : 'nenhuma unidade cadastrada',
-                `${trabalhadores.length} trabalhador${trabalhadores.length === 1 ? '' : 'es'}`,
+                // "nenhuma unidade cadastrada" lia como erro ao lado do nome
+                // da empresa. Quando e zero, o subtitulo fala do que existe.
+                unidadesDaEmpresa.length > 0
+                  ? `${unidadesDaEmpresa.length} unidade${unidadesDaEmpresa.length === 1 ? '' : 's'} · ${trabalhadores.length} trabalhador${trabalhadores.length === 1 ? '' : 'es'}`
+                  : `${trabalhadores.length} trabalhador${trabalhadores.length === 1 ? '' : 'es'} · unidade ainda não cadastrada`,
                 ativos.length > 1 ? `empresa 1 de ${ativos.length}` : null,
               ]
                 .filter(Boolean)
