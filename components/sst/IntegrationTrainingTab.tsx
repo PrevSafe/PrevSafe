@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { SSTIntegrationTraining, TrainingAttendee } from '@/types';
+import { ListaB, acaoExcluir } from '@/components/sst/ListaB';
 import {
   GraduationCap,
   Plus,
@@ -351,141 +352,84 @@ export const IntegrationTrainingTab: React.FC<IntegrationTrainingTabProps> = ({ 
         </div>
       </div>
 
-      {/* Table Container */}
-      <div className="bg-superficie border border-borda rounded-xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-fundo border-b border-borda text-[11px] font-bold text-tinta-2 uppercase tracking-wider">
-                <th className="py-3 px-3">Código / Data</th>
-                <th className="py-3 px-3">Título do Treinamento & Tipo</th>
-                <th className="py-3 px-3">Instrutor & Responsável Técnico</th>
-                <th className="py-3 px-3">Carga Horária & Modalidade</th>
-                <th className="py-3 px-3">Participantes (Ata)</th>
-                <th className="py-3 px-3">Status</th>
-                <th className="py-3 px-3 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda text-xs text-tinta">
-              {filteredTrainings.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-10 text-tinta-2">
-                    <GraduationCap className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                    <p className="font-semibold text-sm">Nenhum Treinamento de Integração cadastrado.</p>
-                    <p className="text-xs text-tinta-2 mt-1">
-                      Clique em &quot;Cadastrar Treinamento&quot; ou &quot;Gerar Integração Admissional (Lote)&quot; para registrar com todos os dados exigidos por lei.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                filteredTrainings.map(t => {
-                  const signedCount = t.attendees.filter(a => a.signed).length;
-                  return (
-                    <tr key={t.id} className="hover:bg-superficie-2 transition-colors">
-                      <td className="py-3 px-3">
-                        <div className="font-mono font-bold text-teal-700">{t.training_code}</div>
-                        <div className="text-[11px] text-tinta-2 flex items-center gap-1 mt-0.5">
-                          <Calendar className="w-3 h-3" />
-                          {formatDate(t.start_date)}
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <div className="font-bold text-tinta">{t.training_title}</div>
-                        <div className="text-[11px] text-tinta-2 mt-0.5">
-                          {t.training_type === 'ADMISSION_INTEGRATION' ? (
-                            <span className="text-marca-escura font-semibold">Integração Admissional (NR-01)</span>
-                          ) : (
-                            <span>{t.training_type}</span>
-                          )}
-                          <span className="text-tinta-2"> • {t.location_or_platform}</span>
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <div className="font-medium text-tinta">{t.instructor_name}</div>
-                        <div className="text-[11px] text-tinta-2">
-                          RT: {t.technical_supervisor_name} ({t.technical_supervisor_registration})
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <div className="font-bold text-tinta">{t.workload_hours} horas</div>
-                        <div className="text-[11px] text-tinta-2">
-                          {t.modality === 'PRESENTIAL' ? 'Presencial' : t.modality === 'HYBRID' ? 'Semipresencial' : 'EAD'} • Validade {t.validity_months}m
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-tinta">{t.attendees.length} colaboradores</span>
-                        </div>
-                        <div className="text-[11px] text-marca-escura">
-                          {signedCount} assinados ({t.attendees.length > 0 ? ((signedCount / t.attendees.length) * 100).toFixed(0) : 0}%)
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        {t.status === 'COMPLETED' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Homologado
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-800 border border-amber-500/20">
-                            <Clock className="w-3 h-3" />
-                            {t.status}
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => setViewingTraining(t)}
-                            className="p-1.5 text-tinta-2 hover:text-tinta hover:bg-superficie-2 rounded-lg transition-colors"
-                            title="Visualizar Detalhes e Lista de Presença"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => exportTrainingAttendanceListPDF(t, organization)}
-                            className="p-1.5 text-marca-escura hover:text-marca-escura hover:bg-marca-suave rounded-lg transition-colors"
-                            title="Exportar Lista de Presença Oficial (PDF)"
-                          >
-                            <Printer className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => exportTrainingAttendanceExcel(t)}
-                            className="p-1.5 text-marca-escura hover:text-marca-escura hover:bg-marca-suave rounded-lg transition-colors"
-                            title="Exportar Lista em Excel (.xlsx)"
-                          >
-                            <FileSpreadsheet className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => {
-                              if (confirm(`Deseja realmente excluir o treinamento ${t.training_code}?`)) {
-                                deleteIntegrationTraining(t.id);
-                              }
-                            }}
-                            className="p-1.5 text-rose-700 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
-                            title="Excluir Treinamento"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <ListaB
+        registros={filteredTrainings}
+        idDaLista="lista-treinamentos-integracao"
+        chave={(t) => t.id}
+        titulo={(t) => t.training_title}
+        subtitulo={(t) =>
+          `${t.training_code} · ${formatDate(t.start_date)} · ${t.location_or_platform}`}
+        etiqueta={(t) => t.status === 'COMPLETED'
+          ? { texto: 'Homologado', tom: 'ok' }
+          : { texto: t.status, tom: 'atencao' }}
+        campos={[
+          {
+            rotulo: 'Tipo',
+            valor: (t) => t.training_type === 'ADMISSION_INTEGRATION'
+              ? <span className="text-marca-escura font-semibold">Integração Admissional (NR-01)</span>
+              : t.training_type,
+          },
+          {
+            rotulo: 'Instrutor',
+            valor: (t) => (
+              <>
+                {t.instructor_name}
+                <span className="block text-[11px] text-tinta-2">
+                  RT: {t.technical_supervisor_name} ({t.technical_supervisor_registration})
+                </span>
+              </>
+            ),
+          },
+          {
+            rotulo: 'Carga horária',
+            valor: (t) => (
+              <>
+                {t.workload_hours} horas
+                <span className="block text-[11px] text-tinta-2">
+                  {t.modality === 'PRESENTIAL' ? 'Presencial' : t.modality === 'HYBRID' ? 'Semipresencial' : 'EAD'}
+                  {' · validade '}{t.validity_months}m
+                </span>
+              </>
+            ),
+          },
+          {
+            rotulo: 'Participantes',
+            valor: (t) => {
+              const signedCount = t.attendees.filter((a) => a.signed).length;
+              const pct = t.attendees.length > 0
+                ? ((signedCount / t.attendees.length) * 100).toFixed(0)
+                : '0';
+              return (
+                <>
+                  {t.attendees.length} colaboradores
+                  <span className="block text-[11px] text-marca-escura font-semibold">
+                    {signedCount} assinados ({pct}%)
+                  </span>
+                </>
+              );
+            },
+          },
+        ]}
+        acoes={[
+          { rotulo: 'Detalhes', icone: Eye, aoClicar: (t) => setViewingTraining(t) },
+          { rotulo: 'Lista em PDF', icone: Printer, aoClicar: (t) => exportTrainingAttendanceListPDF(t, organization) },
+          { rotulo: 'Excel', icone: FileSpreadsheet, aoClicar: (t) => exportTrainingAttendanceExcel(t) },
+          acaoExcluir<SSTIntegrationTraining>((t) => {
+            if (confirm(`Deseja realmente excluir o treinamento ${t.training_code}?`)) {
+              deleteIntegrationTraining(t.id);
+            }
+          }),
+        ]}
+        vazio={
+          <>
+            <GraduationCap className="w-10 h-10 mx-auto mb-2 opacity-30" />
+            <p className="font-semibold text-sm">Nenhum Treinamento de Integração cadastrado.</p>
+            <p className="text-xs text-tinta-2 mt-1">
+              Clique em &quot;Cadastrar Treinamento&quot; ou &quot;Gerar Integração Admissional (Lote)&quot; para registrar com todos os dados exigidos por lei.
+            </p>
+          </>
+        }
+      />
 
       {/* ================= MODAL: VIEW / PRINT ATTENDANCE LIST (ATA) ================= */}
       {viewingTraining && (

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { SSTExamProtocol, Employee } from '@/types';
+import { ListaB } from '@/components/sst/ListaB';
 import { dataDeHoje } from '@/lib/datas';
 import { exameSugeridosParaAso, sugerirTipoDeProcedimento } from '@/lib/esocialDados';
 import { novoId } from '@/lib/datas';
@@ -743,66 +744,60 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
 
       {/* Applications (ASO / S-2220) View */}
       {subAba === 'APPLICATIONS' && (
-        <div className="bg-superficie border border-borda rounded-xl overflow-hidden shadow-sm" id="aso-applications-table">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-tinta">
-              <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider border-b border-borda">
-                <tr>
-                  <th className="py-3 px-4">Trabalhador</th>
-                  <th className="py-3 px-4">Cargo / Função</th>
-                  <th className="py-3 px-4">Último ASO</th>
-                  <th className="py-3 px-4">Vencimento</th>
-                  <th className="py-3 px-4 text-center">Status ASO</th>
-                  <th className="py-3 px-4">Médico Emitente</th>
-                  <th className="py-3 px-4 text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-borda">
-                {clientEmployees.map((emp) => {
-                  const lastAso = emp.aso_history?.[0];
-                  return (
-                    <tr key={emp.id} id={`emp-aso-row-${emp.id}`} className="hover:bg-superficie-2 transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-tinta">{emp.name}</div>
-                        <div className="text-[10px] text-tinta-2 font-mono">CPF: {emp.cpf} • Mat: {emp.registration_number}</div>
-                      </td>
-                      <td className="py-3 px-4 text-tinta">
-                        {emp.job_title}
-                      </td>
-                      <td className="py-3 px-4 font-mono text-tinta">
-                        {lastAso?.exam_date || emp.last_aso_date || emp.admission_date}
-                      </td>
-                      <td className="py-3 px-4 font-mono text-tinta">
-                        {lastAso?.valid_until || emp.next_aso_date || '—'}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
-                          {emp.current_aso_status || 'VALID'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-tinta-2">
-                        {lastAso?.physician_name || 'Médico não informado'}{lastAso?.physician_crm ? ` (CRM ${lastAso.physician_crm})` : ''}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedEmployeeId(emp.id);
-                            carregarExamesSugeridos(emp.id, asoForm.aso_type, asoForm.issue_date);
-                            setIsAsoModalOpen(true);
-                          }}
-                          className="bg-marca-escura text-white px-2.5 py-1 font-bold rounded text-[11px] transition-colors hover:opacity-90"
-                        >
-                          Novo ASO S-2220
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <ListaB
+          registros={clientEmployees}
+          idDaLista="aso-applications-table"
+          chave={(emp) => emp.id}
+          idDoCartao={(emp) => `emp-aso-row-${emp.id}`}
+          titulo={(emp) => emp.name}
+          subtitulo={(emp) => `CPF ${emp.cpf} · matrícula ${emp.registration_number} · ${emp.job_title}`}
+          etiqueta={(emp) => ({ texto: `ASO ${emp.current_aso_status || 'VALID'}`, tom: 'ok' })}
+          campos={[
+            {
+              rotulo: 'Último ASO',
+              valor: (emp) => {
+                const lastAso = emp.aso_history?.[0];
+                return (
+                  <span className="font-mono">
+                    {lastAso?.exam_date || emp.last_aso_date || emp.admission_date}
+                  </span>
+                );
+              },
+            },
+            {
+              rotulo: 'Vencimento',
+              valor: (emp) => {
+                const lastAso = emp.aso_history?.[0];
+                const venc = lastAso?.valid_until || emp.next_aso_date;
+                return venc
+                  ? <span className="font-mono">{venc}</span>
+                  : <span className="text-tinta-3">—</span>;
+              },
+            },
+            {
+              rotulo: 'Médico emitente',
+              valor: (emp) => {
+                const lastAso = emp.aso_history?.[0];
+                if (!lastAso?.physician_name) {
+                  return <span className="text-amber-800">Médico não informado</span>;
+                }
+                return `${lastAso.physician_name}${lastAso.physician_crm ? ` (CRM ${lastAso.physician_crm})` : ''}`;
+              },
+            },
+          ]}
+          acoes={[
+            {
+              rotulo: 'Novo ASO S-2220',
+              icone: Stethoscope,
+              aoClicar: (emp) => {
+                setSelectedEmployeeId(emp.id);
+                carregarExamesSugeridos(emp.id, asoForm.aso_type, asoForm.issue_date);
+                setIsAsoModalOpen(true);
+              },
+            },
+          ]}
+          vazio="Nenhum trabalhador vinculado a este cliente."
+        />
       )}
 
       {/* Protocol Modal */}
