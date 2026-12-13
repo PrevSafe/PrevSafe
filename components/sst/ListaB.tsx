@@ -47,6 +47,15 @@ interface Props<T> {
   /** Mensagem de lista vazia. */
   vazio?: React.ReactNode;
   idDaLista?: string;
+  /** Id do cartao no DOM, para quem ja tinha ancora por registro. */
+  idDoCartao?: (registro: T) => string;
+  /** Selecao em massa. Sem isto, nao aparece caixa de marcar. */
+  selecao?: {
+    selecionados: string[];
+    aoAlternar: (id: string) => void;
+    /** Rotulo acessivel da caixa, por registro. */
+    rotulo: (registro: T) => string;
+  };
 }
 
 const TONS = {
@@ -58,6 +67,7 @@ const TONS = {
 
 export function ListaB<T>({
   registros, chave, titulo, subtitulo, etiqueta, campos, acoes, vazio, idDaLista,
+  idDoCartao, selecao,
 }: Props<T>) {
   if (registros.length === 0 && vazio) {
     return <div className="text-center py-10 text-sm text-tinta-2">{vazio}</div>;
@@ -66,6 +76,8 @@ export function ListaB<T>({
   return (
     <div className="space-y-3" id={idDaLista}>
       {registros.map((r) => {
+        const id = chave(r);
+        const marcado = selecao ? selecao.selecionados.includes(id) : false;
         const et = etiqueta?.(r) ?? null;
         const visiveis = campos
           .map((c) => ({ ...c, conteudo: c.valor(r) }))
@@ -73,10 +85,28 @@ export function ListaB<T>({
 
         return (
           <article
-            key={chave(r)}
-            className="bg-superficie border-2 border-borda rounded-xl p-4 hover:border-borda-forte transition-colors"
+            key={id}
+            id={idDoCartao?.(r)}
+            className={`border-2 rounded-xl p-4 transition-colors ${
+              marcado
+                ? 'bg-marca-suave border-marca-borda'
+                : 'bg-superficie border-borda hover:border-borda-forte'
+            }`}
           >
             <div className="flex items-start justify-between gap-3">
+              {selecao && (
+                /* 44px de alvo em volta da caixa: a caixa em si tem 20px e
+                   no celular seria impossivel acertar. */
+                <label className="flex items-center justify-center p-3 -m-1 cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={marcado}
+                    onChange={() => selecao.aoAlternar(id)}
+                    aria-label={selecao.rotulo(r)}
+                    className="w-5 h-5 rounded border-2 border-borda-forte text-marca-escura focus:ring-0"
+                  />
+                </label>
+              )}
               <div className="min-w-0 flex-1">
                 <h4 className="text-[15px] font-bold text-tinta leading-tight">{titulo(r)}</h4>
                 {subtitulo && (
@@ -109,8 +139,11 @@ export function ListaB<T>({
               </dl>
             )}
 
+            {/* flex-wrap: com quatro acoes, a fileira nao cabia em 390px e
+                transbordava o cartao pela ESQUERDA -- "Kit admissional" saia
+                da tela, sem como alcancar. Agora quebra linha. */}
             {acoes && acoes.length > 0 && (
-              <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-borda">
+              <div className="flex flex-wrap items-center justify-end gap-2 mt-4 pt-3 border-t border-borda">
                 {acoes.map((a) => {
                   const Icone = a.icone;
                   const perigo = a.tom === 'perigo';

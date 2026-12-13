@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { Employee, WorkerCategoryType, EmploymentRegime } from '@/types';
+import { ListaB, acaoEditar, acaoExcluir } from '@/components/sst/ListaB';
 import { dataDeHoje } from '@/lib/datas';
 import { formatDate } from '@/lib/utils';
 import { conferirDocumento } from '@/lib/validacoesBr';
@@ -487,135 +488,97 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
         </div>
       </div>
 
-      {/* Employees Table */}
-      <div className="bg-superficie border border-borda rounded-xl overflow-hidden shadow-sm" id="employees-table-container">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-tinta">
-            <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider border-b border-borda">
-              <tr>
-                <th className="py-3 px-3 w-10 text-center">
-                  <input
-                    type="checkbox"
-                    checked={selectedEmpIds.length > 0 && selectedEmpIds.length === filteredEmployees.length}
-                    onChange={handleSelectAll}
-                    className="rounded border-borda text-teal-700 focus:ring-0 w-4 h-4 bg-superficie"
-                  />
-                </th>
-                <th className="py-3 px-4">Trabalhador / CPF</th>
-                <th className="py-3 px-4">Matrícula eSocial</th>
-                <th className="py-3 px-4">Cargo / CBO</th>
-                <th className="py-3 px-4">GHE Vinculado</th>
-                <th className="py-3 px-4 text-center">Documentos (OS / EPI)</th>
-                <th className="py-3 px-4 text-center">Status ASO</th>
-                <th className="py-3 px-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda">
-              {filteredEmployees.map((emp) => {
-                const ghe = ghes.find(g => g.id === emp.ghe_id);
-                const episCount = emp.epis?.length || 0;
-                const empOS = workOrdersOS.find(o => o.employee_id === emp.id);
-                const isSelected = selectedEmpIds.includes(emp.id);
-
-                return (
-                  <tr key={emp.id} id={`employee-row-${emp.id}`} className={`hover:bg-superficie-2 transition-colors ${isSelected ? 'bg-teal-50' : ''}`}>
-                    <td className="py-3 px-3 text-center">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => handleToggleSelect(emp.id)}
-                        className="rounded border-borda text-teal-700 focus:ring-0 w-4 h-4 bg-superficie"
-                      />
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-tinta">{emp.name}</div>
-                      <div className="text-[11px] text-tinta-2 font-mono">CPF: {emp.cpf}</div>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-teal-700 font-semibold">
-                      {emp.registration_number}
-                    </td>
-                    <td className="py-3 px-4 text-tinta">
-                      <div>{emp.job_title}</div>
-                      <div className="text-[10px] text-tinta-2 font-mono">CBO {emp.cbo} • {emp.employment_regime}</div>
-                    </td>
-                    <td className="py-3 px-4 text-tinta">
-                      <span className="px-2 py-0.5 bg-superficie-2 border border-borda text-tinta text-[10px] rounded">
-                        {ghe?.name || emp.ghe_name || 'GHE Operacional'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                        {/* OS Button */}
-                        <button
-                          type="button"
-                          onClick={() => handleIndividualPrintOS(emp)}
-                          className="px-2 py-0.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[10px] rounded font-bold transition-colors flex items-center gap-1"
-                          title="Imprimir Ordem de Serviço NR-01"
-                        >
-                          <Printer className="w-3 h-3 text-teal-700" />
-                          {empOS ? `OS ${empOS.os_code}` : 'Gerar OS'}
-                        </button>
-
-                        {/* EPI Button */}
-                        <button
-                          type="button"
-                          onClick={() => handleIndividualPrintEPI(emp)}
-                          className="px-2 py-0.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] rounded font-bold transition-colors flex items-center gap-1"
-                          title="Imprimir Ficha de Entrega de EPI NR-06"
-                        >
-                          <HardHat className="w-3 h-3 text-amber-700" />
-                          Ficha EPI ({episCount})
-                        </button>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <span className="px-2 py-0.5 bg-marca-suave border border-marca-borda text-marca-escura text-[10px] rounded font-bold">
-                        {emp.current_aso_status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleIndividualPrintKitAdmissional(emp)}
-                          className="p-1.5 text-teal-700 hover:text-teal-700 hover:bg-teal-50 rounded transition-colors"
-                          title="Imprimir Kit de Admissão (OS + EPI + Lista de Presença Treinamento de Integração)"
-                        >
-                          <CheckCheck className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setViewingEmpDossier(emp)}
-                          className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded transition-colors"
-                          title="Ver Ficha Cadastral eSocial"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEmployeeModal(emp)}
-                          className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded transition-colors"
-                          title="Editar Colaborador"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteEmployee(emp.id)}
-                          className="p-1.5 text-tinta-2 hover:text-rose-700 hover:bg-superficie-2 rounded transition-colors"
-                          title="Excluir Colaborador"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {/* Marcar todos: fora dos cartoes, porque no modelo B cada cartao
+          tem a sua propria caixa e nao ha cabecalho de tabela onde por. */}
+      {filteredEmployees.length > 0 && (
+        <div className="flex items-center justify-between gap-3 px-1">
+          <label className="flex items-center gap-3 p-3 -m-1 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={selectedEmpIds.length > 0 && selectedEmpIds.length === filteredEmployees.length}
+              onChange={handleSelectAll}
+              className="w-5 h-5 rounded border-2 border-borda-forte text-marca-escura focus:ring-0"
+            />
+            <span className="text-[13px] font-semibold text-tinta-2">
+              {selectedEmpIds.length > 0
+                ? `${selectedEmpIds.length} de ${filteredEmployees.length} selecionado${selectedEmpIds.length > 1 ? 's' : ''}`
+                : `Marcar todos (${filteredEmployees.length})`}
+            </span>
+          </label>
         </div>
-      </div>
+      )}
+
+      <ListaB
+        registros={filteredEmployees}
+        idDaLista="employees-table-container"
+        chave={(emp) => emp.id}
+        idDoCartao={(emp) => `employee-row-${emp.id}`}
+        titulo={(emp) => emp.name}
+        subtitulo={(emp) => `CPF ${emp.cpf} · matrícula ${emp.registration_number}`}
+        etiqueta={(emp) => emp.current_aso_status
+          ? { texto: `ASO ${emp.current_aso_status}`, tom: 'ok' }
+          : { texto: 'ASO não informado', tom: 'atencao' }}
+        selecao={{
+          selecionados: selectedEmpIds,
+          aoAlternar: handleToggleSelect,
+          rotulo: (emp) => `Selecionar ${emp.name}`,
+        }}
+        campos={[
+          {
+            rotulo: 'Cargo',
+            valor: (emp) => (
+              <>
+                {emp.job_title}
+                <span className="block text-[11px] text-tinta-2 font-mono">
+                  CBO {emp.cbo} · {emp.employment_regime}
+                </span>
+              </>
+            ),
+          },
+          {
+            rotulo: 'GHE vinculado',
+            valor: (emp) => {
+              const ghe = ghes.find((g) => g.id === emp.ghe_id);
+              return ghe?.name || emp.ghe_name || 'GHE Operacional';
+            },
+          },
+          {
+            rotulo: 'Documentos',
+            largo: true,
+            valor: (emp) => {
+              const episCount = emp.epis?.length || 0;
+              const empOS = workOrdersOS.find((o) => o.employee_id === emp.id);
+              return (
+                <span className="flex flex-wrap gap-2 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleIndividualPrintOS(emp)}
+                    className="flex items-center gap-1.5 px-3 py-3 rounded-lg border-2 border-teal-200 bg-teal-50 text-teal-800 text-[12.5px] font-bold hover:bg-teal-100 transition-colors"
+                  >
+                    <Printer className="w-4 h-4" />
+                    {empOS ? `OS ${empOS.os_code}` : 'Gerar OS'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleIndividualPrintEPI(emp)}
+                    className="flex items-center gap-1.5 px-3 py-3 rounded-lg border-2 border-amber-300 bg-amber-50 text-amber-800 text-[12.5px] font-bold hover:bg-amber-100 transition-colors"
+                  >
+                    <HardHat className="w-4 h-4" />
+                    Ficha EPI ({episCount})
+                  </button>
+                </span>
+              );
+            },
+          },
+        ]}
+        acoes={[
+          { rotulo: 'Kit admissional', icone: CheckCheck, aoClicar: (emp) => handleIndividualPrintKitAdmissional(emp) },
+          { rotulo: 'Ficha eSocial', icone: Eye, aoClicar: (emp) => setViewingEmpDossier(emp) },
+          acaoEditar<Employee>((emp) => handleOpenEmployeeModal(emp)),
+          acaoExcluir<Employee>((emp) => deleteEmployee(emp.id)),
+        ]}
+        vazio="Nenhum trabalhador encontrado com os filtros atuais."
+      />
 
       {/* Employee Modal */}
       {isEmployeeModalOpen && (
