@@ -20,6 +20,7 @@
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { ErgonomicAssessment } from '@/types';
+import { ListaB, acaoEditar, acaoExcluir } from '@/components/sst/ListaB';
 import {
   NR17_ASPECTOS,
   NR17_ALTERNATIVAS_DE_PREVENCAO,
@@ -401,150 +402,116 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
           </div>
         </div>
       ) : (
-        <div className="bg-superficie border border-borda rounded-2xl overflow-hidden">
-          {/* A tabela nao cabe na largura de um celular. Sem esta caixa de
-              rolagem ela era CORTADA pelo overflow-hidden do cartao, que
-              existe para arredondar o canto: a ultima coluna, a das acoes,
-              ficava 66px fora da tela e nao havia como alcancar -- no
-              celular nao dava para editar nem excluir. O min-w evita o outro
-              extremo, de espremer as colunas ate o texto virar sopa. */}
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-xs">
-            <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4 text-left">Situação de trabalho</th>
-                <th className="py-3 px-4 text-left">Abordagem</th>
-                <th className="py-3 px-4 text-left">Aspectos</th>
-                <th className="py-3 px-4 text-left">O que falta</th>
-                <th className="py-3 px-4 text-center">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda">
-              {aeps.map((a) => {
-                const falta = pendenciasDe(a);
+        <ListaB
+          registros={aeps}
+          idDaLista="lista-aep"
+          chave={(a) => a.id}
+          titulo={(a) => a.situation_name}
+          subtitulo={(a) => {
+            const alcance = [
+              ...(a.ghe_ids || []).map(
+                (id) => (ghesDoCliente.find((g: any) => g.id === id) as any)?.code || ''
+              ),
+              ...(a.job_ids || []).map(
+                (id) => cargosDoCliente.find((j) => j.id === id)?.name || ''
+              ),
+            ].filter(Boolean).join('; ');
+            const partes = [alcance, a.worker_count ? `${a.worker_count} trabalhador(es)` : '']
+              .filter(Boolean);
+            return partes.length ? partes.join(' · ') : null;
+          }}
+          etiqueta={(a) => {
+            const inadequados = NR17_ASPECTOS.filter(
+              (asp) => a.aspects?.[asp.chave]?.conclusao === 'INADEQUADO'
+            );
+            if (inadequados.length > 0) {
+              return { texto: `${inadequados.length} inadequado(s)`, tom: 'erro' };
+            }
+            const falta = pendenciasDe(a);
+            return falta.length === 0
+              ? { texto: 'Completa', tom: 'ok' }
+              : { texto: `${falta.length} pendência${falta.length > 1 ? 's' : ''}`, tom: 'atencao' };
+          }}
+          campos={[
+            {
+              rotulo: 'Abordagem',
+              valor: (a) => (
+                <>
+                  {a.approach
+                    ? ABORDAGEM_POR_EXTENSO[a.approach]
+                    : <span className="text-amber-800 font-semibold">Não informada</span>}
+                  {a.assessment_date && (
+                    <span className="block text-[11px] text-tinta-2">{formatDate(a.assessment_date)}</span>
+                  )}
+                  {a.assessor && <span className="block text-[11px] text-tinta-2">{a.assessor}</span>}
+                </>
+              ),
+            },
+            {
+              rotulo: 'Aspectos da NR-17',
+              valor: (a) => {
+                const avaliados = NR17_ASPECTOS.filter((asp) => a.aspects?.[asp.chave]?.conclusao);
                 const inadequados = NR17_ASPECTOS.filter(
                   (asp) => a.aspects?.[asp.chave]?.conclusao === 'INADEQUADO'
                 );
-                const avaliados = NR17_ASPECTOS.filter((asp) => a.aspects?.[asp.chave]?.conclusao);
-                const alcance = [
-                  ...(a.ghe_ids || []).map(
-                    (id) => (ghesDoCliente.find((g: any) => g.id === id) as any)?.code || ''
-                  ),
-                  ...(a.job_ids || []).map(
-                    (id) => cargosDoCliente.find((j) => j.id === id)?.name || ''
-                  )
-                ].filter(Boolean).join('; ');
                 return (
-                  <tr key={a.id} className="hover:bg-fundo align-top">
-                    <td className="py-3 px-4">
-                      <p className="font-bold text-tinta">{a.situation_name}</p>
-                      {alcance && <p className="text-[10px] text-tinta-2">{alcance}</p>}
-                      {a.worker_count ? (
-                        <p className="text-[10px] text-tinta-2">{a.worker_count} trabalhador(es)</p>
-                      ) : null}
-                    </td>
-                    <td className="py-3 px-4 text-tinta">
-                      {a.approach
-                        ? ABORDAGEM_POR_EXTENSO[a.approach]
-                        : <span className="text-amber-700">Não informada</span>}
-                      {a.assessment_date && (
-                        <p className="text-[10px] text-tinta-2">{formatDate(a.assessment_date)}</p>
-                      )}
-                      {a.assessor && <p className="text-[10px] text-tinta-2">{a.assessor}</p>}
-                    </td>
-                    <td className="py-3 px-4">
-                      <p className="text-tinta">
-                        {avaliados.length}/{NR17_ASPECTOS.length} avaliados
-                      </p>
-                      {inadequados.length > 0 && (
-                        <p className="text-[10px] text-rose-700 mt-0.5">
-                          {inadequados.length} inadequado(s): {inadequados.map((x) => x.rotulo).join(', ')}
-                        </p>
-                      )}
-                      {(() => {
-                        const psico = resumoPsicossocial(a);
-                        return avaliacaoIniciada(a) ? (
-                          <p className="text-[10px] text-tinta-2 mt-0.5">
-                            Psicossociais: {psico.avaliados}/{psico.total} avaliados
-                            {psico.presentes.length > 0 && (
-                              <span className="text-rose-700"> · {psico.presentes.length} presente(s)</span>
-                            )}
-                          </p>
-                        ) : (
-                          <p className="text-[10px] text-amber-700 mt-0.5">Psicossociais: não avaliados</p>
-                        );
-                      })()}
-                    </td>
-                    <td className="py-3 px-4">
-                      {falta.length === 0 ? (
-                        <span className="text-marca-escura font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Completa
-                        </span>
-                      ) : (
-                        <span className="text-amber-700">{falta.join('; ')}</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => abrirModal(a)}
-                          className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Editar avaliação"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPsicossocialDe(a)}
-                          className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded-lg transition-colors relative"
-                          title="Fatores psicossociais"
-                        >
-                          <Brain className="w-3.5 h-3.5" />
-                          {resumoPsicossocial(a).presentes.length > 0 && (
-                            <span className="absolute -top-0.5 -right-0.5 text-[9px] font-bold bg-rose-700 text-white rounded-full px-1 leading-tight">
-                              {resumoPsicossocial(a).presentes.length}
-                            </span>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFotosDe(a)}
-                          className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded-lg transition-colors relative"
-                          title="Fotografias"
-                        >
-                          <Camera className="w-3.5 h-3.5" />
-                          {(a.photo_evidence || []).some((e) => e.situacao === 'ATIVA') && (
-                            <span className="bg-marca-escura text-white absolute -top-0.5 -right-0.5 text-[9px] font-bold rounded-full px-1 leading-tight">
-                              {(a.photo_evidence || []).filter((e) => e.situacao === 'ATIVA').length}
-                            </span>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirm(`Remover a avaliação de ${a.situation_name}?`)) {
-                              // Com foto anexada, a avaliacao e desativada em vez de
-                              // removida - e a mensagem diz isso.
-                              const r = deleteErgonomicAssessment(a.id);
-                              if (r?.message) alert(r.message);
-                            }
-                          }}
-                          className="p-1.5 text-tinta-2 hover:text-rose-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Remover avaliação"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                  <>
+                    {avaliados.length}/{NR17_ASPECTOS.length} avaliados
+                    {inadequados.length > 0 && (
+                      <span className="block text-[11px] text-rose-700">
+                        {inadequados.map((x) => x.rotulo).join(', ')}
+                      </span>
+                    )}
+                  </>
                 );
-              })}
-            </tbody>
-          </table>
-          </div>
-        </div>
+              },
+            },
+            {
+              rotulo: 'Fatores psicossociais',
+              valor: (a) => {
+                if (!avaliacaoIniciada(a)) return null;
+                const psico = resumoPsicossocial(a);
+                return (
+                  <>
+                    {psico.avaliados}/{psico.total} avaliados
+                    {psico.presentes.length > 0 && (
+                      <span className="block text-[11px] text-rose-700">
+                        {psico.presentes.length} presente(s)
+                      </span>
+                    )}
+                  </>
+                );
+              },
+            },
+            {
+              rotulo: 'O que falta',
+              largo: true,
+              valor: (a) => {
+                const falta = pendenciasDe(a);
+                return falta.length === 0 ? (
+                  <span className="text-marca-escura font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Nada pendente
+                  </span>
+                ) : (
+                  <span className="text-amber-800">{falta.join('; ')}</span>
+                );
+              },
+            },
+          ]}
+          acoes={[
+            acaoEditar<ErgonomicAssessment>((a) => abrirModal(a)),
+            acaoExcluir<ErgonomicAssessment>((a) => {
+              if (confirm(`Remover a avaliação de ${a.situation_name}?`)) {
+                // O delete devolve mensagem quando recusa (AEP citada em
+                // laudo, por exemplo). Sem este alerta o clique nao fazia
+                // nada e nada explicava por que.
+                const r = deleteErgonomicAssessment(a.id);
+                if (r?.message) alert(r.message);
+              }
+            }),
+          ]}
+        />
       )}
 
       {/* Parametros do 17.8, para consulta ao avaliar */}
