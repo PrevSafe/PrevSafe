@@ -17,6 +17,7 @@
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { TrainingRequirement } from '@/types';
+import { ListaB, acaoEditar, acaoExcluir } from '@/components/sst/ListaB';
 import {
   CATALOGO_DE_TREINAMENTOS,
   BASE_POR_EXTENSO,
@@ -377,28 +378,29 @@ export const TrainingMatrixTab: React.FC<TrainingMatrixTabProps> = ({ selectedCl
           </div>
         </div>
       ) : (
-        <div className="bg-superficie border border-borda rounded-2xl overflow-hidden">
-          {/* A tabela nao cabe na largura de um celular. Sem esta caixa de
-              rolagem ela era CORTADA pelo overflow-hidden do cartao, que
-              existe para arredondar o canto: a ultima coluna, a das acoes,
-              ficava 66px fora da tela e nao havia como alcancar -- no
-              celular nao dava para editar nem excluir. O min-w evita o outro
-              extremo, de espremer as colunas ate o texto virar sopa. */}
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-xs">
-            <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4 text-left">Treinamento</th>
-                <th className="py-3 px-4 text-left">A quem se aplica</th>
-                <th className="py-3 px-4 text-center">Inicial</th>
-                <th className="py-3 px-4 text-left">Periódico</th>
-                <th className="py-3 px-4 text-left">O que falta</th>
-                <th className="py-3 px-4 text-center">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda">
-              {matriz.map((t) => {
-                const falta = pendenciasDe(t);
+        <ListaB
+          registros={matriz}
+          idDaLista="lista-matriz-capacitacao"
+          chave={(t) => t.id}
+          titulo={(t) => t.name}
+          subtitulo={(t) => {
+            const partes = [
+              t.norm ? `${t.norm}${t.norm_reference ? ` · ${t.norm_reference}` : ''}` : '',
+              t.basis ? BASE_POR_EXTENSO[t.basis] : '',
+            ].filter(Boolean);
+            return partes.length ? partes.join(' · ') : null;
+          }}
+          etiqueta={(t) => {
+            const falta = pendenciasDe(t);
+            return falta.length === 0
+              ? { texto: 'Completo', tom: 'ok' }
+              : { texto: `${falta.length} pendência${falta.length > 1 ? 's' : ''}`, tom: 'atencao' };
+          }}
+          campos={[
+            {
+              rotulo: 'A quem se aplica',
+              largo: true,
+              valor: (t) => {
                 const alcance = [
                   ...(t.job_ids || []).map(
                     (id) => cargosDoCliente.find((j) => j.id === id)?.name || ''
@@ -406,80 +408,45 @@ export const TrainingMatrixTab: React.FC<TrainingMatrixTabProps> = ({ selectedCl
                   ...(t.ghe_ids || []).map(
                     (id) => (ghesDoCliente.find((g: any) => g.id === id) as any)?.code || ''
                   ),
-                  t.audience_note
+                  t.audience_note,
                 ].filter(Boolean).join('; ');
-                return (
-                  <tr key={t.id} className="hover:bg-fundo align-top">
-                    <td className="py-3 px-4">
-                      <p className="font-bold text-tinta">{t.name}</p>
-                      {t.norm && (
-                        <p className="text-[10px] text-teal-700 font-bold">
-                          {t.norm}
-                          {t.norm_reference && (
-                            <span className="text-tinta-2 font-normal"> · {t.norm_reference}</span>
-                          )}
-                        </p>
-                      )}
-                      {t.basis && (
-                        <p
-                          className={`text-[10px] mt-0.5 ${
-                            t.basis === 'NORMA' ? 'text-marca-escura' : 'text-amber-700'
-                          }`}
-                        >
-                          {BASE_POR_EXTENSO[t.basis]}
-                        </p>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-tinta">
-                      {alcance || <span className="text-amber-700">Não definido</span>}
-                    </td>
-                    <td className="py-3 px-4 text-center text-tinta">
-                      {t.initial_hours || <span className="text-amber-700">—</span>}
-                    </td>
-                    <td className="py-3 px-4 text-tinta">
-                      {t.periodic_months
-                        ? `A cada ${t.periodic_months} meses${t.periodic_hours ? `, ${t.periodic_hours}` : ''}`
-                        : <span className="text-amber-700">Não definido</span>}
-                    </td>
-                    <td className="py-3 px-4">
-                      {falta.length === 0 ? (
-                        <span className="text-marca-escura font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Completo
-                        </span>
-                      ) : (
-                        <span className="text-amber-700">{falta.join('; ')}</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => abrirModal(t)}
-                          className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Editar treinamento"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirm(`Remover ${t.name} da matriz?`)) deleteTrainingRequirement(t.id);
-                          }}
-                          className="p-1.5 text-tinta-2 hover:text-rose-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Remover da matriz"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                return alcance || <span className="text-amber-800 font-semibold">Não definido</span>;
+              },
+            },
+            {
+              rotulo: 'Carga inicial',
+              valor: (t) => t.initial_hours || <span className="text-amber-800">—</span>,
+            },
+            {
+              rotulo: 'Reciclagem',
+              valor: (t) =>
+                t.periodic_months
+                  ? `A cada ${t.periodic_months} meses${t.periodic_hours ? `, ${t.periodic_hours}` : ''}`
+                  : <span className="text-amber-800 font-semibold">Não definido</span>,
+            },
+            {
+              rotulo: 'O que falta',
+              largo: true,
+              valor: (t) => {
+                const falta = pendenciasDe(t);
+                return falta.length === 0 ? (
+                  <span className="text-marca-escura font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Nada pendente
+                  </span>
+                ) : (
+                  <span className="text-amber-800">{falta.join('; ')}</span>
                 );
-              })}
-            </tbody>
-          </table>
-          </div>
-        </div>
+              },
+            },
+          ]}
+          acoes={[
+            acaoEditar<TrainingRequirement>((t) => abrirModal(t)),
+            acaoExcluir<TrainingRequirement>((t) => {
+              if (confirm(`Remover ${t.name} da matriz?`)) deleteTrainingRequirement(t.id);
+            }),
+          ]}
+        />
       )}
 
       {/* Gatilhos do eventual: nao sao linhas da matriz */}
