@@ -9,6 +9,16 @@
  * Os cronicos (badge) dependem do contexto, entao o catalogo e montado por
  * uma funcao que recebe os dados. Quem nao precisa de cronico chama sem
  * argumento: as contagens sao todas guardadas com `|| []`.
+ *
+ * ORDEM DOS GRUPOS (revisao de 13/12/2026)
+ * Antes eram nove grupos, todos fechados, e o item mais usado do dia (Ordens
+ * de Servico) ficava no quinto. A ordem agora segue a frequencia de uso, nao
+ * a estrutura da empresa: o que se abre todo dia vem primeiro, o que se abre
+ * uma vez por mes (governanca) vem depois, e ajuda e portais ficam no fim.
+ *
+ * O que NAO mudou: todo `id` e todo `code`. Sao eles que o atalho numerico
+ * (lib/navigationCodes.ts), o acesso rapido do painel e as telas usam. Mudar
+ * um id aqui quebraria os tres.
  */
 import React from 'react';
 import {
@@ -31,7 +41,6 @@ import {
   Layers,
   MessageSquare,
   Newspaper,
-  Palette,
   Settings,
   ShieldCheck,
   Smartphone,
@@ -42,6 +51,7 @@ import {
   Users,
   Vote,
   ClipboardCheck,
+  Gauge,
 } from 'lucide-react';
 
 export interface MenuItem {
@@ -49,28 +59,73 @@ export interface MenuItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   code?: string;
+  /** Contagem ou etiqueta curta. Contagem aparece como pilula; texto so no title. */
   badge?: string;
   badgeColor?: string;
   highlight?: boolean;
+  /**
+   * Etiqueta tecnica (norma, formato). Vai para o `title` do botao e nao
+   * ocupa a linha do menu: "NR-01/07/09" e "Tabela 24 / NRs" em toda linha
+   * empurravam o nome da tela para "Engenhari...".
+   */
+  hint?: string;
+  /** Agrupamento secundario dentro do grupo, para separar assunto (ex.: CIPA, EPI). */
+  subgrupo?: string;
 }
 
 export interface MenuSection {
   title: string;
+  /** Uma linha explicando o grupo, mostrada como `title` do cabecalho. */
+  hint?: string;
   roles: string[];
+  /** Verdadeiro no grupo que a conta de cliente enxerga (portais). */
+  paraClientes?: boolean;
   items: MenuItem[];
 }
 
 export type ProgramaEncontrado = MenuItem & { grupo: string };
 
 interface DadosDeCronico {
-  serviceOrders?: { status?: string }[];
+  serviceOrders?: { status?: string; due_date?: string }[];
   proposals?: { status?: string }[];
   contracts?: unknown[];
   requests?: { status?: string }[];
   transactions?: unknown[];
-  esocialEvents?: unknown[];
+  esocialEvents?: { status?: string }[];
   profiles?: unknown[];
   tenants?: unknown[];
+  employees?: { next_aso_date?: string; periodic_exam_due_date?: string; status?: string }[];
+  pgrActionPlan?: { status?: string }[];
+}
+
+const TODOS = [
+  'ADMIN',
+  'GESTOR',
+  'COMERCIAL',
+  'TÉCNICO',
+  'FINANCEIRO',
+  'SAUDE',
+  'CLIENTE_ADMIN',
+  'CLIENTE_USER',
+];
+
+/** Como a barra superior conta uma OS que ainda pede trabalho. */
+function osEmAberto(serviceOrders: DadosDeCronico['serviceOrders'] = []) {
+  return serviceOrders.filter(
+    (o) => o?.status !== 'COMPLETED' && o?.status !== 'CANCELLED' && o?.status !== 'ACCEPTED'
+  ).length;
+}
+
+function osVencidas(serviceOrders: DadosDeCronico['serviceOrders'] = []) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  return serviceOrders.filter(
+    (o) =>
+      o?.status !== 'COMPLETED' &&
+      o?.status !== 'CANCELLED' &&
+      o?.status !== 'ACCEPTED' &&
+      !!o?.due_date &&
+      String(o.due_date).slice(0, 10) < hoje
+  ).length;
 }
 
 export function montarCatalogo({
@@ -82,215 +137,213 @@ export function montarCatalogo({
   esocialEvents,
   profiles,
   tenants,
+  employees,
+  pgrActionPlan,
 }: DadosDeCronico = {}): MenuSection[] {
+  const abertas = osEmAberto(serviceOrders);
+  const vencidas = osVencidas(serviceOrders);
+  const pendenciasAbertas = (requests || []).filter((r) => r?.status === 'OPEN').length;
+  const esocialPendente = (esocialEvents || []).filter(
+    (e) =>
+      e?.status === 'DRAFT' ||
+      e?.status === 'VALIDATED' ||
+      e?.status === 'READY_TO_SEND' ||
+      e?.status === 'REJECTED'
+  ).length;
+  const examesVencendo = (employees || []).filter((e) => {
+    if (e?.status && e.status !== 'ACTIVE') return false;
+    const data = e?.next_aso_date || e?.periodic_exam_due_date;
+    if (!data) return false;
+    const hoje = new Date().toISOString().slice(0, 10);
+    const limite = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    return String(data).slice(0, 10) <= limite;
+  }).length;
+  const planosAbertos = (pgrActionPlan || []).filter(
+    (p) =>
+      p?.status !== 'CONCLUIDA' && p?.status !== 'EFICACIA_VERIFICADA' && p?.status !== 'DESCARTADA'
+  ).length;
+
   return [
+    /* ------------------------------------------------------------------ */
     {
-      title: 'VISÃO EXECUTIVA',
-      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'FINANCEIRO'],
+      title: 'OPERAÇÃO',
+      hint: 'O que se abre todo dia: o painel, as ordens de serviço e o que está pendente.',
+      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'FINANCEIRO', 'TÉCNICO', 'SAUDE'],
       items: [
-        { id: 'dashboard-exec', label: 'Dashboard Executivo', icon: BarChart3, code: '010' },
-        { id: 'dashboard-oper', label: 'Dashboard Operacional', icon: Activity, code: '020', badge: (serviceOrders || []).filter(o => o?.status === 'IN_PROGRESS').length.toString() },
-        { id: 'dashboard-comm', label: 'Dashboard Comercial', icon: TrendingUp, code: '030', badge: (proposals || []).filter(p => p?.status === 'SENT').length.toString() },
-        { id: 'dashboard-qual', label: 'Dashboard de Qualidade', icon: Award, code: '040' },
-      ]
-    },
-    {
-      title: 'FINANCEIRO & FLUXO DE CAIXA',
-      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'FINANCEIRO'],
-      items: [
-        { 
-          id: 'financial', 
-          label: 'Gestão Financeira & Fluxo de Caixa', 
-          icon: DollarSign, 
-          code: '450',
-          badge: Array.isArray(transactions) ? `${transactions.length}` : undefined,
-          badgeColor: 'bg-marca'
+        { id: 'dashboard-exec', label: 'Painel do dia', icon: Gauge, code: '010' },
+        {
+          id: 'service-orders',
+          label: 'Ordens de serviço',
+          icon: Briefcase,
+          code: '050',
+          badge: abertas ? `${abertas}` : vencidas ? `${vencidas}` : undefined,
+          badgeColor: vencidas ? 'bg-rose-100 text-rose-700' : 'bg-superficie-3 text-tinta-2',
+          hint: 'Serviços contratados, SLA e entregas',
         },
-      ]
+        {
+          id: 'requests',
+          label: 'Pendências e SLA',
+          icon: CheckSquare,
+          code: '510',
+          badge: pendenciasAbertas ? `${pendenciasAbertas}` : undefined,
+          badgeColor: 'bg-amber-100 text-amber-800',
+        },
+        { id: 'field-inspections', label: 'Inspeções de campo', icon: ClipboardCheck, code: '230', hint: 'NR-31 · checklist offline' },
+        { id: 'communications', label: 'Comunicação e cobrança', icon: MessageSquare, code: '520', hint: 'WhatsApp e e-mail' },
+      ],
     },
+
+    /* ------------------------------------------------------------------ */
     {
-      title: 'CRM & COMERCIAL',
-      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'FINANCEIRO'],
-      items: [
-        { id: 'crm-clients', label: 'Clientes & Unidades', icon: Users, code: '400' },
-        { id: 'crm-leads', label: 'Leads & Funil Oportunidades', icon: Target, code: '410' },
-        { id: 'proposals', label: 'Propostas Comerciais', icon: FileSpreadsheet, code: '420' },
-        { id: 'contracts', label: 'Contratos & Assinaturas', icon: FileSignature, code: '430', badge: (contracts || []).length.toString() },
-        // A OS do CRM e o servico contratado do cliente (PGR, PCMSO, laudo):
-        // tem proposta, contrato, SLA e etapas. Nao confundir com a OS da
-        // SST, que e o documento da NR-01 1.4.1 entregue a cada trabalhador
-        // e vive na tela 100, aba 5. Sao colecoes distintas no banco
-        // (serviceOrders e workOrdersOS) e a numeracao ja difere:
-        // OS-2026-000001 contra OS-NR01-2026-0001.
-        { id: 'service-orders', label: 'CRM · Ordens de Serviço', icon: Briefcase, code: '050', badge: (serviceOrders || []).length.toString() },
-      ]
-    },
-    {
-      title: 'ENGENHARIA & HIGIENE OCUPACIONAL',
-      // SAUDE: exames, PCMSO e ficha do colaborador ficam aqui.
+      title: 'ENGENHARIA SST',
+      hint: 'PGR, PCMSO, trabalhadores, documentos e programas por norma.',
       roles: ['ADMIN', 'GESTOR', 'TÉCNICO', 'SAUDE'],
       items: [
-        { 
-          id: 'sst-engineering', 
-          label: 'Engenharia SST & Funcionários', 
-          icon: HardHat, 
+        {
+          id: 'sst-engineering',
+          label: 'Engenharia SST e trabalhadores',
+          icon: HardHat,
           code: '100',
-          badge: 'NR-01/07/09',
-          badgeColor: 'bg-teal-500',
-          highlight: true
+          hint: 'PGR, GHE, ASO, fichas e treinamentos',
         },
-        { 
-          id: 'occupational-risks-catalog', 
-          label: 'Catálogo de Riscos Ocupacionais', 
-          icon: AlertTriangle, 
+        {
+          id: 'occupational-risks-catalog',
+          label: 'Catálogo de riscos',
+          icon: AlertTriangle,
           code: '070',
-          badge: 'Tabela 24 / NRs',
-          badgeColor: 'bg-teal-500',
-          highlight: true
+          hint: 'Tabela 24 e NRs',
         },
-        { id: 'documents', label: 'Repositório de Documentos & Laudos', icon: FolderKanban, code: '080' },
-        { id: 'service-templates', label: 'Catálogo de Serviços & NRs', icon: Layers, code: '090' },
-      ]
-    },
-    {
-      title: 'PROTEÇÃO, CIPA & PREVENÇÃO',
-      roles: ['ADMIN', 'GESTOR', 'TÉCNICO'],
-      items: [
-        { 
-          id: 'epi-management', 
-          label: 'Gestão de EPI & Biometria (NR-06)', 
+        { id: 'documents', label: 'Documentos e laudos', icon: FolderKanban, code: '080' },
+        {
+          id: 'epi-management',
+          label: 'EPI e biometria',
           icon: ShieldCheck,
           code: '200',
-          badge: 'NR-06',
-          badgeColor: 'bg-amber-500',
-          highlight: true
+          hint: 'NR-06',
         },
-        {
-          id: 'cipa-management',
-          label: 'Gestão da CIPA & Eleições (NR-05)',
-          icon: Vote,
-          code: '210',
-          badge: 'NR-05/31/22',
-          badgeColor: 'bg-teal-500',
-          highlight: true
-        },
-        {
-          id: 'field-inspections',
-          label: 'Inspeções de Campo & Multas',
-          icon: ClipboardCheck,
-          code: '230',
-          badge: 'NR-31 · offline',
-          badgeColor: 'bg-rose-500',
-          highlight: true
-        },
-      ]
+        { id: 'cipa-management', label: 'CIPA e eleições', icon: Vote, code: '210', hint: 'NR-05, NR-31 e NR-22' },
+        { id: 'service-templates', label: 'Catálogo de serviços e NRs', icon: Layers, code: '090' },
+      ],
     },
+
+    /* ------------------------------------------------------------------ */
     {
-      title: 'SINISTRALIDADE & EVENTOS eSOCIAL',
+      title: 'eSOCIAL E SINISTRALIDADE',
+      hint: 'Eventos S-2210 a S-2240, afastamentos e acidentes.',
       roles: ['ADMIN', 'GESTOR', 'TÉCNICO', 'SAUDE'],
       items: [
-        { 
-          id: 'cat-absences', 
-          label: 'CAT (S-2210) & Afastamentos (S-2230)', 
-          icon: AlertOctagon, 
-          code: '300',
-          badge: 'S-2210/2230',
-          badgeColor: 'bg-rose-500',
-          highlight: true
-        },
-        { 
-          id: 'accidents-incidents', 
-          label: 'Acidentes & Incidentes (NBR 14280)', 
-          icon: AlertTriangle, 
-          code: '310',
-          badge: '5W2H / 6M',
-          badgeColor: 'bg-rose-600'
-        },
-        { 
-          id: 'esocial', 
-          label: 'Gestão de Eventos eSocial', 
-          icon: ShieldCheck, 
+        {
+          id: 'esocial',
+          label: 'Eventos eSocial',
+          icon: ShieldCheck,
           code: '320',
-          badge: (esocialEvents || []).length.toString(), 
-          badgeColor: 'bg-marca' 
+          badge: esocialPendente ? `${esocialPendente}` : undefined,
+          badgeColor: 'bg-teal-100 text-teal-800',
+          hint: 'S-2210, S-2220, S-2230 e S-2240',
         },
-      ]
-    },
-    {
-      title: 'DEMANDAS & INTELIGÊNCIA OPERACIONAL',
-      roles: ['ADMIN', 'GESTOR', 'TÉCNICO', 'SAUDE'],
-      items: [
-        { 
-          id: 'reports', 
-          label: 'Central de Relatórios & BI (Excel/PDF)', 
-          icon: FileSpreadsheet, 
-          code: '500',
-          badge: 'XLSX/PDF',
-          badgeColor: 'bg-marca',
-          highlight: true
+        {
+          id: 'cat-absences',
+          label: 'CAT e afastamentos',
+          icon: AlertOctagon,
+          code: '300',
+          hint: 'S-2210 e S-2230',
         },
-        { id: 'requests', label: 'Central de Pendências & SLAs', icon: CheckSquare, code: '510', badge: (requests || []).filter(r => r?.status === 'OPEN').length.toString(), badgeColor: 'bg-amber-500' },
-      ]
+        { id: 'accidents-incidents', label: 'Acidentes e incidentes', icon: AlertTriangle, code: '310', hint: 'NBR 14280' },
+      ],
     },
+
+    /* ------------------------------------------------------------------ */
     {
-      title: 'COMUNICAÇÃO & AUTOMAÇÕES',
-      roles: ['ADMIN', 'GESTOR', 'COMERCIAL'],
+      title: 'COMERCIAL E FINANCEIRO',
+      hint: 'Da prospecção ao recebimento.',
+      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'FINANCEIRO'],
       items: [
-        { id: 'communications', label: 'Central Multicanal (WA/Email)', icon: MessageSquare, code: '520' },
-        { id: 'notifications', label: 'Notificações & Webhooks', icon: BellRing, code: '530' },
-      ]
-    },
-    {
-      title: 'GOVERNANÇA & QUALIDADE',
-      roles: ['ADMIN', 'GESTOR', 'FINANCEIRO'],
-      items: [
-        { 
-          id: 'users-management', 
-          label: 'Central de Usuários & Perfis', 
-          icon: UserCheck, 
-          code: '600',
-          badge: profiles ? `${profiles.length}` : undefined,
-          badgeColor: 'bg-teal-500',
-          highlight: true
+        { id: 'crm-clients', label: 'Clientes e unidades', icon: Users, code: '400' },
+        { id: 'crm-leads', label: 'Leads e oportunidades', icon: Target, code: '410' },
+        { id: 'proposals', label: 'Propostas', icon: FileSpreadsheet, code: '420' },
+        {
+          id: 'contracts',
+          label: 'Contratos e assinaturas',
+          icon: FileSignature,
+          code: '430',
+          badge: (contracts || []).length ? `${(contracts || []).length}` : undefined,
         },
-        { 
-          id: 'saas-management', 
-          label: 'Gestão de Assinantes SaaS', 
-          icon: Building2, 
+        {
+          id: 'financial',
+          label: 'Financeiro e fluxo de caixa',
+          icon: DollarSign,
+          code: '450',
+          badge: Array.isArray(transactions) ? `${transactions.length}` : undefined,
+          badgeColor: 'bg-marca-suave text-marca-escura',
+        },
+      ],
+    },
+
+    /* ------------------------------------------------------------------ */
+    {
+      title: 'ANÁLISES',
+      hint: 'Visões por área e relatórios. O dia a dia fica em Operação.',
+      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'FINANCEIRO', 'TÉCNICO'],
+      items: [
+        { id: 'dashboard-oper', label: 'Visão operacional', icon: Activity, code: '020', badge: abertas ? `${abertas}` : undefined },
+        {
+          id: 'dashboard-comm',
+          label: 'Visão comercial',
+          icon: TrendingUp,
+          code: '030',
+          badge: (proposals || []).filter((p) => p?.status === 'SENT').length
+            ? `${(proposals || []).filter((p) => p?.status === 'SENT').length}`
+            : undefined,
+        },
+        { id: 'dashboard-qual', label: 'Visão de qualidade', icon: Award, code: '040' },
+        { id: 'reports', label: 'Relatórios e BI', icon: BarChart3, code: '500', hint: 'Excel e PDF' },
+        { id: 'evaluations', label: 'Avaliações e pós-venda', icon: Star },
+      ],
+    },
+
+    /* ------------------------------------------------------------------ */
+    {
+      title: 'GOVERNANÇA',
+      hint: 'Acesso, auditoria, automações e conteúdo. Uso mensal.',
+      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'FINANCEIRO'],
+      items: [
+        { id: 'users-management', label: 'Usuários e perfis', icon: UserCheck, code: '600', badge: profiles ? `${profiles.length}` : undefined, badgeColor: 'bg-teal-100 text-teal-800' },
+        {
+          id: 'saas-management',
+          label: 'Assinantes SaaS',
+          icon: Building2,
           code: '610',
           badge: tenants ? `${tenants.length}` : undefined,
-          badgeColor: 'bg-teal-500'
+          badgeColor: 'bg-teal-100 text-teal-800',
         },
-        { id: 'evaluations', label: 'Avaliações & Pós-Venda', icon: Star },
-        { id: 'audit-logs', label: 'Auditoria Geral (Audit Log)', icon: History, code: '620' },
-        { id: 'site-content', label: 'Site & Conteúdo', icon: Newspaper, code: '650', badge: 'Público', badgeColor: 'bg-marca' },
-        { id: 'settings', label: 'Configurações da Empresa', icon: Settings, code: '640' },
-      ]
+        { id: 'audit-logs', label: 'Auditoria do sistema', icon: History, code: '620' },
+        { id: 'notifications', label: 'Notificações e webhooks', icon: BellRing, code: '530' },
+        { id: 'site-content', label: 'Site e conteúdo', icon: Newspaper, code: '650', hint: 'Público' },
+        { id: 'settings', label: 'Configurações da empresa', icon: Settings, code: '640' },
+      ],
     },
+
+    /* ------------------------------------------------------------------ */
     {
-      title: 'SUPORTE & APRENDIZADO',
-      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'TÉCNICO', 'FINANCEIRO', 'SAUDE', 'CLIENTE_ADMIN', 'CLIENTE_USER'],
+      title: 'AJUDA E PORTAIS',
+      hint: 'Manuais, portal do cliente e aplicativo de campo.',
+      roles: TODOS,
+      paraClientes: true,
       items: [
-        { 
-          id: 'help-center', 
-          label: 'Central de Ajuda & Tutoriais', 
-          icon: BookOpen, 
-          code: '720',
-          badge: 'Prints & Vídeos',
-          badgeColor: 'bg-marca',
-          highlight: true 
-        },
-      ]
+        { id: 'help-center', label: 'Central de ajuda', icon: BookOpen, code: '720', hint: 'Prints e vídeos' },
+        { id: 'client-portal', label: 'Portal do cliente', icon: UserCheck, code: '700', hint: 'Visão externa' },
+        { id: 'technician-field', label: 'App de campo (PWA)', icon: Smartphone, code: '710', hint: 'Offline' },
+      ],
     },
-    {
-      title: 'EXPERIÊNCIA DEDICADA',
-      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'TÉCNICO', 'FINANCEIRO', 'SAUDE', 'CLIENTE_ADMIN', 'CLIENTE_USER'],
-      items: [
-        { id: 'client-portal', label: 'Portal do Cliente (Visão Externa)', icon: UserCheck, code: '700', highlight: true },
-        { id: 'technician-field', label: 'PWA de Campo (Técnico)', icon: Smartphone, code: '710', highlight: true },
-      ]
-    }
-  ];
+  ].map((secao) => ({
+    ...secao,
+    items: secao.items.map((item) => ({
+      ...item,
+      // O que era etiqueta fixa ("NR-06", "Tabela 24 / NRs") virou dica: o
+      // menu ficava com uma segunda linha de texto tecnico em 13 dos 33 itens.
+      hint: item.hint,
+    })),
+  }));
 }
 
 function normalizar(texto: string) {
@@ -318,7 +371,7 @@ export function buscarProgramas(termo: string, papel: string): ProgramaEncontrad
   const resto = todos.filter(
     (p) =>
       p.code !== t &&
-      (p.code?.startsWith(t) || normalizar(`${p.label} ${p.grupo}`).includes(t))
+      (p.code?.startsWith(t) || normalizar(`${p.label} ${p.grupo} ${p.hint || ''}`).includes(t))
   );
   return [...exato, ...resto];
 }
@@ -338,4 +391,10 @@ export function programasPorId(ids: string[], papel: string): ProgramaEncontrado
       .flatMap((s) => s.items.map((item) => [item.id, { ...item, grupo: s.title }] as const))
   );
   return ids.map((id) => porId.get(id)).filter((p): p is ProgramaEncontrado => !!p);
+}
+
+/** Titulo do grupo a que uma tela pertence. Usado no "voce esta em". */
+export function grupoDaTela(viewId: string): string | null {
+  const secao = montarCatalogo().find((s) => s.items.some((i) => i.id === viewId));
+  return secao?.title ?? null;
 }

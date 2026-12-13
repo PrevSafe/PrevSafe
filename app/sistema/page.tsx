@@ -5,6 +5,7 @@ import { usePrevSafe } from '@/context/PrevSafeContext';
 import { Navbar } from '@/components/layout/Navbar';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { ExecutiveDashboard } from '@/components/dashboards/ExecutiveDashboard';
+import { PainelPrincipal } from '@/components/dashboards/PainelPrincipal';
 import { OperationalDashboard } from '@/components/dashboards/OperationalDashboard';
 import { CommercialDashboard, QualityDashboard } from '@/components/dashboards/CommercialDashboard';
 import { ClientsView } from '@/components/crm/ClientsView';
@@ -253,6 +254,10 @@ export default function Home() {
       case 'login':
         return <LoginView onSuccess={handleLoginSuccess} onNavigateHelp={() => setActiveView('help-center')} />;
       case 'dashboard-exec':
+        // O Painel do dia e a tela de entrada. "Analises" (020), no menu,
+        // leva ao antigo executivo, que ficou so com os graficos.
+        return <PainelPrincipal onNavigate={setActiveView} />;
+      case 'dashboard-analise':
         return <ExecutiveDashboard onNavigate={setActiveView} />;
       case 'dashboard-oper':
         return <OperationalDashboard onNavigate={setActiveView} />;
@@ -359,6 +364,7 @@ export default function Home() {
           setIsOpen={setIsSidebarOpen}
           isMobileOpen={isSidebarOpen}
           setIsMobileOpen={setIsSidebarOpen}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         />
 
         {/* Main Content Pane with Bento Frame */}
