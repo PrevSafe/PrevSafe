@@ -18,6 +18,7 @@
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { ChemicalProduct } from '@/types';
+import { ListaB, acaoEditar, acaoExcluir } from '@/components/sst/ListaB';
 import { formatDate } from '@/lib/utils';
 import { dataDeHoje } from '@/lib/datas';
 import {
@@ -344,109 +345,68 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
       )}
 
       {produtos.length > 0 && (
-        <div className="bg-superficie border border-borda rounded-2xl overflow-hidden">
-          {/* A tabela nao cabe na largura de um celular. Sem esta caixa de
-              rolagem ela era CORTADA pelo overflow-hidden do cartao, que
-              existe para arredondar o canto: a ultima coluna, a das acoes,
-              ficava 66px fora da tela e nao havia como alcancar -- no
-              celular nao dava para editar nem excluir. O min-w evita o outro
-              extremo, de espremer as colunas ate o texto virar sopa. */}
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-xs">
-            <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4 text-left">Produto</th>
-                <th className="py-3 px-4 text-left">Uso e local</th>
-                <th className="py-3 px-4 text-left">GHS</th>
-                <th className="py-3 px-4 text-left">FDS</th>
-                <th className="py-3 px-4 text-left">O que falta</th>
-                <th className="py-3 px-4 text-center">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda">
-              {produtos.map((q) => {
+        <ListaB
+          registros={produtos}
+          idDaLista="lista-produtos-quimicos"
+          chave={(q) => q.id}
+          titulo={(q) => q.name}
+          subtitulo={(q) => [q.manufacturer, q.components].filter(Boolean).join(' · ') || null}
+          etiqueta={(q) => {
+            if (!q.ghs_classification) return { texto: 'Não classificado', tom: 'atencao' };
+            return q.ghs_classification === 'PERIGOSO'
+              ? { texto: 'Perigoso', tom: 'erro' }
+              : { texto: 'Não perigoso', tom: 'ok' };
+          }}
+          campos={[
+            {
+              rotulo: 'Uso e local',
+              valor: (q) => (
+                <>
+                  {q.use_description || <span className="text-tinta-3">—</span>}
+                  {q.location && <span className="block text-[11px] text-tinta-2">{q.location}</span>}
+                </>
+              ),
+            },
+            {
+              rotulo: 'Classes de perigo (GHS)',
+              valor: (q) => q.ghs_hazard_classes || null,
+            },
+            {
+              rotulo: 'FDS',
+              valor: (q) => (
+                <>
+                  {q.sds_status
+                    ? FDS.find((f) => f.valor === q.sds_status)?.rotulo
+                    : <span className="text-amber-800 font-semibold">Não informado</span>}
+                  {q.sds_date && (
+                    <span className="block text-[11px] text-tinta-2">{formatDate(q.sds_date)}</span>
+                  )}
+                </>
+              ),
+            },
+            {
+              rotulo: 'O que falta',
+              largo: true,
+              valor: (q) => {
                 const falta = pendenciasDe(q);
-                const perigoso = q.ghs_classification === 'PERIGOSO';
-                return (
-                  <tr key={q.id} className="hover:bg-fundo align-top">
-                    <td className="py-3 px-4">
-                      <p className="font-bold text-tinta">{q.name}</p>
-                      {q.manufacturer && (
-                        <p className="text-[10px] text-tinta-2">{q.manufacturer}</p>
-                      )}
-                      {q.components && (
-                        <p className="text-[10px] text-tinta-2 font-mono">{q.components}</p>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-tinta">
-                      {q.use_description || <span className="text-tinta-2">—</span>}
-                      {q.location && <p className="text-[10px] text-tinta-2">{q.location}</p>}
-                    </td>
-                    <td className="py-3 px-4">
-                      {q.ghs_classification ? (
-                        <span
-                          className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${
-                            perigoso
-                              ? 'bg-rose-500/15 text-rose-800 border-rose-500/30'
-                              : 'bg-superficie-2 text-tinta border-borda'
-                          }`}
-                        >
-                          {perigoso ? 'Perigoso' : 'Não perigoso'}
-                        </span>
-                      ) : (
-                        <span className="text-amber-700">Não classificado</span>
-                      )}
-                      {q.ghs_hazard_classes && (
-                        <p className="text-[10px] text-tinta-2 mt-0.5">{q.ghs_hazard_classes}</p>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-tinta">
-                      {q.sds_status
-                        ? FDS.find((f) => f.valor === q.sds_status)?.rotulo
-                        : <span className="text-amber-700">Não informado</span>}
-                      {q.sds_date && (
-                        <p className="text-[10px] text-tinta-2">{formatDate(q.sds_date)}</p>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      {falta.length === 0 ? (
-                        <span className="text-marca-escura font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Completo
-                        </span>
-                      ) : (
-                        <span className="text-amber-700">{falta.join('; ')}</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => abrirModal(q)}
-                          className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Editar produto"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirm(`Remover ${q.name}?`)) deleteChemicalProduct(q.id);
-                          }}
-                          className="p-1.5 text-tinta-2 hover:text-rose-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Remover produto"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                return falta.length === 0 ? (
+                  <span className="text-marca-escura font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Nada pendente
+                  </span>
+                ) : (
+                  <span className="text-amber-800">{falta.join('; ')}</span>
                 );
-              })}
-            </tbody>
-          </table>
-          </div>
-        </div>
+              },
+            },
+          ]}
+          acoes={[
+            acaoEditar<ChemicalProduct>((q) => abrirModal(q)),
+            acaoExcluir<ChemicalProduct>((q) => {
+              if (confirm(`Remover ${q.name}?`)) deleteChemicalProduct(q.id);
+            }),
+          ]}
+        />
       )}
 
       {isModalOpen && (

@@ -19,6 +19,7 @@ import { usePrevSafe } from '@/context/PrevSafeContext';
 import { MachineEquipment, NormaDeMaquina } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { dataDeHoje } from '@/lib/datas';
+import { ListaB, acaoEditar, acaoExcluir } from '@/components/sst/ListaB';
 import {
   Cog,
   Plus,
@@ -314,107 +315,92 @@ export const MachinesEquipmentTab: React.FC<MachinesEquipmentTabProps> = ({ sele
       )}
 
       {maquinas.length > 0 && (
-        <div className="bg-superficie border border-borda rounded-2xl overflow-hidden">
-          {/* A tabela nao cabe na largura de um celular. Sem esta caixa de
-              rolagem ela era CORTADA pelo overflow-hidden do cartao, que
-              existe para arredondar o canto: a ultima coluna, a das acoes,
-              ficava 66px fora da tela e nao havia como alcancar -- no
-              celular nao dava para editar nem excluir. O min-w evita o outro
-              extremo, de espremer as colunas ate o texto virar sopa. */}
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-xs">
-            <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider">
-              <tr>
-                <th className="py-3 px-4 text-left">Máquina / equipamento</th>
-                <th className="py-3 px-4 text-left">Local</th>
-                <th className="py-3 px-4 text-left">Normas</th>
-                <th className="py-3 px-4 text-left">O que falta</th>
-                <th className="py-3 px-4 text-center">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda">
-              {maquinas.map((m) => {
+        <ListaB
+          registros={maquinas}
+          idDaLista="lista-maquinas"
+          chave={(m) => m.id}
+          titulo={(m) => m.name}
+          subtitulo={(m) => {
+            const partes = [m.tag, [m.manufacturer, m.manufacture_year].filter(Boolean).join(', ')]
+              .filter(Boolean);
+            return partes.length ? partes.join(' · ') : null;
+          }}
+          etiqueta={(m) => {
+            const falta = pendenciasDe(m);
+            const vencida = !!m.nr13_next_inspection_date && m.nr13_next_inspection_date < hoje;
+            if (vencida) return { texto: 'NR-13 vencida', tom: 'erro' };
+            if (falta.length === 0) return { texto: 'Completo', tom: 'ok' };
+            return { texto: `${falta.length} pendência${falta.length > 1 ? 's' : ''}`, tom: 'atencao' };
+          }}
+          campos={[
+            {
+              rotulo: 'Local',
+              valor: (m) => (
+                <>
+                  {m.location || <span className="text-tinta-3">—</span>}
+                  {m.operational_state && (
+                    <span className="block text-[11px] text-tinta-2">
+                      {ESTADOS.find((e) => e.valor === m.operational_state)?.rotulo}
+                    </span>
+                  )}
+                </>
+              ),
+            },
+            {
+              rotulo: 'Normas aplicáveis',
+              valor: (m) => {
+                const vencida = !!m.nr13_next_inspection_date && m.nr13_next_inspection_date < hoje;
+                const normas = m.applicable_norms || [];
+                if (normas.length === 0 && !m.other_requirements) {
+                  return <span className="text-amber-700 font-semibold">Não classificada</span>;
+                }
+                return (
+                  <span className="flex flex-wrap gap-1">
+                    {normas.map((n) => (
+                      <span
+                        key={n}
+                        className={`px-2 py-0.5 rounded border text-[11px] font-bold ${
+                          n === 'NR_13' && vencida
+                            ? 'bg-rose-50 text-rose-800 border-rose-300'
+                            : 'bg-fundo text-tinta border-borda-forte'
+                        }`}
+                      >
+                        {n.replace('_', '-')}
+                      </span>
+                    ))}
+                  </span>
+                );
+              },
+            },
+            {
+              rotulo: 'O que falta',
+              largo: true,
+              valor: (m) => {
                 const falta = pendenciasDe(m);
                 const vencida = !!m.nr13_next_inspection_date && m.nr13_next_inspection_date < hoje;
+                if (falta.length === 0) {
+                  return (
+                    <span className="text-marca-escura font-semibold flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Nada pendente
+                    </span>
+                  );
+                }
                 return (
-                  <tr key={m.id} className="hover:bg-fundo align-top">
-                    <td className="py-3 px-4">
-                      <p className="font-bold text-tinta">{m.name}</p>
-                      {m.tag && <p className="text-[10px] text-tinta-2 font-mono">{m.tag}</p>}
-                      {m.manufacturer && (
-                        <p className="text-[10px] text-tinta-2">
-                          {[m.manufacturer, m.manufacture_year].filter(Boolean).join(', ')}
-                        </p>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-tinta">
-                      {m.location || <span className="text-tinta-2">—</span>}
-                      {m.operational_state && (
-                        <p className="text-[10px] text-tinta-2">
-                          {ESTADOS.find((e) => e.valor === m.operational_state)?.rotulo}
-                        </p>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex flex-wrap gap-1">
-                        {(m.applicable_norms || []).map((n) => (
-                          <span
-                            key={n}
-                            className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${
-                              n === 'NR_13' && vencida
-                                ? 'bg-rose-500/15 text-rose-800 border-rose-500/30'
-                                : 'bg-superficie-2 text-tinta border-borda'
-                            }`}
-                          >
-                            {n.replace('_', '-')}
-                          </span>
-                        ))}
-                        {(m.applicable_norms || []).length === 0 && !m.other_requirements && (
-                          <span className="text-amber-700">Não classificada</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      {falta.length === 0 ? (
-                        <span className="text-marca-escura font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Completo
-                        </span>
-                      ) : (
-                        <span className={vencida ? 'text-rose-700' : 'text-amber-700'}>
-                          {falta.join('; ')}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => abrirModal(m)}
-                          className="p-1.5 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Editar máquina"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirm(`Remover ${m.name}?`)) deleteMachineEquipment(m.id);
-                          }}
-                          className="p-1.5 text-tinta-2 hover:text-rose-700 hover:bg-superficie-2 rounded-lg transition-colors"
-                          title="Remover máquina"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                  <span className={vencida ? 'text-rose-700' : 'text-amber-800'}>
+                    {falta.join('; ')}
+                  </span>
                 );
-              })}
-            </tbody>
-          </table>
-          </div>
-        </div>
+              },
+            },
+          ]}
+          acoes={[
+            acaoEditar<MachineEquipment>((m) => abrirModal(m)),
+            acaoExcluir<MachineEquipment>((m) => {
+              if (confirm(`Remover ${m.name}?`)) deleteMachineEquipment(m.id);
+            }),
+          ]}
+        />
       )}
 
       {isModalOpen && (
