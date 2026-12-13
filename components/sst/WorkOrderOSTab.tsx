@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { SSTWorkOrderOS, SSTWorkOrderSignatureMethod, RiscoDaOrdemDeServico } from '@/types';
+import { ListaB, acaoExcluir } from '@/components/sst/ListaB';
 import {
   FileText,
   Plus,
@@ -469,188 +470,117 @@ export const WorkOrderOSTab: React.FC<WorkOrderOSTabProps> = ({ selectedClientId
         </div>
       )}
 
-      {/* Table Container */}
-      <div className="bg-superficie border border-borda rounded-xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-fundo border-b border-borda text-[11px] font-bold text-tinta-2 uppercase tracking-wider">
-                <th className="py-3 px-3 w-10 text-center">
-                  <input
-                    type="checkbox"
-                    checked={selectedOSIds.length === filteredOS.length && filteredOS.length > 0}
-                    onChange={handleSelectAll}
-                    className="rounded bg-superficie border-borda text-teal-700 focus:ring-0"
-                  />
-                </th>
-                <th className="py-3 px-3">Código OS / Emissão</th>
-                <th className="py-3 px-3">Colaborador (CPF)</th>
-                <th className="py-3 px-3">Função / CBO & Setor</th>
-                <th className="py-3 px-3">GHE & Riscos</th>
-                <th className="py-3 px-3">EPIs Obrigatórios</th>
-                <th className="py-3 px-3">Status Assinatura</th>
-                <th className="py-3 px-3 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-borda text-xs text-tinta">
-              {filteredOS.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="text-center py-10 text-tinta-2">
-                    <FileText className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                    <p className="font-semibold text-sm">Nenhuma Ordem de Serviço encontrada.</p>
-                    <p className="text-xs text-tinta-2 mt-1">
-                      Clique em &quot;Gerar OS em Lote (PGR)&quot; ou &quot;Nova OS&quot; para emitir ordens de serviço conformes com a NR-01.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                filteredOS.map(os => {
-                  const isSelected = selectedOSIds.includes(os.id);
-                  // OS nova: os riscos do detalhe, menos a linha de "ausencia de
-                  // risco". OS antiga: a soma das listas por categoria.
-                  const totalRisks = os.risks_detail
-                    ? os.risks_detail.filter(r => !ehAusenciaDeRisco(r)).length
-                    : (os.physical_risks?.length || 0) +
-                      (os.chemical_risks?.length || 0) +
-                      (os.biological_risks?.length || 0) +
-                      (os.ergonomic_risks?.length || 0) +
-                      (os.accident_mechanical_risks?.length || 0);
-                  const totalPendencias = os.pendencias?.length || 0;
+      {/* Marcar todas: fora dos cartoes, porque no modelo B nao ha
+          cabecalho de tabela onde a caixa do "todos" morava. */}
+      {filteredOS.length > 0 && (
+        <label className="flex items-center gap-3 p-3 -m-1 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={selectedOSIds.length === filteredOS.length && filteredOS.length > 0}
+            onChange={handleSelectAll}
+            className="w-5 h-5 rounded border-2 border-borda-forte text-marca-escura focus:ring-0"
+          />
+          <span className="text-[13px] font-semibold text-tinta-2">
+            {selectedOSIds.length > 0
+              ? `${selectedOSIds.length} de ${filteredOS.length} selecionada${selectedOSIds.length > 1 ? 's' : ''}`
+              : `Marcar todas (${filteredOS.length})`}
+          </span>
+        </label>
+      )}
 
-                  return (
-                    <tr
-                      key={os.id}
-                      className={`hover:bg-superficie-2 transition-colors ${
-                        isSelected ? 'bg-teal-50' : ''
-                      }`}
-                    >
-                      <td className="py-3 px-3 text-center">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleToggleSelect(os.id)}
-                          className="rounded bg-superficie border-borda text-teal-700 focus:ring-0"
-                        />
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <div className="font-mono font-bold text-teal-700">{os.os_code}</div>
-                        <div className="text-[11px] text-tinta-2 flex items-center gap-1 mt-0.5">
-                          <Clock className="w-3 h-3" />
-                          {formatDate(os.issue_date)} (Rev {os.revision})
-                        </div>
-                        {totalPendencias > 0 && (
-                          <button
-                            onClick={() => setViewingOS(os)}
-                            className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 border border-amber-500/30 transition-colors"
-                            title={os.pendencias?.join('\n')}
-                          >
-                            <AlertTriangle className="w-3 h-3" />
-                            {totalPendencias} pendência(s)
-                          </button>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <div className="font-bold text-tinta">{os.employee_name}</div>
-                        <div className="text-[11px] text-tinta-2 font-mono">CPF: {os.employee_cpf}</div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <div className="font-medium text-tinta">{os.employee_job_title}</div>
-                        <div className="text-[11px] text-tinta-2">
-                          {os.employee_sector} {os.employee_cbo ? `• CBO ${os.employee_cbo}` : ''}
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <span className="inline-block px-2 py-0.5 bg-superficie-2 text-tinta rounded text-[10px] font-semibold mb-1">
-                          {os.employee_ghe_name || 'GHE não atribuído'}
-                        </span>
-                        <div className="text-[11px] text-tinta-2">
-                          {totalRisks} agente(s) mapeado(s)
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <div className="text-[11px] text-tinta max-w-[160px] truncate" title={os.mandatory_epis?.map(e => `${e.epi_name} (CA ${e.ca_number})`).join(', ')}>
-                          {os.mandatory_epis && os.mandatory_epis.length > 0 ? (
-                            <span>{os.mandatory_epis.length} EPI(s) com C.A.</span>
-                          ) : (
-                            <span className="text-tinta-2">Nenhum EPI definido</span>
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        {os.employee_signed ? (
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Assinado ({diaDaAssinatura(os)})
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              setSigningOS(os);
-                              setIsSignModalOpen(true);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 border border-amber-500/20 transition-colors"
-                          >
-                            <Fingerprint className="w-3 h-3" />
-                            Coletar Assinatura
-                          </button>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => setViewingOS(os)}
-                            className="p-1.5 text-tinta-2 hover:text-tinta hover:bg-superficie-2 rounded-lg transition-colors"
-                            title="Visualizar Detalhes da OS"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => exportWorkOrderOSPDF(os, organization)}
-                            className="p-1.5 text-marca-escura hover:text-marca-escura hover:bg-marca-suave rounded-lg transition-colors"
-                            title="Baixar PDF Oficial NR-01"
-                          >
-                            <FileDown className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => handleAtualizarComInventario(os)}
-                            className="p-1.5 text-teal-700 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition-colors"
-                            title={os.employee_signed
-                              ? 'Atualizar com o inventário: cria uma revisão nova, a assinar (a assinada não muda)'
-                              : 'Atualizar com o inventário'}
-                          >
-                            <RefreshCw className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => {
-                              if (confirm(`Excluir Ordem de Serviço ${os.os_code} de ${os.employee_name}?`)) {
-                                deleteWorkOrderOS(os.id);
-                              }
-                            }}
-                            className="p-1.5 text-rose-700 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
-                            title="Excluir OS"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <ListaB
+        registros={filteredOS}
+        idDaLista="lista-ordens-de-servico"
+        chave={(os) => os.id}
+        titulo={(os) => os.employee_name}
+        subtitulo={(os) =>
+          `${os.os_code} · rev ${os.revision} · ${formatDate(os.issue_date)} · CPF ${os.employee_cpf}`}
+        etiqueta={(os) => os.employee_signed
+          ? { texto: `Assinada ${diaDaAssinatura(os)}`, tom: 'ok' }
+          : { texto: 'A assinar', tom: 'atencao' }}
+        selecao={{
+          selecionados: selectedOSIds,
+          aoAlternar: handleToggleSelect,
+          rotulo: (os) => `Selecionar a OS ${os.os_code}`,
+        }}
+        campos={[
+          {
+            rotulo: 'Função',
+            valor: (os) => (
+              <>
+                {os.employee_job_title}
+                <span className="block text-[11px] text-tinta-2">
+                  {os.employee_sector}{os.employee_cbo ? ` · CBO ${os.employee_cbo}` : ''}
+                </span>
+              </>
+            ),
+          },
+          {
+            rotulo: 'GHE e riscos',
+            valor: (os) => {
+              const totalRisks = os.risks_detail
+                ? os.risks_detail.filter((r) => !ehAusenciaDeRisco(r)).length
+                : (os.physical_risks?.length || 0) +
+                  (os.chemical_risks?.length || 0) +
+                  (os.biological_risks?.length || 0) +
+                  (os.ergonomic_risks?.length || 0) +
+                  (os.accident_mechanical_risks?.length || 0);
+              return (
+                <>
+                  {os.employee_ghe_name || <span className="text-amber-800">GHE não atribuído</span>}
+                  <span className="block text-[11px] text-tinta-2">
+                    {totalRisks} risco(s) listado(s)
+                  </span>
+                </>
+              );
+            },
+          },
+          {
+            rotulo: 'EPIs obrigatórios',
+            valor: (os) => os.mandatory_epis && os.mandatory_epis.length > 0
+              ? `${os.mandatory_epis.length} EPI(s) com C.A.`
+              : <span className="text-amber-800">Nenhum informado</span>,
+          },
+          {
+            rotulo: 'Pendências',
+            largo: true,
+            valor: (os) => {
+              const total = os.pendencias?.length || 0;
+              if (total === 0) return null;
+              return (
+                <span className="text-amber-800">{os.pendencias?.join('; ')}</span>
+              );
+            },
+          },
+        ]}
+        acoes={[
+          { rotulo: 'Detalhes', icone: Eye, aoClicar: (os) => setViewingOS(os) },
+          { rotulo: 'PDF', icone: FileDown, aoClicar: (os) => exportWorkOrderOSPDF(os, organization) },
+          { rotulo: 'Atualizar', icone: RefreshCw, aoClicar: (os) => handleAtualizarComInventario(os) },
+          {
+            rotulo: 'Assinar',
+            icone: Fingerprint,
+            aoClicar: (os) => { setSigningOS(os); setIsSignModalOpen(true); },
+            // Na tabela antiga este botao so existia enquanto a OS nao
+            // estava assinada; o lugar dele era a propria coluna de status.
+            visivel: (os) => !os.employee_signed,
+          },
+          acaoExcluir<typeof filteredOS[number]>((os) => {
+            if (confirm(`Excluir Ordem de Serviço ${os.os_code} de ${os.employee_name}?`)) {
+              deleteWorkOrderOS(os.id);
+            }
+          }),
+        ]}
+        vazio={
+          <>
+            <FileText className="w-10 h-10 mx-auto mb-2 opacity-30" />
+            <p className="font-semibold text-sm">Nenhuma Ordem de Serviço encontrada.</p>
+            <p className="text-xs text-tinta-2 mt-1">
+              Clique em &quot;Gerar OS em Lote (PGR)&quot; ou &quot;Nova OS&quot; para emitir ordens de serviço conformes com a NR-01.
+            </p>
+          </>
+        }
+      />
 
       {/* ================= MODAL: VIEW WORK ORDER ================= */}
       {viewingOS && (

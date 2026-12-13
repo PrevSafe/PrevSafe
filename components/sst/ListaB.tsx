@@ -31,6 +31,9 @@ export interface AcaoB<T> {
   icone: React.ComponentType<{ className?: string }>;
   aoClicar: (registro: T) => void;
   tom?: 'neutro' | 'perigo';
+  /** Sem isto a acao aparece sempre. Serve para o caso de "Assinar", que
+   *  nao faz sentido num registro ja assinado. */
+  visivel?: (registro: T) => boolean;
 }
 
 interface Props<T> {
@@ -79,6 +82,7 @@ export function ListaB<T>({
         const id = chave(r);
         const marcado = selecao ? selecao.selecionados.includes(id) : false;
         const et = etiqueta?.(r) ?? null;
+        const acoesVisiveis = (acoes ?? []).filter((a) => !a.visivel || a.visivel(r));
         const visiveis = campos
           .map((c) => ({ ...c, conteudo: c.valor(r) }))
           .filter((c) => c.conteudo !== null && c.conteudo !== undefined && c.conteudo !== '');
@@ -142,9 +146,9 @@ export function ListaB<T>({
             {/* flex-wrap: com quatro acoes, a fileira nao cabia em 390px e
                 transbordava o cartao pela ESQUERDA -- "Kit admissional" saia
                 da tela, sem como alcancar. Agora quebra linha. */}
-            {acoes && acoes.length > 0 && (
+            {acoesVisiveis.length > 0 && (
               <div className="flex flex-wrap items-center justify-end gap-2 mt-4 pt-3 border-t border-borda">
-                {acoes.map((a) => {
+                {acoesVisiveis.map((a) => {
                   const Icone = a.icone;
                   const perigo = a.tom === 'perigo';
                   return (
