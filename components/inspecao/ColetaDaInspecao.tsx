@@ -283,7 +283,7 @@ export function ColetaDaInspecao({
       {/* Cabecalho */}
       <div className={`${CLASSE_CARTAO} p-4 space-y-3`}>
         <div className="flex items-start gap-3">
-          <button type="button" onClick={aoVoltar} className="p-2 rounded-lg hover:bg-superficie-2 text-tinta-2" aria-label="Voltar para a lista">
+          <button type="button" onClick={aoVoltar} className="p-3 rounded-lg hover:bg-superficie-2 text-tinta-2" aria-label="Voltar para a lista">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="min-w-0 flex-1">
@@ -483,10 +483,10 @@ export function ColetaDaInspecao({
                       <button
                         type="button"
                         onClick={() => setAberto(expandido ? null : it.id)}
-                        className="p-1 text-tinta-2"
+                        className="p-3 -m-1 text-tinta-2"
                         aria-label={expandido ? 'Recolher detalhes' : 'Abrir detalhes'}
                       >
-                        {expandido ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        {expandido ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                       </button>
                     </div>
 

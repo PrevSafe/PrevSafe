@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import { ListaB, acaoEditar, acaoExcluir } from '@/components/sst/ListaB';
 import { AlertTriangle, BadgeCheck, CopyPlus, Download, FileUp, Plus, Scale, Send, Trash2 } from 'lucide-react';
 import type { FaixaDeArea, Indexador, ModeloDeChecklist, OrgaoFiscalizador, RegraDeMulta, TabelaDeMultas, TipoDeCalculo, UF } from '@/types/inspecao';
 import {
@@ -383,57 +384,46 @@ export function TabelasDeMultas({
                   {Array.from(new Set(selecionada.regras.filter((r) => r.orgao === 'CBM' && r.uf).map((r) => r.uf))).sort().join(', ') || 'nenhuma UF'}
                 </span>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead className="bg-superficie-2 text-tinta-2">
-                    <tr>
-                      <th className="text-left px-3 py-2 font-semibold">Órgão</th>
-                      <th className="text-left px-3 py-2 font-semibold">Regra</th>
-                      <th className="text-left px-3 py-2 font-semibold">Valor</th>
-                      <th className="text-left px-3 py-2 font-semibold">Reincid.</th>
-                      <th className="text-left px-3 py-2 font-semibold">Redução</th>
-                      {editavel && <th className="px-3 py-2" />}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-borda">
-                    {selecionada.regras
-                      .filter((r) => !filtroUf || (filtroUf === 'NACIONAL' ? !r.uf : r.uf === filtroUf))
-                      .map((r) => (
-                      <tr key={chaveDaRegra(r)} className="align-top">
-                        <td className="px-3 py-2 font-bold text-tinta whitespace-nowrap">{siglaDoOrgao(r.orgao, r.uf)}</td>
-                        <td className="px-3 py-2 min-w-[16rem]">
-                          <span className="block font-semibold text-tinta">{r.descricao}</span>
-                          <span className="block text-tinta-2">
-                            {r.codigo} · {r.base_legal}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap text-tinta">
+              <div className="p-3">
+                <ListaB
+                  registros={selecionada.regras.filter(
+                    (r) => !filtroUf || (filtroUf === 'NACIONAL' ? !r.uf : r.uf === filtroUf)
+                  )}
+                  chave={(r) => chaveDaRegra(r)}
+                  titulo={(r) => r.descricao}
+                  subtitulo={(r) => `${r.codigo} · ${r.base_legal}`}
+                  etiqueta={(r) => ({ texto: siglaDoOrgao(r.orgao, r.uf), tom: 'neutro' })}
+                  campos={[
+                    {
+                      rotulo: 'Valor',
+                      valor: (r) => (
+                        <>
                           {descreverValorDaRegra(r)}
-                          <span className="block text-tinta-2">{ROTULO_DO_TIPO[r.tipo]}</span>
-                        </td>
-                        <td className="px-3 py-2 text-tinta">×{r.fator_reincidencia || 1}</td>
-                        <td className="px-3 py-2 text-tinta">{r.desconto_percentual ? `${Math.round(r.desconto_percentual * 100)}%` : '—'}</td>
-                        {editavel && (
-                          <td className="px-3 py-2 whitespace-nowrap">
-                            <button type="button" className="text-teal-700 font-bold mr-3" onClick={() => setRegraEditada(r)}>
-                              Editar
-                            </button>
-                            <button
-                              type="button"
-                              className="text-red-700 font-bold"
-                              onClick={() =>
-                                confirm(`Remover a regra ${r.codigo}${r.uf ? ` (${r.uf})` : ''}?`) &&
-                                alterar((t) => ({ ...t, regras: t.regras.filter((x) => chaveDaRegra(x) !== chaveDaRegra(r)) }))
-                              }
-                            >
-                              Remover
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                          <span className="block text-[11px] text-tinta-2">{ROTULO_DO_TIPO[r.tipo]}</span>
+                        </>
+                      ),
+                    },
+                    { rotulo: 'Reincidência', valor: (r) => `×${r.fator_reincidencia || 1}` },
+                    {
+                      rotulo: 'Redução',
+                      valor: (r) => r.desconto_percentual
+                        ? `${Math.round(r.desconto_percentual * 100)}%`
+                        : <span className="text-tinta-3">—</span>,
+                    },
+                  ]}
+                  acoes={editavel ? [
+                    acaoEditar<RegraDeMulta>((r) => setRegraEditada(r)),
+                    acaoExcluir<RegraDeMulta>((r) => {
+                      if (confirm(`Remover a regra ${r.codigo}${r.uf ? ` (${r.uf})` : ''}?`)) {
+                        alterar((t) => ({
+                          ...t,
+                          regras: t.regras.filter((x) => chaveDaRegra(x) !== chaveDaRegra(r)),
+                        }));
+                      }
+                    }),
+                  ] : undefined}
+                  vazio="Nenhuma regra nesta tabela para o filtro escolhido."
+                />
               </div>
               {editavel && (
                 <div className="p-3 border-t border-borda">
