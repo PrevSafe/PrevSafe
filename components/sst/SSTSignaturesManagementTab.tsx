@@ -497,10 +497,11 @@ export const SSTSignaturesManagementTab: React.FC<SSTSignaturesManagementTabProp
                     <span className="font-mono text-teal-700 truncate max-w-xs">{envelope.document_sha256}</span>
                     <button
                       onClick={() => handleCopyText(envelope.document_sha256, envelope.id)}
-                      className="p-1 text-tinta-2 hover:text-tinta"
+                      className="p-3 -m-1.5 text-tinta-2 hover:text-tinta"
                       title="Copiar Hash"
+                      aria-label="Copiar o hash SHA-256 do documento"
                     >
-                      {copiedId === envelope.id ? <Check className="w-3 h-3 text-teal-700" /> : <Copy className="w-3 h-3" />}
+                      {copiedId === envelope.id ? <Check className="w-4 h-4 text-teal-700" /> : <Copy className="w-4 h-4" />}
                     </button>
                   </div>
 
@@ -646,9 +647,10 @@ export const SSTSignaturesManagementTab: React.FC<SSTSignaturesManagementTabProp
                       <button
                         type="button"
                         onClick={() => handleRemoveSignerFromForm(signer.id)}
-                        className="p-1.5 text-tinta-2 hover:text-rose-700 hover:bg-superficie rounded-lg transition"
+                        className="p-3 text-tinta-2 hover:text-rose-700 hover:bg-superficie rounded-lg transition"
+                        aria-label="Remover este signatário"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-5 h-5" />
                       </button>
                     </div>
                   ))}
