@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { 
   CipaRegulatoryNorm, 
   CipaProcessStatus, 
@@ -318,29 +319,20 @@ export const CipaManagementView: React.FC = () => {
                 LGPD &amp; Votação Auditável SHA-256
               </span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-tinta sm:text-3xl">
-              Gestão Integral da CIPA &amp; Normas Setoriais
-            </h1>
-            <p className="text-sm text-tinta max-w-3xl leading-relaxed">
-              Controle completo do processo eleitoral, dimensionamento automático pelo Quadro I, cronogramas regulamentares, escrutínio digital seguro, apuração com desempate legal e emissão instantânea de Atas em PDF.
-            </p>
+            <CabecalhoDePagina
+              eyebrow="Engenharia SST · NR-05 e Lei 14.457/2022"
+              titulo="CIPA e eleições"
+              subtitulo="Dimensionamento pelo Quadro I, cronograma eleitoral, votação com urna digital e ata em PDF."
+            />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => setIsNewProcessModalOpen(true)}
-              className="flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-95"
-            >
-              <Plus className="h-4 w-4" />
-              Novo Processo CIPA
-            </button>
-            <button
-              onClick={() => setIsVotingModalOpen(true)}
-              className="flex items-center gap-2 rounded-xl bg-marca-escura hover:opacity-90 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-95"
-            >
-              <Vote className="h-4 w-4" />
-              Cabine de Votação
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Botao variante="primario" icone={Plus} onClick={() => setIsNewProcessModalOpen(true)}>
+              Novo processo
+            </Botao>
+            <Botao icone={Vote} onClick={() => setIsVotingModalOpen(true)}>
+              Cabine de votação
+            </Botao>
           </div>
         </div>
 

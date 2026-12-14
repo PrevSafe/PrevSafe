@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDoEventoESocial } from '@/components/ui/estados';
 import { 
   FileCode2, 
   FileText, 
@@ -719,15 +721,9 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                             : <span className="text-amber-700">a definir</span>}
                         </td>
                         <td className="py-2.5 px-3">
-                          <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${
-                            row.atrasada
-                              ? 'bg-rose-500/20 text-rose-800'
-                              : pendente
-                                ? 'bg-amber-500/20 text-amber-800'
-                                : 'bg-marca-suave text-marca-escura'
-                          }`}>
-                            {row.status}
-                          </span>
+                          <Estado tom={row.atrasada ? 'atraso' : pendente ? 'atencao' : 'ok'}>
+                            {row.atrasada ? 'Atrasada' : pendente ? 'Pendente' : 'Em dia'}
+                          </Estado>
                         </td>
                       </tr>
                     );
@@ -1220,9 +1216,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                     <h4 className="font-bold text-xs mt-1 truncate text-tinta">{evt.worker_name}</h4>
                     <div className="flex items-center justify-between text-[10px] text-tinta-2 mt-2">
                       <span className="font-mono">CPF: {evt.worker_cpf}</span>
-                      <span className={`font-semibold ${evt.status === 'SUCCESS' ? 'text-marca-escura' : 'text-amber-700'}`}>
-                        {evt.status}
-                      </span>
+                      <Estado tom={estadoDoEventoESocial(evt).tom}>{estadoDoEventoESocial(evt).rotulo}</Estado>
                     </div>
                   </div>
                 );
@@ -1246,7 +1240,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                     </div>
                     <p className="text-xs text-tinta-2 mt-1">
                       {/* Dizia "Certificado: ICP-Brasil A1 (SERPRO)": o sistema nao assina nem transmite. */}
-                      Status: <strong className="text-tinta">{selectedEvent.status}</strong> • Envio: pelo canal oficial do eSocial (o PrevSafe ainda não assina nem transmite)
+                      Status: <strong className="text-tinta">{estadoDoEventoESocial(selectedEvent).rotulo}</strong> • Envio: pelo canal oficial do eSocial (o PrevSafe ainda não assina nem transmite)
                     </p>
                   </div>
 

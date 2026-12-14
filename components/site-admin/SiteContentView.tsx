@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
 import { getSupabaseClient } from '@/lib/supabase';
 import { markdownParaHtml } from '@/lib/siteMarkdown';
 import { enviarImagemDoSite, removerImagemDoSite, formatarTamanho } from '@/lib/siteImagens';
@@ -288,44 +289,34 @@ export const SiteContentView: React.FC<{ onNavigate: (view: string) => void }> =
 
   return (
     <div className="space-y-6 pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-marca-suave border border-marca-borda rounded-2xl flex items-center justify-center text-marca-escura">
-            <Newspaper className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Site &amp; Conteúdo</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">
-              {posts.length} {posts.length === 1 ? 'item' : 'itens'} · {publicados} no ar em prevsafe.com
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3.5 py-2.5 bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda rounded-2xl text-xs font-bold transition flex items-center gap-1.5"
-          >
-            <ExternalLink className="w-4 h-4 text-marca-escura" aria-hidden="true" />
-            Ver o site
-          </a>
-          <button
-            onClick={() => abrirNovo('SERVICO')}
-            className="px-3.5 py-2.5 bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda rounded-2xl text-xs font-bold transition flex items-center gap-1.5"
-          >
-            <Wrench className="w-4 h-4 text-teal-700" aria-hidden="true" />
-            Nova página de serviço
-          </button>
-          <button
-            onClick={() => abrirNovo('ARTIGO')}
-            className="bg-marca-escura px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center gap-1.5"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            Nova publicação
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Site"
+        titulo="Site e conteúdo"
+        subtitulo={
+          posts.length === 0
+            ? 'Nenhuma publicação ainda.'
+            : `${posts.length} ${posts.length === 1 ? 'item' : 'itens'}, sendo ${publicados} no ar em prevsafe.com.`
+        }
+        acoes={
+          <>
+            <Botao variante="primario" icone={Plus} onClick={() => abrirNovo('ARTIGO')}>
+              Nova publicação
+            </Botao>
+            <Botao icone={Wrench} onClick={() => abrirNovo('SERVICO')}>
+              Nova página de serviço
+            </Botao>
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl text-[13px] font-semibold transition whitespace-nowrap bg-transparent text-tinta-2 hover:bg-superficie-3 hover:text-tinta"
+            >
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              Ver o site
+            </a>
+          </>
+        }
+      />
 
       {aviso && (
         <div className="p-3.5 rounded-2xl bg-marca-suave border border-marca-borda text-marca-escura text-sm flex items-center gap-2">

@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDoContrato } from '@/components/ui/estados';
 import { Contract, PlanoDePagamento } from '@/types';
 import { formatDate, formatCurrency } from '@/lib/utils';
 import {
@@ -254,28 +256,16 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
 
   return (
     <div id="contracts-view-container" className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div id="contracts-header" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <FileSignature className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Contratos & Assinaturas Digitais</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Gestão de vigência jurídica, assinaturas com hash SHA-256 e disparo automático de OS (RN002).</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <button 
-            id="btn-new-contract"
-            onClick={() => handleOpenNewContract()}
-            className="bg-marca-escura px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Novo Contrato</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Comercial e financeiro"
+        titulo="Contratos"
+        subtitulo="Vigência, assinatura e a ordem de serviço que nasce junto com o contrato."
+        acoes={
+          <Botao id="btn-new-contract" variante="primario" icone={Plus} onClick={() => handleOpenNewContract()}>
+            Novo contrato
+          </Botao>
+        }
+      />
 
       {propostasAceitasSemContrato.length > 0 && (
         <div className="bg-teal-50 border border-teal-500/30 rounded-3xl p-5 space-y-3">

@@ -1,4 +1,5 @@
 'use client';
+import { estadoDaAssinatura } from '@/components/ui/estados';
 
 import React, { useState, useRef, useEffect } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -322,7 +323,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                     <span>Grade de Signatários & Responsabilidade Técnica ({signatureEnvelope.signers.length})</span>
                   </h3>
                   <span className="text-xs text-tinta-2">
-                    Status: <strong className="text-teal-700">{signatureEnvelope.status}</strong>
+                    Status: <strong className="text-teal-700">{estadoDaAssinatura(signatureEnvelope).rotulo}</strong>
                   </span>
                 </div>
 

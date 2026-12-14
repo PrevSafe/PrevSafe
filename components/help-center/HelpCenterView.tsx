@@ -1,4 +1,5 @@
 'use client';
+import { CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 
 import React, { useState, useMemo } from 'react';
 import { TUTORIALS_DATA, TutorialItem } from './tutorialsData';
@@ -137,14 +138,11 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-tinta tracking-tight">
-            Central de Ajuda, Tutoriais & Guias Práticos
-          </h1>
-
-          <p className="text-sm sm:text-base text-tinta leading-relaxed">
-            Aprenda a dominar todos os módulos do sistema com <strong>passo a passo ilustrado com prints reais</strong>, 
-            <strong> infográficos de utilidade de processos</strong> e <strong>simuladores de vídeo interativos</strong>.
-          </p>
+          <CabecalhoDePagina
+            eyebrow="Academia e base de conhecimento"
+            titulo="Central de ajuda"
+            subtitulo="Passo a passo ilustrado de cada módulo, com prints reais do sistema. Comece pela busca ou pelas dúvidas mais comuns abaixo."
+          />
 
           {/* Search Box */}
           <div className="relative pt-2">

@@ -4,6 +4,8 @@ import { IDENTIDADE } from '@/lib/identidadeVisual';
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDoDocumento } from '@/components/ui/estados';
 import { formatDate, formatCurrency } from '@/lib/utils';
 import { 
   Building2, 
@@ -256,68 +258,43 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Header Bento Card with Client Selector & Tenant Branding */}
-      <div className="bg-superficie border border-borda text-tinta p-6 rounded-3xl shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
-        <div 
-          className="absolute -right-20 -top-20 w-72 h-72 rounded-full blur-3xl opacity-10 pointer-events-none transition-all"
-          style={{ backgroundColor: 'var(--destaque)' }}
-        />
-        <div className="space-y-2 relative z-10">
-          <div className="flex items-center space-x-2 text-destaque text-xs font-bold uppercase tracking-wider">
-            <span className="text-base">{IDENTIDADE.simboloDoPortal}</span>
-            <span>{IDENTIDADE.nomeDoPortal} • {IDENTIDADE.chamadaDoPortal}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-tinta">{currentClient.trade_name}</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
-              Grau de Risco {currentClient.risk_degree}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
-              {currentClient.employee_count} Colaboradores
-            </span>
-            {activeTenantContext && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border" style={{ borderColor: 'var(--destaque)', color: 'var(--destaque)' }}>
-                {activeTenantContext.trade_name}
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-tinta-2">
-            CNPJ: <span className="font-mono text-tinta">{currentClient.document_number}</span> • {currentClient.address} • {currentClient.city}/{currentClient.state}
-          </p>
-        </div>
-
-        {/* Client Switcher Selector */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-fundo p-3 rounded-2xl border border-borda relative z-10">
-          <div className="text-xs">
-            <span className="text-tinta-2 block text-[10px] font-bold uppercase">Empresa Autenticada:</span>
+      {/* Cabecalho no padrao do sistema. O portal do cliente usa a mesma
+          tipografia do resto: quem entra aqui tambem entra no sistema. */}
+      <CabecalhoDePagina
+        eyebrow={`${IDENTIDADE.simboloDoPortal} ${IDENTIDADE.nomeDoPortal} · ${IDENTIDADE.chamadaDoPortal}`}
+        titulo={currentClient.trade_name}
+        subtitulo={
+          <>
+            CNPJ {currentClient.document_number} · {currentClient.address}, {currentClient.city}/{currentClient.state}
+            {currentClient.risk_degree ? ` · grau de risco ${currentClient.risk_degree}` : ''}
+            {currentClient.employee_count ? ` · ${currentClient.employee_count} colaboradores` : ''}
+          </>
+        }
+        acoes={
+          <label className="flex items-center gap-2">
+            <span className="sr-only">Empresa</span>
             {contaDeCliente ? (
-              // Sem seletor: a conta so tem a propria empresa.
-              <span className="block text-tinta font-bold mt-1">
+              <span className="text-[12px] text-tinta-2">
                 {clientesDoPortal[0]
-                  ? `${clientesDoPortal[0].trade_name} (${clientesDoPortal[0].document_number})`
-                  : 'Conta sem empresa vinculada — peça ao administrador para vinculá-la'}
+                  ? `${clientesDoPortal[0].trade_name}`
+                  : 'Conta sem empresa vinculada'}
               </span>
             ) : (
               <select
                 value={selectedClientId}
                 onChange={(e) => handleClientChange(e.target.value)}
-                className="bg-superficie text-tinta text-xs font-bold rounded-xl border border-borda px-3 py-1.5 focus:outline-none focus:border-marca-escura mt-1 cursor-pointer"
+                className="h-10 bg-superficie text-tinta text-[13px] font-semibold rounded-xl border border-borda px-3 focus:outline-none focus:ring-2 focus:ring-marca-escura"
               >
                 {clientesDoPortal.map(c => (
                   <option key={c.id} value={c.id}>
-                    {c.trade_name} ({c.document_number})
+                    {c.trade_name}
                   </option>
                 ))}
               </select>
             )}
-          </div>
-          <div className="h-8 w-px bg-superficie-2 hidden sm:block" />
-          <div className="flex items-center space-x-2 text-destaque text-xs font-bold">
-            <ShieldCheck className="w-5 h-5 flex-shrink-0" />
-            <span className="text-[11px] text-tinta leading-tight">eSocial S-2240<br/><span className="text-destaque font-normal">Sincronizado</span></span>
-          </div>
-        </div>
-      </div>
+          </label>
+        }
+      />
 
       {/* Metric Quick Stats Bento Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -1536,9 +1513,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
               <div className="p-4 bg-fundo rounded-2xl border border-borda space-y-2">
                 <div className="flex justify-between items-center">
                   <span className="font-mono text-xs font-bold text-teal-700">{selectedDocPreview.doc_number}</span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
-                    {selectedDocPreview.status}
-                  </span>
+                  <Estado tom={estadoDoDocumento(selectedDocPreview).tom}>{estadoDoDocumento(selectedDocPreview).rotulo}</Estado>
                 </div>
                 <h4 className="font-bold text-tinta text-sm">{selectedDocPreview.name}</h4>
                 <p className="text-tinta-2 text-xs">

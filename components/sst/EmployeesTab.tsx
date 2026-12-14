@@ -1,4 +1,5 @@
 'use client';
+import { estadoDoASO } from '@/components/ui/estados';
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -882,7 +883,7 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
                   <div>CPF: <span className="text-tinta font-mono">{viewingEmpDossier.cpf}</span></div>
                   <div>PIS: <span className="text-tinta font-mono">{viewingEmpDossier.nis_pis || '-'}</span></div>
                   <div>Admissão: <span className="text-tinta">{viewingEmpDossier.admission_date}</span></div>
-                  <div>Status: <span className="text-marca-escura font-bold">{viewingEmpDossier.status}</span></div>
+                  <div>Situação: <span className="text-marca-escura font-bold">{estadoDoASO(viewingEmpDossier).rotulo}</span></div>
                 </div>
               </div>
 

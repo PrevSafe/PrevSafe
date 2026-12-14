@@ -1,4 +1,6 @@
 'use client';
+import { Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDaTarefa } from '@/components/ui/estados';
 
 import { IDENTIDADE } from '@/lib/identidadeVisual';
 
@@ -1416,9 +1418,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                           </span>
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-800">
-                        {item.status}
-                      </span>
+                      <Estado tom={estadoDaTarefa(item).tom}>{estadoDaTarefa(item).rotulo}</Estado>
                     </div>
                   ))}
                 </div>

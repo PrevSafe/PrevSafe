@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDaOrdemDeServico, estadoDoEventoESocial, estadoDoLancamento } from '@/components/ui/estados';
 import { 
   FileSpreadsheet, 
   FileText, 
@@ -1111,83 +1113,29 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
         </div>
       )}
 
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-superficie border border-borda rounded-2xl p-5 sm:p-6 backdrop-blur-sm">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2.5">
-            <div className="bg-teal-500 w-10 h-10 rounded-xl flex items-center justify-center shadow-sm">
-              <FileSpreadsheet className="w-5 h-5 text-slate-950 font-bold" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-tinta tracking-tight flex items-center gap-2">
-                Central de Relatórios & BI SST
-                <span className="text-xs uppercase font-mono px-2 py-0.5 bg-teal-500/20 text-teal-800 border border-teal-500/30 rounded-md">
-                  Exportador Multi-Formato
-                </span>
-              </h1>
-              <p className="text-xs sm:text-sm text-tinta-2">
-                Geração analítica de dados com filtros multidimensionais, exportação em Excel (.xlsx), PDF formatado e agendamento automático.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Global Actions */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setIsScheduleModalOpen(true)}
-            className="px-3.5 py-2.5 bg-superficie-2 hover:bg-superficie-3 text-tinta hover:text-tinta border border-borda text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shadow-sm"
-            title="Programar envio recorrente deste relatório por E-mail ou WhatsApp"
-          >
-            <Send className="w-4 h-4 text-teal-700" />
-            Agendar Relatório
-          </button>
-
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="px-3.5 py-2.5 bg-superficie-2 hover:bg-superficie-3 text-tinta hover:text-tinta border border-borda text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shadow-sm"
-            title="Imprimir visualização atual do relatório"
-          >
-            <Printer className="w-4 h-4 text-tinta-2" />
-            Imprimir
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={isExporting || categoryData.length === 0}
-            className="px-3.5 py-2.5 bg-superficie-2 hover:bg-superficie-3 text-tinta hover:text-tinta border border-borda text-xs font-semibold rounded-xl transition flex items-center gap-1.5 disabled:opacity-50"
-            title="Exportar dados tabulados em CSV para PowerBI / Looker Studio"
-          >
-            <Download className="w-4 h-4 text-teal-700" />
-            CSV (BI)
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            disabled={isExporting || categoryData.length === 0}
-            className="px-4 py-2.5 bg-marca-escura hover:opacity-90 text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-sm active:scale-95 disabled:opacity-50"
-            title="Exportar planilha Excel completa (.xlsx) com tabelas formatadas e KPIs"
-          >
-            <FileSpreadsheet className="w-4 h-4 text-tinta" />
-            Exportar Excel (.xlsx)
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportPdf}
-            disabled={isExporting || categoryData.length === 0}
-            className="bg-marca-escura text-white px-4 py-2.5 text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-sm active:scale-95 disabled:opacity-50 hover:opacity-90"
-            title="Exportar Laudo/Relatório em PDF com cabeçalho oficial e paginação"
-          >
-            <FileText className="w-4 h-4 text-slate-950" />
-            Exportar PDF (.pdf)
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Análises"
+        titulo="Relatórios"
+        subtitulo="Corte por período, cliente e tipo de serviço, com exportação em Excel, PDF ou CSV para o BI."
+        acoes={
+          <>
+            <Botao icone={Download} onClick={handleExportExcel} desabilitado={isExporting || categoryData.length === 0} title="Planilha Excel com tabelas e indicadores">
+              Excel
+            </Botao>
+            <Botao icone={FileText} onClick={handleExportPdf} desabilitado={isExporting || categoryData.length === 0} title="PDF com cabeçalho oficial e paginação">
+              PDF
+            </Botao>
+            <Botao
+              variante="primario"
+              icone={Send}
+              onClick={() => setIsScheduleModalOpen(true)}
+              title="Receber este relatório por e-mail ou WhatsApp, no intervalo que você escolher"
+            >
+              Agendar envio
+            </Botao>
+          </>
+        }
+      />
 
       {/* Preset Quick Filters Bar */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
@@ -1775,12 +1723,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                           </span>
                         </td>
                         <td className="p-3.5">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            os.status === 'COMPLETED' ? 'bg-marca-suave text-marca-escura' :
-                            os.status === 'IN_PROGRESS' ? 'bg-teal-500/20 text-teal-800' : 'bg-superficie-2 text-tinta'
-                          }`}>
-                            {os.status}
-                          </span>
+                          <Estado tom={estadoDaOrdemDeServico(os).tom}>{estadoDaOrdemDeServico(os).rotulo}</Estado>
                         </td>
                         <td className="p-3.5">
                           <span className={isDelayed ? 'text-rose-700 font-bold' : ''}>
@@ -1894,12 +1837,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                            ev.event_type === 'S-2240' ? 'Condições Ambientais do Trabalho' : 'Evento SST'}
                         </td>
                         <td className="p-3.5">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            ev.status === 'SUCCESS' || (ev.status as string) === 'TRANSMITTED' || (ev.status as string) === 'ACCEPTED' ? 'bg-marca-suave text-marca-escura' :
-                            ev.status === 'REJECTED' ? 'bg-rose-500/20 text-rose-800' : 'bg-amber-500/20 text-amber-800'
-                          }`}>
-                            {ev.status}
-                          </span>
+                          <Estado tom={estadoDoEventoESocial(ev).tom}>{estadoDoEventoESocial(ev).rotulo}</Estado>
                         </td>
                         <td className="p-3.5 font-mono text-tinta">{ev.receipt_number || 'Aguardando envio'}</td>
                         <td className="p-3.5">{ev.transmitted_at ? formatDate(ev.transmitted_at) : '-'}</td>
@@ -1935,11 +1873,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                         </td>
                         <td className="p-3.5">{t.due_date ? formatDate(t.due_date) : '-'}</td>
                         <td className="p-3.5">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            t.status === 'PAID' ? 'bg-marca-suave text-marca-escura' : 'bg-amber-500/20 text-amber-800'
-                          }`}>
-                            {t.status}
-                          </span>
+                          <Estado tom={estadoDoLancamento(t).tom}>{estadoDoLancamento(t).rotulo}</Estado>
                         </td>
                         <td className="p-3.5 text-right">
                           <button

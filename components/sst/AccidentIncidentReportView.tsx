@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDaTarefa } from '@/components/ui/estados';
 import { dataDeHoje } from '@/lib/datas';
 import { 
   SSTAccidentIncidentRecord, 
@@ -1752,13 +1754,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                         <td className="py-2.5 px-3 font-mono">{item.when_deadline}</td>
                         <td className="py-2.5 px-3 font-mono">R$ {item.how_much_cost || 0}</td>
                         <td className="py-2.5 px-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            item.status === 'COMPLETED' ? 'bg-marca-suave text-marca-escura' :
-                            item.status === 'IN_PROGRESS' ? 'bg-amber-500/20 text-amber-800' :
-                            'bg-superficie-2 text-tinta-2'
-                          }`}>
-                            {item.status}
-                          </span>
+                          <Estado tom={estadoDaTarefa(item).tom}>{estadoDaTarefa(item).rotulo}</Estado>
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <button
@@ -2093,7 +2089,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                             <td className="p-2">{act.why}</td>
                             <td className="p-2 font-semibold">{act.who_responsible}</td>
                             <td className="p-2 font-mono">{act.when_deadline}</td>
-                            <td className="p-2">{act.status}</td>
+                            <td className="p-2">{estadoDaTarefa(act).rotulo}</td>
                           </tr>
                         ))}
                       </tbody>

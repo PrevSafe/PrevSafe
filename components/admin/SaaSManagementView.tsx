@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { getAppUrl } from '@/lib/appUrl';
 import { Tenant, SaaSSubscriptionPlan, TenantStatus, SubscriptionPlanId } from '@/types';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
@@ -271,35 +272,20 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
             <div className="bg-teal-500 w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm shrink-0">
               <Building2 className="w-7 h-7 text-tinta" />
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-2xl font-black text-tinta tracking-tight">Gestão de Assinantes SaaS</h1>
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-teal-500/20 text-teal-800 border border-teal-500/30 rounded-md">
-                  Super Admin
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-tinta-2 mt-1 max-w-2xl">
-                Controle central de consultorias contratantes do software PrevSafe SST, provisionamento de novas contas, controle de planos, limites e faturamento recorrente.
-              </p>
-            </div>
+            <CabecalhoDePagina
+              eyebrow="Super admin"
+              titulo="Assinantes SaaS"
+              subtitulo="Consultorias que contratam o PrevSafe: provisionamento, plano, limites e faturamento recorrente."
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              onClick={() => setIsArchitectureModalOpen(true)}
-              className="flex items-center space-x-2 px-3.5 py-2.5 bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda rounded-2xl text-xs font-semibold transition"
-            >
-              <Database className="w-4 h-4 text-teal-700" />
-              <span>Como Funciona o Banco / RLS</span>
-            </button>
-
-            <button
-              onClick={() => setIsNewTenantModalOpen(true)}
-              className="bg-marca-escura text-white flex items-center space-x-2 px-4 py-2.5 font-bold rounded-2xl text-xs transition shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Cadastrar Nova Consultoria</span>
-            </button>
+            <Botao icone={Database} onClick={() => setIsArchitectureModalOpen(true)}>
+              Banco e RLS
+            </Botao>
+            <Botao variante="primario" icone={Plus} onClick={() => setIsNewTenantModalOpen(true)}>
+              Nova consultoria
+            </Botao>
           </div>
         </div>
 

@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDaOrdemDeServico, estadoDoContrato } from '@/components/ui/estados';
 import { 
   FinancialTransaction, 
   FinancialTransactionType, 
@@ -382,53 +384,29 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* Header & Title */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-superficie p-5 rounded-2xl border border-borda backdrop-blur-md">
-        <div>
-          <div className="flex items-center space-x-3">
-            <div className="bg-marca w-10 h-10 rounded-xl flex items-center justify-center shadow-sm">
-              <DollarSign className="w-6 h-6 text-tinta" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-tinta tracking-tight flex items-center space-x-2">
-                <span>Gestão Financeira & Fluxo de Caixa</span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-mono">
-                  PrevSafe Finance
-                </span>
-              </h1>
-              <p className="text-xs text-tinta-2">
-                Contas a pagar, contas a receber, DRE gerencial de SST e conciliação de contratos (MRR).
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Global Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => handleOpenNewModal('RECEIVABLE')}
-            className="px-3.5 py-2 rounded-xl bg-marca-escura hover:opacity-90 text-white text-xs font-semibold shadow-sm flex items-center space-x-1.5 transition active:scale-95 touch-manipulation"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Nova Receita</span>
-          </button>
-          <button
-            onClick={() => handleOpenNewModal('PAYABLE')}
-            className="px-3.5 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm flex items-center space-x-1.5 transition active:scale-95 touch-manipulation"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Nova Despesa</span>
-          </button>
-          <button
-            onClick={handleBatchContractBilling}
-            className="px-3.5 py-2 rounded-xl bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda text-xs font-semibold flex items-center space-x-1.5 transition active:scale-95 touch-manipulation"
-            title="Gera cobranças de mensalidade de todos os contratos SST ativos"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-teal-700" />
-            <span>Faturar Contratos (MRR)</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Comercial e financeiro"
+        titulo="Fluxo de caixa"
+        subtitulo="Contas a receber, a pagar e o resultado do mês. A mensalidade dos contratos entra pelo faturamento."
+        acoes={
+          <>
+            <Botao id="btn-new-receivable" variante="primario" icone={Plus} onClick={() => handleOpenNewModal('RECEIVABLE')}>
+              Nova receita
+            </Botao>
+            <Botao id="btn-new-payable" icone={Plus} onClick={() => handleOpenNewModal('PAYABLE')}>
+              Nova despesa
+            </Botao>
+            <Botao
+              id="btn-batch-contract-billing"
+              icone={RefreshCw}
+              onClick={handleBatchContractBilling}
+              title="Gera a cobrança da mensalidade de todos os contratos ativos"
+            >
+              Faturar contratos
+            </Botao>
+          </>
+        }
+      />
 
       {/* KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
@@ -1396,9 +1374,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                     <div>
                       <div className="flex items-center justify-between text-xs font-mono text-tinta-2 mb-1">
                         <span>{contract.contract_number}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda text-[10px]">
-                          {contract.status}
-                        </span>
+                        <Estado tom={estadoDoContrato(contract).tom}>{estadoDoContrato(contract).rotulo}</Estado>
                       </div>
                       <h4 className="text-sm font-bold text-tinta truncate" title={contract.title}>
                         {contract.title}
@@ -1458,9 +1434,9 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                     <div>
                       <div className="flex items-center justify-between text-xs font-mono text-tinta-2 mb-1">
                         <span>{os.os_number}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/30 text-[10px]">
-                          {os.status}
-                        </span>
+                        <Estado tom={estadoDaOrdemDeServico(os).tom}>
+                          {estadoDaOrdemDeServico(os).rotulo}
+                        </Estado>
                       </div>
                       <h4 className="text-sm font-bold text-tinta truncate" title={os.title}>
                         {os.title}
