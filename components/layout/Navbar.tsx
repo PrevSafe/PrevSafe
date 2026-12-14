@@ -221,7 +221,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Trocar a empresa em uso (Localizar empresas)"
             className="hidden sm:flex flex-1 lg:max-w-[400px] min-w-0 items-center gap-2.5 h-[38px] px-3 rounded-[9px] bg-petroleo text-white text-[13px] hover:brightness-110 transition text-left"
           >
-            <span className={`text-[10px] font-bold tracking-[0.09em] text-marca-clara shrink-0` /* contraste-ok: #8FD3A1 sobre o bg-petroleo desta pilula, 7,01 */}>EMPRESA</span>
+            <span className={`text-[11px] font-bold tracking-[0.09em] text-marca-clara shrink-0` /* contraste-ok: #8FD3A1 sobre o bg-petroleo desta pilula, 7,01 */}>EMPRESA</span>
             <span className="font-semibold truncate min-w-0 flex-1">
               {empresaEmUso
                 ? `${empresaEmUso.trade_name || empresaEmUso.legal_name}`
@@ -268,7 +268,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     >
                       <Plus className="w-4 h-4 text-marca-escura shrink-0" />
                       <span className="flex-1">Nova Ordem de Serviço</span>
-                      <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-fundo border border-borda text-tinta-2">Ctrl+N</kbd>
+                      <kbd className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-fundo border border-borda text-tinta-2">Ctrl+N</kbd>
                     </button>
                   )}
 
@@ -280,7 +280,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     >
                       <Search className="w-4 h-4 text-marca-escura shrink-0" />
                       <span className="flex-1">Busca rápida</span>
-                      <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-fundo border border-borda text-tinta-2">Ctrl+K</kbd>
+                      <kbd className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-fundo border border-borda text-tinta-2">Ctrl+K</kbd>
                     </button>
                   )}
 
@@ -384,7 +384,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotifs.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-700 text-[10px] font-bold text-white flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-700 text-[11px] font-bold text-white flex items-center justify-center">
                     {unreadNotifs.length}
                   </span>
                 )}
@@ -421,12 +421,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                         >
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-tinta">{notif.title}</span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-superficie-3 text-tinta font-mono">
+                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-superficie-3 text-tinta font-mono">
                               {notif.channel}
                             </span>
                           </div>
                           <p className="text-[11px] text-tinta mt-1 line-clamp-2">{notif.message}</p>
-                          <span className="text-[10px] text-tinta-2 mt-1 block">
+                          <span className="text-[11px] text-tinta-2 mt-1 block">
                             {formatTime(notif.sent_at)}
                           </span>
                         </div>
@@ -461,7 +461,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
                 <div className="text-left hidden sm:block">
                   <div className="text-xs font-semibold text-tinta leading-tight">{currentProfile.full_name}</div>
-                  <div className="text-[10px] text-marca-escura font-mono font-medium">{currentProfile.role}</div>
+                  <div className="text-[11px] text-marca-escura font-mono font-medium">{currentProfile.role}</div>
                 </div>
               </button>
 
@@ -469,7 +469,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {showRoleMenu && (
                 <div className="absolute right-0 mt-2 w-72 bg-superficie border border-borda rounded-xl shadow-sm z-50 p-2 text-tinta">
                   <div className="px-2 py-1.5 border-b border-borda">
-                    <div className="text-[10px] uppercase font-bold text-tinta-2">Alternar Perfil (RBAC Multi-Role)</div>
+                    <div className="text-[11px] uppercase font-bold text-tinta-2">Alternar Perfil (RBAC Multi-Role)</div>
                     <p className="text-[11px] text-tinta-2 mt-0.5">Teste o sistema com permissões reais:</p>
                   </div>
 
@@ -492,7 +492,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       >
                         <div>
                           <div className="font-semibold text-tinta">{r.label}</div>
-                          <div className="text-[10px] text-tinta-2">{r.desc}</div>
+                          <div className="text-[11px] text-tinta-2">{r.desc}</div>
                         </div>
                         {currentProfile.role === r.role && (
                           <CheckCircle2 className="w-4 h-4 text-marca-escura flex-shrink-0 ml-2" />
@@ -537,7 +537,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </button>
                   </div>
 
-                  <div className="pt-2 border-t border-borda mt-1 px-2 text-[10px] text-tinta-2">
+                  <div className="pt-2 border-t border-borda mt-1 px-2 text-[11px] text-tinta-2">
                     SaaS Multi-tenant: {organization.name}
                   </div>
                 </div>

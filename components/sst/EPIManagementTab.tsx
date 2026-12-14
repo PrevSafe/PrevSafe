@@ -462,43 +462,43 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
         {/* Sub-KPI summary counters */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-borda">
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <div className="text-tinta-2 text-[10px] uppercase font-bold flex items-center justify-between">
+            <div className="text-tinta-2 text-[11px] uppercase font-bold flex items-center justify-between">
               <span>EPIs no Catálogo</span>
               <Package className="w-3.5 h-3.5 text-teal-700" />
             </div>
             <div className="text-xl font-black text-tinta mt-1">{epiCatalog.length} itens</div>
-            <div className="text-[10px] text-marca-escura">Todos com CA Válido MTE</div>
+            <div className="text-[11px] text-marca-escura">Todos com CA Válido MTE</div>
           </div>
 
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <div className="text-tinta-2 text-[10px] uppercase font-bold flex items-center justify-between">
+            <div className="text-tinta-2 text-[11px] uppercase font-bold flex items-center justify-between">
               <span>Entregas Registradas</span>
               <UserCheck className="w-3.5 h-3.5 text-marca-escura" />
             </div>
             <div className="text-xl font-black text-marca-escura mt-1">{clientDeliveries.length} registros</div>
-            <div className="text-[10px] text-tinta-2">Empresa: {currentClient?.trade_name || 'Todas'}</div>
+            <div className="text-[11px] text-tinta-2">Empresa: {currentClient?.trade_name || 'Todas'}</div>
           </div>
 
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <div className="text-tinta-2 text-[10px] uppercase font-bold flex items-center justify-between">
+            <div className="text-tinta-2 text-[11px] uppercase font-bold flex items-center justify-between">
               <span>Entregas com Biometria</span>
               <Camera className="w-3.5 h-3.5 text-amber-700" />
             </div>
             <div className="text-xl font-black text-amber-700 mt-1">
               {clientDeliveries.filter(d => d.delivery_method === 'FACIAL_BIOMETRIC').length} com foto
             </div>
-            <div className="text-[10px] text-tinta-2">100% conformidade NR-06</div>
+            <div className="text-[11px] text-tinta-2">100% conformidade NR-06</div>
           </div>
 
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <div className="text-tinta-2 text-[10px] uppercase font-bold flex items-center justify-between">
+            <div className="text-tinta-2 text-[11px] uppercase font-bold flex items-center justify-between">
               <span>Estoque & Reposição</span>
               <AlertTriangle className="w-3.5 h-3.5 text-rose-700" />
             </div>
             <div className="text-xl font-black text-tinta mt-1">
               {epiCatalog.filter(i => i.stock_quantity <= (i.min_stock_alert || 10)).length} alertas
             </div>
-            <div className="text-[10px] text-rose-700">Reposição próxima</div>
+            <div className="text-[11px] text-rose-700">Reposição próxima</div>
           </div>
         </div>
       </div>
@@ -616,7 +616,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                           <Calendar className="w-3.5 h-3.5 text-tinta-2" />
                           <span>{del.delivery_date}</span>
                         </div>
-                        <span className="text-[10px] text-tinta-2">{del.delivery_time || '08:00'}</span>
+                        <span className="text-[11px] text-tinta-2">{del.delivery_time || '08:00'}</span>
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -624,7 +624,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                           {del.employee_name}
                         </div>
                         <div className="text-[11px] text-tinta-2">CPF: {del.employee_cpf} • {del.employee_job}</div>
-                        <div className="text-[10px] text-tinta-2">{del.employee_sector}</div>
+                        <div className="text-[11px] text-tinta-2">{del.employee_sector}</div>
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -633,7 +633,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                           <span>CA {del.ca_number}</span>
                         </div>
                         <div className="text-[11px] text-tinta font-medium">{del.epi_name}</div>
-                        <div className="text-[10px] text-tinta-2">{del.manufacturer} ({del.quantity} unid.)</div>
+                        <div className="text-[11px] text-tinta-2">{del.manufacturer} ({del.quantity} unid.)</div>
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -648,16 +648,16 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                             Ficha Física ({del.sheet_protocol_code || 'Assinado'})
                           </div>
                         )}
-                        <div className="text-[10px] text-tinta-2 mt-1">Por: {del.delivered_by_user_name}</div>
+                        <div className="text-[11px] text-tinta-2 mt-1">Por: {del.delivered_by_user_name}</div>
                       </td>
 
                       <td className="py-3.5 px-4">
                         <span className="font-mono text-[11px] text-tinta">{del.replacement_due_date || 'N/A'}</span>
-                        <div className="text-[10px] text-teal-700 font-medium">Conforme NR-06</div>
+                        <div className="text-[11px] text-teal-700 font-medium">Conforme NR-06</div>
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="space-y-0.5 text-[10px]">
+                        <div className="space-y-0.5 text-[11px]">
                           <div className="flex items-center gap-1 text-marca-escura">
                             <CheckCircle2 className="w-3 h-3" />
                             <span>Termo Aceito</span>
@@ -680,7 +680,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                             />
                           </div>
                         ) : (
-                          <span className="text-[10px] text-tinta-2 font-mono">Ficha Arquivada</span>
+                          <span className="text-[11px] text-tinta-2 font-mono">Ficha Arquivada</span>
                         )}
                       </td>
                     </tr>
@@ -760,7 +760,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                       <span className="px-2.5 py-1 bg-amber-500/20 text-amber-800 font-mono font-bold text-xs rounded border border-amber-500/30">
                         CA {item.ca_number}
                       </span>
-                      <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[10px] font-semibold rounded">
+                      <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[11px] font-semibold rounded">
                         {item.protection_type}
                       </span>
                     </div>
@@ -798,21 +798,21 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
 
                   <div className="grid grid-cols-2 gap-2 text-[11px] text-tinta-2 pt-1">
                     <div>
-                      <span className="text-tinta-2 block text-[10px]">Validade CA MTE:</span>
+                      <span className="text-tinta-2 block text-[11px]">Validade CA MTE:</span>
                       <span className="font-semibold text-tinta font-mono">{item.ca_validity_date}</span>
                     </div>
                     <div>
-                      <span className="text-tinta-2 block text-[10px]">Troca Recomendada:</span>
+                      <span className="text-tinta-2 block text-[11px]">Troca Recomendada:</span>
                       <span className="font-semibold text-tinta">{item.standard_validity_days} dias</span>
                     </div>
                     <div>
-                      <span className="text-tinta-2 block text-[10px]">Estoque Atual:</span>
+                      <span className="text-tinta-2 block text-[11px]">Estoque Atual:</span>
                       <span className={`font-bold font-mono ${item.stock_quantity <= (item.min_stock_alert || 10) ? 'text-rose-700' : 'text-marca-escura'}`}>
                         {item.stock_quantity} unidades
                       </span>
                     </div>
                     <div>
-                      <span className="text-tinta-2 block text-[10px]">Cód. eSocial Tab 24:</span>
+                      <span className="text-tinta-2 block text-[11px]">Cód. eSocial Tab 24:</span>
                       <span className="font-mono text-tinta">{item.esocial_code_table_24 || '01.01.001'}</span>
                     </div>
                   </div>
@@ -849,7 +849,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
           <div className="bg-superficie p-4 rounded-xl border border-borda flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
             <div className="flex flex-wrap items-center gap-3">
               <div>
-                <label className="block text-[10px] uppercase font-bold text-tinta-2 mb-1">
+                <label className="block text-[11px] uppercase font-bold text-tinta-2 mb-1">
                   Selecione o Colaborador para a Ficha:
                 </label>
                 <select
@@ -909,12 +909,12 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
             {/* Employer and Employee Info Grid */}
             <div className="grid grid-cols-2 gap-4 border border-slate-400 p-3 rounded-lg bg-slate-50">
               <div>
-                <p className="text-[10px] text-tinta-2 uppercase font-bold">Empregador / Tomador de Serviços:</p>
+                <p className="text-[11px] text-tinta-2 uppercase font-bold">Empregador / Tomador de Serviços:</p>
                 <p className="font-bold text-slate-900">{currentClient?.legal_name || 'EMPRESA CONTRATANTE LTDA'}</p>
                 <p className="text-tinta-2">CNPJ: {currentClient?.document_number || '—'}</p>
               </div>
               <div>
-                <p className="text-[10px] text-tinta-2 uppercase font-bold">Colaborador / Empregado:</p>
+                <p className="text-[11px] text-tinta-2 uppercase font-bold">Colaborador / Empregado:</p>
                 {sheetEmployeeId ? (
                   (() => {
                     const target = clientEmployees.find(e => e.id === sheetEmployeeId);
@@ -937,7 +937,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
             </div>
 
             {/* Legal Commitment Statement */}
-            <div className="border border-slate-300 p-3 rounded-lg bg-amber-50/50 text-[10px] text-slate-700 leading-relaxed text-justify space-y-1">
+            <div className="border border-slate-300 p-3 rounded-lg bg-amber-50/50 text-[11px] text-slate-700 leading-relaxed text-justify space-y-1">
               <p className="font-bold text-slate-900">DECLARAÇÃO E TERMO DE COMPROMISSO DO EMPREGADO:</p>
               <p>
                 1. Declaro ter recebido gratuitamente da empresa os Equipamentos de Proteção Individual (EPI) abaixo relacionados, novos e em perfeitas condições de uso, com seus respectivos Certificados de Aprovação (CA) válidos pelo Ministério do Trabalho e Emprego (MTE).
@@ -954,7 +954,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
             <div>
               <p className="font-bold text-slate-900 mb-2 text-xs uppercase">Relação de Equipamentos Fornecidos:</p>
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse border border-slate-400 text-[10px]">
+                <table className="w-full border-collapse border border-slate-400 text-[11px]">
                   <thead>
                     <tr className="bg-slate-200 text-slate-800 font-bold text-left">
                       <th className="border border-slate-400 p-1.5 w-16">Data</th>
@@ -974,16 +974,16 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                         <td className="border border-slate-400 p-1.5 text-center font-mono font-bold">{del.ca_number}</td>
                         <td className="border border-slate-400 p-1.5">
                           <div className="font-semibold">{del.epi_name}</div>
-                          <div className="text-tinta-2 text-[9px]">{del.manufacturer}</div>
+                          <div className="text-tinta-2 text-[11px]">{del.manufacturer}</div>
                         </td>
                         <td className="border border-slate-400 p-1.5">{del.delivery_reason}</td>
                         <td className="border border-slate-400 p-1.5 text-center">
                           {del.delivery_method === 'FACIAL_BIOMETRIC' ? (
-                            <span className="text-[9px] text-marca-escura font-bold font-mono">
+                            <span className="text-[11px] text-marca-escura font-bold font-mono">
                               [AUTENTICADO VIA BIOMETRIA FACIAL]
                             </span>
                           ) : (
-                            <span className="text-tinta-2 text-[9px]">______________________</span>
+                            <span className="text-tinta-2 text-[11px]">______________________</span>
                           )}
                         </td>
                       </tr>
@@ -1006,7 +1006,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
             </div>
 
             {/* Bottom Signatures Block */}
-            <div className="pt-8 grid grid-cols-2 gap-12 text-center text-[10px]">
+            <div className="pt-8 grid grid-cols-2 gap-12 text-center text-[11px]">
               <div>
                 <div className="border-t border-borda pt-1 font-bold text-slate-900">
                   {sheetEmployeeId ? clientEmployees.find(e => e.id === sheetEmployeeId)?.name : 'Assinatura do Empregado'}

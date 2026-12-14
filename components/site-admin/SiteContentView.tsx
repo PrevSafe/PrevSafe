@@ -398,7 +398,7 @@ export const SiteContentView: React.FC<{ onNavigate: (view: string) => void }> =
                     </td>
                     <td className="py-3 px-4 hidden lg:table-cell text-tinta-2">{p.categoria || '—'}</td>
                     <td className="py-3 px-4">
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
                         p.status === 'PUBLICADO'
                           ? 'bg-marca-suave text-marca-escura border border-marca-borda'
                           : 'bg-superficie-3 text-tinta border border-borda'

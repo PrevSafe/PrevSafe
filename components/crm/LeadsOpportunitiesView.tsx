@@ -287,7 +287,7 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
               </div>
 
               <div className="pt-3.5 border-t border-borda flex items-center justify-between">
-                <span className="text-[10px] text-tinta-2 font-mono">
+                <span className="text-[11px] text-tinta-2 font-mono">
                   {formatDate(lead.created_at)}
                 </span>
                 <button
@@ -352,12 +352,12 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
                             <span className="text-xs font-semibold text-marca-escura">
                               R$ {opp.estimated_value.toLocaleString('pt-BR')}
                             </span>
-                            <span className="text-[10px] font-bold text-teal-800 font-mono bg-teal-500/10 px-1.5 py-0.5 rounded border border-teal-500/20">
+                            <span className="text-[11px] font-bold text-teal-800 font-mono bg-teal-500/10 px-1.5 py-0.5 rounded border border-teal-500/20">
                               {opp.probability}% prob.
                             </span>
                           </div>
 
-                          <div className="flex items-center justify-between text-[10px] text-tinta-2 pt-1.5 border-t border-borda">
+                          <div className="flex items-center justify-between text-[11px] text-tinta-2 pt-1.5 border-t border-borda">
                             <span>Previsão: {formatDate(opp.expected_close_date)}</span>
                             
                             {/* Quick Advance Stage Button */}

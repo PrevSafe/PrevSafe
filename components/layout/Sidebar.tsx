@@ -182,7 +182,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Empresa em uso: o dado que muda o significado de tudo abaixo. */}
       <div className="px-3 pt-3 pb-2">
-        <div className="text-[10px] font-bold tracking-[0.11em] text-tinta-3 uppercase mb-1.5">
+        <div className="text-[11px] font-bold tracking-[0.11em] text-tinta-3 uppercase mb-1.5">
           Empresa em uso
         </div>
         <button
@@ -198,7 +198,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span className="block text-[12.5px] font-bold text-tinta truncate">
               {empresaEmUso ? empresaEmUso.trade_name || empresaEmUso.legal_name : 'Selecionar empresa'}
             </span>
-            <span className="block text-[10.5px] text-tinta-3 truncate">
+            <span className="block text-[11px] text-tinta-3 truncate">
               {empresaEmUso
                 ? `${empresas.length} ativa${empresas.length === 1 ? '' : 's'} · trocar`
                 : `${empresas.length} cadastradas`}
@@ -219,7 +219,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <Search className="w-3.5 h-3.5 flex-shrink-0" />
             <span className="flex-1 text-left truncate">Ir para…</span>
-            <span className="text-[10px] px-1.5 py-px rounded border border-borda bg-superficie text-tinta-3 font-mono">
+            <span className="text-[11px] px-1.5 py-px rounded border border-borda bg-superficie text-tinta-3 font-mono">
               Ctrl K
             </span>
           </button>
@@ -241,7 +241,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 aria-expanded={aberto}
                 aria-controls={idLista}
                 title={sec.hint}
-                className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold tracking-[0.1em] uppercase transition ${
+                className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[11px] font-bold tracking-[0.1em] uppercase transition ${
                   temTelaAtiva ? 'text-tinta' : 'text-tinta-3'
                 } hover:bg-superficie-2 hover:text-tinta`}
               >
@@ -290,7 +290,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {contagem && (
                           <span
-                            className={`text-[10.5px] px-1.5 py-px rounded-full font-bold tabular-nums flex-shrink-0 ${
+                            className={`text-[11px] px-1.5 py-px rounded-full font-bold tabular-nums flex-shrink-0 ${
                               item.badgeColor || 'bg-superficie-3 text-tinta-2'
                             }`}
                           >
@@ -298,7 +298,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           </span>
                         )}
                         {item.badge && !contagem && (
-                          <span className="text-[10.5px] text-tinta-3 flex-shrink-0" aria-hidden="true">
+                          <span className="text-[11px] text-tinta-3 flex-shrink-0" aria-hidden="true">
                             {item.badge}
                           </span>
                         )}

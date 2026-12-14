@@ -155,7 +155,7 @@ export const ExecutiveDashboard: React.FC<{ onNavigate: (view: string) => void }
           lote do eSocial --, que antes competia com o resumo pelo mesmo
           espaco no topo. */}
       <div className="pt-1">
-        <div className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-tinta-3">
+        <div className="text-[11px] font-bold uppercase tracking-[0.11em] text-tinta-3">
           Análise da consultoria
         </div>
       </div>
@@ -164,7 +164,7 @@ export const ExecutiveDashboard: React.FC<{ onNavigate: (view: string) => void }
           dentro de um card: sobrepor caixa em caixa some com a hierarquia. */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-tinta-3">
+          <div className="text-[11px] font-bold uppercase tracking-[0.11em] text-tinta-3">
             Painel executivo
           </div>
           <h1 className="font-titulo text-[26px] font-bold tracking-tight text-tinta mt-1">
@@ -285,14 +285,14 @@ export const ExecutiveDashboard: React.FC<{ onNavigate: (view: string) => void }
               <div>
                 <div className="flex items-center space-x-2">
                   <h2 className="text-base font-bold text-tinta tracking-tight">Status de Envio eSocial (SST Oficial)</h2>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border uppercase tracking-wider ${
                     esocialConfig.environment === 'PRODUCAO' 
                       ? 'bg-marca-suave text-marca-escura border-marca-borda' 
                       : 'bg-amber-500/10 text-amber-800 border-amber-500/30'
                   }`}>
                     Ambiente {esocialConfig.environment === 'PRODUCAO' ? 'Produção' : 'Homologação'}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono text-tinta bg-superficie-2 border border-borda">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono text-tinta bg-superficie-2 border border-borda">
                     Certificado A1 {esocialConfig.certificate.status === 'VALID' ? '✅ Válido' : '⚠️ Pendente'}
                   </span>
                 </div>

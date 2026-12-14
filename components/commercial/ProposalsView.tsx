@@ -550,11 +550,11 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                       R$ {prop.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
                     {prop.discount > 0 && (
-                      <span className="text-[10px] text-rose-700 block font-medium">
+                      <span className="text-[11px] text-rose-700 block font-medium">
                         Desc: -R$ {prop.discount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                       </span>
                     )}
-                    <span className="text-[10px] text-tinta-2 mt-1 block">
+                    <span className="text-[11px] text-tinta-2 mt-1 block">
                       Validade: {dataDoRegistro(prop.valid_until)}
                     </span>
                   </div>
@@ -853,7 +853,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                     <span className="font-bold text-tinta text-xs">
                       Catálogo de Serviços de Normas Regulamentadoras (NRs)
                     </span>
-                    <span className="text-[10px] text-tinta-2 bg-superficie-2 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] text-tinta-2 bg-superficie-2 px-2 py-0.5 rounded-full">
                       {filteredCatalog.length} disponíveis
                     </span>
                   </div>
@@ -893,7 +893,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                         key={cat.key}
                         type="button"
                         onClick={() => setCatalogCategory(cat.key)}
-                        className={`px-2.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-medium transition ${
                           catalogCategory === cat.key
                             ? 'bg-teal-700 text-white font-bold'
                             : 'bg-superficie text-tinta-2 hover:text-tinta border border-borda'
@@ -922,10 +922,10 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                       >
                         <div>
                           <div className="flex items-center justify-between gap-1">
-                            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-800 border border-teal-500/20">
+                            <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-800 border border-teal-500/20">
                               {tmpl.code}
                             </span>
-                            <span className="text-[10px] text-tinta-2 flex items-center gap-1 font-mono">
+                            <span className="text-[11px] text-tinta-2 flex items-center gap-1 font-mono">
                               <Clock className="w-2.5 h-2.5" />
                               {tmpl.default_duration_days}d
                             </span>
@@ -933,7 +933,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                           <h4 className="font-bold text-tinta text-[11px] mt-1.5 line-clamp-1 group-hover:text-teal-700 transition">
                             {tmpl.name}
                           </h4>
-                          <p className="text-[10px] text-tinta-2 line-clamp-2 mt-0.5">
+                          <p className="text-[11px] text-tinta-2 line-clamp-2 mt-0.5">
                             {tmpl.description}
                           </p>
                         </div>
@@ -942,7 +942,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                           <span className="font-mono text-[11px] font-bold text-marca-escura">
                             R$ {tmpl.default_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                           </span>
-                          <span className="text-[10px] font-semibold text-teal-700 flex items-center space-x-1 group-hover:translate-x-0.5 transition">
+                          <span className="text-[11px] font-semibold text-teal-700 flex items-center space-x-1 group-hover:translate-x-0.5 transition">
                             <span>{isAlreadyAdded ? '+ Incluir Outro' : '+ Selecionar'}</span>
                           </span>
                         </div>
@@ -967,13 +967,13 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                   {/* Batch Discount Quick Helpers */}
                   {builderItems.length > 0 && (
                     <div className="flex items-center gap-1.5 self-start sm:self-auto bg-fundo px-2.5 py-1 rounded-xl border border-borda">
-                      <span className="text-[10px] text-tinta-2 font-medium">Aplicar Desconto em Todos:</span>
+                      <span className="text-[11px] text-tinta-2 font-medium">Aplicar Desconto em Todos:</span>
                       {[0, 5, 10, 15, 20].map(pct => (
                         <button
                           key={pct}
                           type="button"
                           onClick={() => handleApplyBatchDiscountToAllItems(pct)}
-                          className="px-2 py-0.5 rounded bg-superficie hover:bg-teal-50 text-tinta-2 text-[10px] font-mono border border-borda transition"
+                          className="px-2 py-0.5 rounded bg-superficie hover:bg-teal-50 text-tinta-2 text-[11px] font-mono border border-borda transition"
                           title={`Aplicar ${pct}% de desconto em todos os itens`}
                         >
                           {pct}%
@@ -1001,7 +1001,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                           {/* Top Row: Service Name & Actions (Clean responsive containment) */}
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                             <div className="flex items-center gap-2 min-w-0 flex-1">
-                              <span className="w-6 h-6 rounded-lg bg-superficie-2 text-tinta flex items-center justify-center font-mono text-[10px] font-bold flex-shrink-0">
+                              <span className="w-6 h-6 rounded-lg bg-superficie-2 text-tinta flex items-center justify-center font-mono text-[11px] font-bold flex-shrink-0">
                                 {idx + 1}
                               </span>
                               <input
@@ -1018,7 +1018,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                                 <button
                                   type="button"
                                   onClick={() => handleResetItemToCatalog(idx)}
-                                  className="p-1.5 px-2 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded-lg transition text-[10px] flex items-center space-x-1 border border-borda"
+                                  className="p-1.5 px-2 text-tinta-2 hover:text-teal-700 hover:bg-superficie-2 rounded-lg transition text-[11px] flex items-center space-x-1 border border-borda"
                                   title="Restaurar preço e descrição original do catálogo"
                                 >
                                   <RotateCcw className="w-3 h-3" />
@@ -1028,7 +1028,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                               <button
                                 type="button"
                                 onClick={() => handleDuplicateItem(idx)}
-                                className="p-1.5 px-2 text-tinta-2 hover:text-tinta hover:bg-superficie-2 rounded-lg transition text-[10px] flex items-center space-x-1 border border-borda"
+                                className="p-1.5 px-2 text-tinta-2 hover:text-tinta hover:bg-superficie-2 rounded-lg transition text-[11px] flex items-center space-x-1 border border-borda"
                                 title="Duplicar Item"
                               >
                                 <Copy className="w-3 h-3" />
@@ -1048,7 +1048,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
 
                           {/* Middle Row: Editable Description */}
                           <div>
-                            <label className="block text-[10px] font-semibold text-tinta-2 mb-1">
+                            <label className="block text-[11px] font-semibold text-tinta-2 mb-1">
                               Descrição do Escopo Técnico & Metodologia (Totalmente Editável):
                             </label>
                             <textarea
@@ -1064,7 +1064,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 p-3 bg-superficie rounded-xl border border-borda">
                             {/* Quantity */}
                             <div>
-                              <label className="block text-[10px] font-semibold text-tinta-2 mb-1">
+                              <label className="block text-[11px] font-semibold text-tinta-2 mb-1">
                                 Quantidade (Un/GHEs)
                               </label>
                               <input
@@ -1079,11 +1079,11 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                             {/* Unit Price */}
                             <div>
                               <div className="flex items-center justify-between mb-1">
-                                <label className="text-[10px] font-semibold text-tinta-2">
+                                <label className="text-[11px] font-semibold text-tinta-2">
                                   Preço Unitário (R$)
                                 </label>
                                 {item.original_price && item.original_price !== item.unit_price && (
-                                  <span className="text-[9px] text-tinta-2 line-through font-mono">
+                                  <span className="text-[11px] text-tinta-2 line-through font-mono">
                                     R${item.original_price}
                                   </span>
                                 )}
@@ -1101,14 +1101,14 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                             {/* Item Discount Controls */}
                             <div>
                               <div className="flex items-center justify-between mb-1">
-                                <label className="text-[10px] font-semibold text-tinta-2">
+                                <label className="text-[11px] font-semibold text-tinta-2">
                                   Desconto do Item
                                 </label>
                                 <div className="flex items-center bg-fundo rounded border border-borda p-0.5">
                                   <button
                                     type="button"
                                     onClick={() => handleUpdateItemField(idx, 'discount_type', 'PERCENT')}
-                                    className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                                    className={`px-1.5 py-0.2 rounded text-[11px] font-bold ${
                                       item.discount_type === 'PERCENT' ? 'bg-teal-700 text-white' : 'text-tinta hover:text-tinta'
                                     }`}
                                   >
@@ -1117,7 +1117,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                                   <button
                                     type="button"
                                     onClick={() => handleUpdateItemField(idx, 'discount_type', 'FIXED')}
-                                    className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                                    className={`px-1.5 py-0.2 rounded text-[11px] font-bold ${
                                       item.discount_type === 'FIXED' ? 'bg-teal-700 text-white' : 'text-tinta hover:text-tinta'
                                     }`}
                                   >
@@ -1141,7 +1141,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                                     key={pct}
                                     type="button"
                                     onClick={() => handleSetQuickItemDiscount(idx, pct)}
-                                    className="px-1 py-0.5 bg-fundo hover:bg-superficie-2 text-[9px] font-mono text-tinta-2 hover:text-tinta rounded border border-borda"
+                                    className="px-1 py-0.5 bg-fundo hover:bg-superficie-2 text-[11px] font-mono text-tinta-2 hover:text-tinta rounded border border-borda"
                                   >
                                     {pct}%
                                   </button>
@@ -1151,10 +1151,10 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
 
                             {/* Net Row Total */}
                             <div className="p-2 bg-marca-suave border border-marca-borda rounded-xl flex flex-col justify-between text-right">
-                              <div className="flex items-center justify-between text-[10px]">
+                              <div className="flex items-center justify-between text-[11px]">
                                 <span className="text-tinta-2">Total Líquido:</span>
                                 {hasDiscount && (
-                                  <span className="text-rose-700 font-mono text-[9px]">
+                                  <span className="text-rose-700 font-mono text-[11px]">
                                     -R${item.discount?.toFixed(0)}
                                   </span>
                                 )}
@@ -1184,7 +1184,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                         <button
                           type="button"
                           onClick={() => setGlobalDiscountType('FIXED')}
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             globalDiscountType === 'FIXED' ? 'bg-teal-700 text-white' : 'text-tinta'
                           }`}
                         >
@@ -1193,7 +1193,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                         <button
                           type="button"
                           onClick={() => setGlobalDiscountType('PERCENT')}
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             globalDiscountType === 'PERCENT' ? 'bg-teal-700 text-white' : 'text-tinta'
                           }`}
                         >
@@ -1211,7 +1211,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                         placeholder="0"
                       />
                     </div>
-                    <span className="text-[10px] text-tinta-2 mt-1 block">
+                    <span className="text-[11px] text-tinta-2 mt-1 block">
                       Aplicado sobre o saldo após descontos unitários.
                     </span>
                   </div>
@@ -1228,7 +1228,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                       onChange={(e) => setBuilderValidityDays(Number(e.target.value))}
                       className="w-full px-3 py-2 bg-superficie border border-borda rounded-xl text-xs font-mono text-tinta focus:outline-none focus:border-teal-500"
                     />
-                    <span className="text-[10px] text-tinta-2 mt-1 block">
+                    <span className="text-[11px] text-tinta-2 mt-1 block">
                       Padrão comercial: 30 dias corridos.
                     </span>
                   </div>
@@ -1245,7 +1245,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                       onChange={(e) => setBuilderNotes(e.target.value)}
                       className="w-full px-3 py-2 bg-superficie border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
                     />
-                    <span className="text-[10px] text-tinta-2 mt-1 block">
+                    <span className="text-[11px] text-tinta-2 mt-1 block">
                       Escopo, premissas ou exclusões. A forma de pagamento vai em Condições de pagamento, abaixo do total.
                     </span>
                   </div>
@@ -1254,28 +1254,28 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                 {/* Final Summary Bento Box */}
                 <div className="p-4 bg-superficie rounded-2xl border border-borda grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-tinta-2 block">Subtotal Bruto</span>
+                    <span className="text-[11px] uppercase font-bold text-tinta-2 block">Subtotal Bruto</span>
                     <span className="font-mono text-tinta font-bold text-sm">
                       R$ {grossSubtotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-rose-700 block">Descontos Totais</span>
+                    <span className="text-[11px] uppercase font-bold text-rose-700 block">Descontos Totais</span>
                     <span className="font-mono text-rose-700 font-bold text-sm">
                       - R$ {totalDiscount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-teal-700 block">Economia Cliente</span>
+                    <span className="text-[11px] uppercase font-bold text-teal-700 block">Economia Cliente</span>
                     <span className="font-mono text-teal-700 font-bold text-sm">
                       {totalSavingsPercentage}%
                     </span>
                   </div>
 
                   <div className="p-2.5 bg-marca-suave rounded-xl border border-marca-borda text-right">
-                    <span className="text-[10px] uppercase font-bold text-marca-escura block">Total Final Líquido</span>
+                    <span className="text-[11px] uppercase font-bold text-marca-escura block">Total Final Líquido</span>
                     <span className="font-mono text-base font-bold text-marca-escura">
                       R$ {netTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
@@ -1369,7 +1369,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
               >
                 <div>
                   <div className="font-bold text-tinta">📱 Abrir no WhatsApp</div>
-                  <div className="text-[10px] text-marca-escura">Abre o WhatsApp com a mensagem pronta para você enviar</div>
+                  <div className="text-[11px] text-marca-escura">Abre o WhatsApp com a mensagem pronta para você enviar</div>
                 </div>
                 <Send className="w-4 h-4 text-marca-escura" />
               </button>
@@ -1380,7 +1380,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
               >
                 <div>
                   <div className="font-bold text-tinta">✉️ Abrir no E-mail</div>
-                  <div className="text-[10px] text-teal-700">Abre seu programa de e-mail com a mensagem pronta</div>
+                  <div className="text-[11px] text-teal-700">Abre seu programa de e-mail com a mensagem pronta</div>
                 </div>
                 <Send className="w-4 h-4 text-teal-700" />
               </button>

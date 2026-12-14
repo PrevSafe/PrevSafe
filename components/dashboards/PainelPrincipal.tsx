@@ -589,7 +589,7 @@ export function PainelPrincipal({ onNavigate }: { onNavigate: (view: string) => 
               Precisa de você hoje
             </h2>
             {fila.length > 0 && (
-              <span className="text-[10.5px] font-bold px-2 py-px rounded-full bg-superficie-3 text-tinta-2 tabular-nums">
+              <span className="text-[11px] font-bold px-2 py-px rounded-full bg-superficie-3 text-tinta-2 tabular-nums">
                 {fila.length}
               </span>
             )}

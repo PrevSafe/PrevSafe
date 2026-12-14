@@ -73,7 +73,7 @@ export const CatAbsencesView: React.FC<CatAbsencesViewProps> = ({ onNavigate }) 
             <span className="text-[11px] font-medium text-tinta-2 block">Total de CATs Registradas</span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-lg font-black text-tinta">{clientCats.length}</span>
-              <span className="text-[10px] text-tinta-2">registros</span>
+              <span className="text-[11px] text-tinta-2">registros</span>
             </div>
           </div>
 
@@ -81,7 +81,7 @@ export const CatAbsencesView: React.FC<CatAbsencesViewProps> = ({ onNavigate }) 
             <span className="text-[11px] font-medium text-tinta-2 block">Transmitidas ao eSocial</span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-lg font-black text-marca-escura">{transmittedCats}</span>
-              <span className="text-[10px] text-marca-escura">com recibo</span>
+              <span className="text-[11px] text-marca-escura">com recibo</span>
             </div>
           </div>
 
@@ -89,7 +89,7 @@ export const CatAbsencesView: React.FC<CatAbsencesViewProps> = ({ onNavigate }) 
             <span className="text-[11px] font-medium text-tinta-2 block">Afastamentos Registrados</span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-lg font-black text-rose-700">{clientAbsences.length}</span>
-              <span className="text-[10px] text-tinta-2">atestados/licenças</span>
+              <span className="text-[11px] text-tinta-2">atestados/licenças</span>
             </div>
           </div>
 
@@ -99,12 +99,12 @@ export const CatAbsencesView: React.FC<CatAbsencesViewProps> = ({ onNavigate }) 
               {pendingCats > 0 ? (
                 <>
                   <span className="text-lg font-black text-amber-700">{pendingCats} pendentes</span>
-                  <span className="text-[10px] text-amber-700">atenção ao prazo</span>
+                  <span className="text-[11px] text-amber-700">atenção ao prazo</span>
                 </>
               ) : (
                 <>
                   <span className="text-lg font-black text-marca-escura">100% Em Dia</span>
-                  <span className="text-[10px] text-marca-escura">sem pendências</span>
+                  <span className="text-[11px] text-marca-escura">sem pendências</span>
                 </>
               )}
             </div>

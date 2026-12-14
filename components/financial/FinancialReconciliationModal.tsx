@@ -106,7 +106,7 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
         <form onSubmit={handleConfirm} className="p-5 space-y-4 text-xs">
           <div className="p-3.5 bg-fundo rounded-xl border border-borda space-y-2">
             <div className="flex items-center justify-between">
-              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+              <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                 transaction.type === 'RECEIVABLE' ? 'bg-marca-suave text-marca-escura' : 'bg-rose-500/20 text-rose-800'
               }`}>
                 {transaction.type === 'RECEIVABLE' ? 'Receita a Receber' : 'Despesa a Pagar'}

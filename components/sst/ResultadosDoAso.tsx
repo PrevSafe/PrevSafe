@@ -104,13 +104,13 @@ export const ResultadosDoAso: React.FC<Props> = ({ employee, aso }) => {
     return (
       <div className="pl-3 border-l border-rose-500/30 space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 flex items-center gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700 flex items-center gap-1">
             <Stethoscope className="w-3 h-3" /> Prontuário (papel Saúde)
           </span>
           <button
             type="button"
             onClick={abrirEdicao}
-            className="text-[10px] font-semibold text-rose-700 hover:text-rose-800 flex items-center gap-1"
+            className="text-[11px] font-semibold text-rose-700 hover:text-rose-800 flex items-center gap-1"
           >
             <Edit3 className="w-3 h-3" /> {registro ? 'Editar resultados' : 'Lançar resultados'}
           </button>
@@ -141,7 +141,7 @@ export const ResultadosDoAso: React.FC<Props> = ({ employee, aso }) => {
     <div className="pl-3 border-l border-rose-500/40 space-y-2">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <label className="space-y-0.5">
-          <span className="text-[10px] font-semibold text-tinta-2">Conclusão clínica</span>
+          <span className="text-[11px] font-semibold text-tinta-2">Conclusão clínica</span>
           <select
             value={conclusao}
             onChange={(e) => setConclusao(e.target.value as ExamResultRecord['aso_result'])}
@@ -154,7 +154,7 @@ export const ResultadosDoAso: React.FC<Props> = ({ employee, aso }) => {
         </label>
         {conclusao === 'APTO_COM_RESTRICAO' && (
           <label className="space-y-0.5">
-            <span className="text-[10px] font-semibold text-tinta-2">Restrição</span>
+            <span className="text-[11px] font-semibold text-tinta-2">Restrição</span>
             <input
               type="text"
               value={restricao}

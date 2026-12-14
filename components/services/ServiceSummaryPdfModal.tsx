@@ -131,7 +131,7 @@ export const ServiceSummaryPdfModal: React.FC<ServiceSummaryPdfModalProps> = ({
             <div>
               <div className="flex items-center space-x-2">
                 <h2 className="text-base font-bold text-tinta">Exportação de Resumo de Ordens de Serviço em PDF</h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-marca-suave text-marca-escura border border-marca-borda uppercase">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-marca-suave text-marca-escura border border-marca-borda uppercase">
                   PDF Vetorial Oficial
                 </span>
               </div>
@@ -231,7 +231,7 @@ export const ServiceSummaryPdfModal: React.FC<ServiceSummaryPdfModalProps> = ({
                   <div className="mt-3 p-4 bg-superficie rounded-xl border border-borda space-y-2 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-marca-escura">{sel.os_number}</span>
-                      <span className={`px-2 py-0.5 rounded-full border text-[10px] ${TOM_PDF[estadoDaOrdemDeServico(sel).tom]}`}>{estadoDaOrdemDeServico(sel).rotulo}</span>
+                      <span className={`px-2 py-0.5 rounded-full border text-[11px] ${TOM_PDF[estadoDaOrdemDeServico(sel).tom]}`}>{estadoDaOrdemDeServico(sel).rotulo}</span>
                     </div>
                     <div className="text-tinta font-medium">{sel.title}</div>
                     <div className="text-tinta-2 flex flex-wrap gap-4 pt-1">
@@ -334,7 +334,7 @@ export const ServiceSummaryPdfModal: React.FC<ServiceSummaryPdfModalProps> = ({
                         <span className="text-tinta">{os.title}</span>{' '}
                         <span className="text-tinta-2">({client?.trade_name})</span>
                       </div>
-                      <span className="text-[10px] px-2 py-0.5 rounded font-mono bg-superficie-2 text-tinta">
+                      <span className="text-[11px] px-2 py-0.5 rounded font-mono bg-superficie-2 text-tinta">
                         {estadoDaOrdemDeServico(os).rotulo}
                       </span>
                     </label>

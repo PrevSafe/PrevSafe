@@ -149,7 +149,7 @@ export const NotificationsView: React.FC<{ onNavigate: (view: string) => void }>
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
                   <span className="font-bold text-xs text-tinta">{n.title}</span>
-                  <span className="text-[10px] font-mono font-bold bg-fundo text-tinta px-2 py-0.5 rounded-full border border-borda">
+                  <span className="text-[11px] font-mono font-bold bg-fundo text-tinta px-2 py-0.5 rounded-full border border-borda">
                     {n.channel}
                   </span>
                   {n.status === 'UNREAD' && (

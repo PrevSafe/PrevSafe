@@ -640,7 +640,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                   <label className="block text-tinta font-bold">
                     Abordagem empregada <span className="text-tinta-2 font-normal">(subitem 17.3.1.1)</span>
                   </label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     A norma admite as quatro, conforme o risco e os requisitos legais. Não há uma
                     correta: há a que você usou, e ela vai para o documento.
                   </p>
@@ -700,7 +700,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
               <div className="p-3 bg-fundo rounded-xl border border-borda space-y-3">
                 <div>
                   <label className="block text-tinta font-bold">Conclusão por aspecto</label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     Um por capítulo da NR-17. Aspecto sem conclusão é aspecto não avaliado, e sai como
                     pendência — ausência não é &quot;adequado&quot;.
                   </p>
@@ -715,7 +715,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                             {asp.rotulo}
                             <span className="text-tinta-2 font-normal"> · {asp.fonte}</span>
                           </p>
-                          <p className="text-[10px] text-tinta-2">{asp.ajuda}</p>
+                          <p className="text-[11px] text-tinta-2">{asp.ajuda}</p>
                         </div>
                         <div className="flex gap-1.5">
                           {(Object.keys(CONCLUSAO_POR_EXTENSO) as ConclusaoDoAspecto[]).map((k) => (
@@ -723,7 +723,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                               key={k}
                               type="button"
                               onClick={() => definirAspecto(asp.chave, 'conclusao', k)}
-                              className={`px-2 py-1 rounded-lg border text-[10px] font-semibold transition-colors ${
+                              className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
                                 atual.conclusao === k
                                   ? k === 'INADEQUADO'
                                     ? 'bg-rose-700 text-white border-rose-400'
@@ -760,7 +760,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                   <label className="block text-tinta font-bold">
                     Medidas de prevenção <span className="text-tinta-2 font-normal">(subitem 17.4.3.1)</span>
                   </label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     Devem incluir <strong className="text-tinta-2">duas ou mais</strong> das
                     alternativas. Quando não for possível adotar as das alíneas &quot;c&quot; e
                     &quot;d&quot;, as das alíneas &quot;a&quot; e &quot;b&quot; tornam-se
@@ -782,7 +782,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                 ))}
                 {inadequadosNoForm.length > 0
                   && form.prevention_measures.length < NR17_MINIMO_DE_ALTERNATIVAS && (
-                  <p className="text-[10px] text-amber-700 flex items-start gap-1.5">
+                  <p className="text-[11px] text-amber-700 flex items-start gap-1.5">
                     <Info className="w-3 h-3 mt-0.5 shrink-0" />
                     Há {inadequadosNoForm.length} aspecto(s) inadequado(s) e{' '}
                     {form.prevention_measures.length} medida(s): o subitem 17.4.3.1 exige duas ou
@@ -793,7 +793,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                   && !form.prevention_measures.includes('c')
                   && !form.prevention_measures.includes('d')
                   && !(form.prevention_measures.includes('a') && form.prevention_measures.includes('b')) && (
-                  <p className="text-[10px] text-amber-700 flex items-start gap-1.5">
+                  <p className="text-[11px] text-amber-700 flex items-start gap-1.5">
                     <Info className="w-3 h-3 mt-0.5 shrink-0" />
                     Sem as alíneas &quot;c&quot; ou &quot;d&quot;, as alíneas &quot;a&quot; e
                     &quot;b&quot; passam a ser obrigatórias (subitem 17.4.3.1.1).
@@ -820,7 +820,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                     <Users className="w-3.5 h-3.5 text-teal-700" />
                     Os empregados foram ouvidos? <span className="text-tinta-2 font-normal">(item 17.3.8)</span>
                   </label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     A organização deve garantir que os empregados sejam ouvidos durante o processo da
                     AEP e na AET. Não é opcional, e em branco sai como pendência.
                   </p>
@@ -868,7 +868,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                       onChange={(e) => setForm({ ...form, workers_heard_note: e.target.value })}
                       className="bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="md:col-span-3 text-[10px] text-tinta-2">
+                    <p className="md:col-span-3 text-[11px] text-tinta-2">
                       Registre número, nunca nomes. Na avaliação psicossocial, data, número e forma são exigidos:
                       sem a voz do trabalhador ela não é válida (Manual do GRO, item 17.2).
                     </p>
@@ -884,7 +884,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                     <span className="text-tinta-2 font-normal">(item 17.3.2)</span>
                   </label>
                   {dispensaAET === true && (
-                    <p className="text-[10px] text-tinta-2 mt-0.5">
+                    <p className="text-[11px] text-tinta-2 mt-0.5">
                       Nesta organização, dispensada pelo item 17.3.4, apenas as alíneas &quot;c&quot; e
                       &quot;d&quot; obrigam à AET (subitem 17.3.4.1).
                     </p>
@@ -913,7 +913,7 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                         onChange={(e) => setForm({ ...form, aet_report_date: e.target.value })}
                         className="bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                       />
-                      <p className="text-[10px] text-tinta-2 mt-1">Guarda de 20 anos (17.3.7).</p>
+                      <p className="text-[11px] text-tinta-2 mt-1">Guarda de 20 anos (17.3.7).</p>
                     </div>
                     <div>
                       <label className="block text-tinta-2 font-semibold mb-1">Identificação do relatório</label>

@@ -208,7 +208,7 @@ export function TabelasDeMultas({
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-tinta">Versão {t.versao}</span>
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${s.classe}`}>{s.rotulo}</span>
+                  <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded border ${s.classe}`}>{s.rotulo}</span>
                 </span>
                 <span className="block text-[11px] text-tinta-2">
                   desde {dataBR(t.vigencia_inicio)}

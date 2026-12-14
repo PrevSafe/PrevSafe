@@ -261,7 +261,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                 <h2 className="text-lg font-bold text-tinta tracking-tight">
                   Assinatura Eletrônica & Aceite Digital SST
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
                   Lei 14.063/2020
                 </span>
               </div>
@@ -288,17 +288,17 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
               {/* Document Summary Bento Card */}
               <div className="bg-fundo p-5 rounded-2xl border border-borda grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <span className="text-tinta-2 block text-[10px] uppercase font-bold">Documento Técnico:</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-bold">Documento Técnico:</span>
                   <span className="font-bold text-tinta text-sm">{signatureEnvelope.document_title}</span>
                   <span className="text-tinta-2 block mt-0.5">Tipo: {signatureEnvelope.document_type}</span>
                 </div>
                 <div>
-                  <span className="text-tinta-2 block text-[10px] uppercase font-bold">Empresa Cliente:</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-bold">Empresa Cliente:</span>
                   <span className="font-bold text-tinta text-sm">{signatureEnvelope.client_name}</span>
                   <span className="font-mono text-tinta-2 block mt-0.5">{clients.find(c => c.id === signatureEnvelope.client_id)?.document_number}</span>
                 </div>
                 <div>
-                  <span className="text-tinta-2 block text-[10px] uppercase font-bold">Validade Jurídica & Hash:</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-bold">Validade Jurídica & Hash:</span>
                   <div className="flex items-center space-x-1.5 mt-0.5">
                     <span className="font-mono text-[11px] text-teal-700 truncate max-w-[160px]" title={signatureEnvelope.document_sha256}>
                       {signatureEnvelope.document_sha256.substring(0, 16)}...
@@ -311,7 +311,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                       {copiedHash ? <Check className="w-3 h-3 text-teal-700" /> : <Copy className="w-3 h-3" />}
                     </button>
                   </div>
-                  <span className="text-[10px] text-tinta-2">Assinatura eletrônica simples (Lei 14.063/2020)</span>
+                  <span className="text-[11px] text-tinta-2">Assinatura eletrônica simples (Lei 14.063/2020)</span>
                 </div>
               </div>
 
@@ -348,17 +348,17 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                             <div className="flex items-center space-x-2">
                               <span className="font-bold text-sm text-tinta">{signer.name}</span>
                               {signer.role_type === 'TECHNICAL_RESPONSIBLE' && (
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
+                                <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
                                   Técnico / RT
                                 </span>
                               )}
                               {signer.role_type === 'EMPLOYER_REPRESENTATIVE' && (
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/10 text-amber-800 border border-amber-500/20">
+                                <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-500/10 text-amber-800 border border-amber-500/20">
                                   Empregador
                                 </span>
                               )}
                               {signer.role_type === 'EMPLOYEE' && (
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
+                                <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
                                   Colaborador
                                 </span>
                               )}
@@ -392,7 +392,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                         </div>
 
                         {isSigned && signer.signature_hash && (
-                          <div className="bg-superficie p-2 rounded-xl border border-borda text-[10px] font-mono text-tinta-2">
+                          <div className="bg-superficie p-2 rounded-xl border border-borda text-[11px] font-mono text-tinta-2">
                             <span className="text-teal-700 block font-bold">Hash Assinatura:</span>
                             <span className="truncate block">{signer.signature_hash}</span>
                             <span className="text-tinta-2 block mt-0.5">Data/Hora: {new Date(signer.signed_at || '').toLocaleString('pt-BR')}</span>
@@ -459,7 +459,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                         <span className="font-bold text-tinta">{log.actor_name}</span>
                         <span className="text-tinta-2 block">{log.details}</span>
                       </div>
-                      <div className="text-right text-tinta-2 text-[10px]">
+                      <div className="text-right text-tinta-2 text-[11px]">
                         <span>{new Date(log.timestamp).toLocaleString('pt-BR')}</span>
                         <span className="block font-mono text-tinta-2">IP: {log.ip_address}</span>
                       </div>
@@ -505,7 +505,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                       <Smartphone className="w-4 h-4" />
                       <span className="font-bold text-xs">Token OTP / Celular</span>
                     </div>
-                    <p className="text-[10px] text-tinta-2 leading-snug">
+                    <p className="text-[11px] text-tinta-2 leading-snug">
                       Código de 6 dígitos via E-mail / WhatsApp, com registro de data, hora e IP.
                     </p>
                   </button>
@@ -523,7 +523,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                       <Lock className="w-4 h-4" />
                       <span className="font-bold text-xs">Certificado ICP-Brasil (indisponível)</span>
                     </div>
-                    <p className="text-[10px] text-tinta-2 leading-snug">
+                    <p className="text-[11px] text-tinta-2 leading-snug">
                       e-CPF / e-CNPJ A1 ou A3: tela demonstrativa, ainda não implementada.
                     </p>
                   </button>
@@ -541,7 +541,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                       <PenTool className="w-4 h-4" />
                       <span className="font-bold text-xs">Rubrica / Manuscrita</span>
                     </div>
-                    <p className="text-[10px] text-tinta-2 leading-snug">
+                    <p className="text-[11px] text-tinta-2 leading-snug">
                       Desenhe sua rubrica digital com registro biométrico do traçado.
                     </p>
                   </button>
@@ -616,7 +616,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                         <Award className="w-4 h-4 text-teal-700" />
                       </div>
                       <span className="text-[11px] text-tinta block">{currentSigner.name}:00000000000</span>
-                      <span className="text-[10px] text-tinta-2 block font-mono">AC VALID RFB v5 • Validade: 2027</span>
+                      <span className="text-[11px] text-tinta-2 block font-mono">AC VALID RFB v5 • Validade: 2027</span>
                     </div>
 
                     <div 
@@ -630,7 +630,7 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                         <Lock className="w-4 h-4 text-teal-700" />
                       </div>
                       <span className="text-[11px] text-tinta block">Dispositivo Conectado: SafeNet eToken</span>
-                      <span className="text-[10px] text-tinta-2 block font-mono">AC SERPRO • Validade: 2028</span>
+                      <span className="text-[11px] text-tinta-2 block font-mono">AC SERPRO • Validade: 2028</span>
                     </div>
                   </div>
 

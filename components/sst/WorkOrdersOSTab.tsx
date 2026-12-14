@@ -196,7 +196,7 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
         <div className="text-xs text-tinta space-y-1">
           <p className="font-semibold text-tinta flex items-center gap-2">
             <span>Base Legal: Norma Regulamentadora NR-01 (item 1.4.1) e Artigos 157 e 158 da CLT:</span>
-            <span className="px-2 py-0.5 bg-teal-500/20 text-teal-800 text-[10px] rounded font-mono">
+            <span className="px-2 py-0.5 bg-teal-500/20 text-teal-800 text-[11px] rounded font-mono">
               Obrigação Patronal
             </span>
           </p>
@@ -210,7 +210,7 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
       <div className="bg-superficie border border-borda rounded-xl overflow-hidden shadow-sm" id="work-orders-table-container">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-tinta">
-            <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider border-b border-borda">
+            <thead className="bg-fundo text-tinta-2 uppercase text-[11px] tracking-wider border-b border-borda">
               <tr>
                 <th className="py-3 px-3 text-center w-10">
                   <input
@@ -251,28 +251,28 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
                     </td>
                     <td className="py-3 px-4 font-mono">
                       <div className="font-bold text-teal-700">{os.os_code}</div>
-                      <div className="text-[10px] text-tinta-2">v.{os.revision} • {os.created_at.split('T')[0]}</div>
+                      <div className="text-[11px] text-tinta-2">v.{os.revision} • {os.created_at.split('T')[0]}</div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-bold text-tinta">{os.employee_name}</div>
-                      <div className="text-[10px] font-mono text-tinta-2">CPF: {os.employee_cpf} • Matr: {os.employee_registration}</div>
+                      <div className="text-[11px] font-mono text-tinta-2">CPF: {os.employee_cpf} • Matr: {os.employee_registration}</div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="text-tinta font-semibold">{os.employee_job_title}</div>
-                      <div className="text-[10px] text-tinta-2">{os.employee_sector} (CBO {os.employee_cbo})</div>
+                      <div className="text-[11px] text-tinta-2">{os.employee_sector} (CBO {os.employee_cbo})</div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 bg-amber-500/10 text-amber-800 border border-amber-500/30 rounded text-[10px] font-medium">
+                      <span className="px-2 py-0.5 bg-amber-500/10 text-amber-800 border border-amber-500/30 rounded text-[11px] font-medium">
                         {getOccupationalRisksList(os).length} riscos mapeados
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 bg-teal-500/10 text-teal-800 border border-teal-500/30 rounded text-[10px] font-medium">
+                      <span className="px-2 py-0.5 bg-teal-500/10 text-teal-800 border border-teal-500/30 rounded text-[11px] font-medium">
                         {os.mandatory_epis.length} EPIs normativos
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                         getSignatureStatus(os) === 'SIGNED_ELECTRONIC' || getSignatureStatus(os) === 'SIGNED_PHYSICAL'
                           ? 'bg-marca-suave text-marca-escura border border-marca-borda'
                           : 'bg-amber-500/20 text-amber-800 border border-amber-500/30'
@@ -388,19 +388,19 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
               {/* Header Details */}
               <div className="bg-fundo p-4 rounded-xl border border-borda grid grid-cols-2 sm:grid-cols-4 gap-3 text-tinta">
                 <div>
-                  <span className="text-tinta-2 block text-[10px] uppercase font-bold">Colaborador</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-bold">Colaborador</span>
                   <span className="font-bold text-tinta">{selectedOSForView.employee_name}</span>
                 </div>
                 <div>
-                  <span className="text-tinta-2 block text-[10px] uppercase font-bold">CPF / Matrícula</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-bold">CPF / Matrícula</span>
                   <span className="font-mono text-tinta">{selectedOSForView.employee_cpf} • {selectedOSForView.employee_registration}</span>
                 </div>
                 <div>
-                  <span className="text-tinta-2 block text-[10px] uppercase font-bold">Cargo & CBO</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-bold">Cargo & CBO</span>
                   <span className="text-tinta">{selectedOSForView.employee_job_title} ({selectedOSForView.employee_cbo})</span>
                 </div>
                 <div>
-                  <span className="text-tinta-2 block text-[10px] uppercase font-bold">Setor / GHE</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-bold">Setor / GHE</span>
                   <span className="text-tinta">{selectedOSForView.employee_sector} • {selectedOSForView.employee_ghe_name}</span>
                 </div>
               </div>
@@ -408,7 +408,7 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
               {/* 1. Activities */}
               <div className="space-y-1.5">
                 <h4 className="font-bold text-tinta text-xs flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-teal-500/20 text-teal-800 inline-flex items-center justify-center text-[10px]">1</span>
+                  <span className="w-4 h-4 rounded-full bg-teal-500/20 text-teal-800 inline-flex items-center justify-center text-[11px]">1</span>
                   Descrição das Atividades e Funções do Cargo:
                 </h4>
                 <ul className="list-disc list-inside bg-fundo p-3 rounded-lg border border-borda text-tinta-2 space-y-1 text-[11px]">
@@ -421,12 +421,12 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
               {/* 2. Risks */}
               <div className="space-y-1.5">
                 <h4 className="font-bold text-tinta text-xs flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-800 inline-flex items-center justify-center text-[10px]">2</span>
+                  <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-800 inline-flex items-center justify-center text-[11px]">2</span>
                   Inventário de Riscos Ocupacionais (PGR / NR-01):
                 </h4>
                 <div className="bg-fundo rounded-lg border border-borda overflow-x-auto">
                   <table className="w-full text-left text-[11px] text-tinta">
-                    <thead className="bg-superficie text-tinta-2 uppercase text-[9px] border-b border-borda">
+                    <thead className="bg-superficie text-tinta-2 uppercase text-[11px] border-b border-borda">
                       <tr>
                         <th className="py-2 px-3">Grupo / Categoria</th>
                         <th className="py-2 px-3">Agente Nocivo</th>
@@ -447,7 +447,7 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
               {/* 3. Mandatory EPIs */}
               <div className="space-y-1.5">
                 <h4 className="font-bold text-tinta text-xs flex items-center gap-1.5">
-                  <span className="w-4 h-4 rounded-full bg-teal-500/20 text-teal-800 inline-flex items-center justify-center text-[10px]">3</span>
+                  <span className="w-4 h-4 rounded-full bg-teal-500/20 text-teal-800 inline-flex items-center justify-center text-[11px]">3</span>
                   Equipamentos de Proteção Individual (EPI) Obrigatórios:
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -456,8 +456,8 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
                       <HardHat className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
                       <div>
                         <div className="font-bold text-tinta text-[11px]">{epi.epi_name}</div>
-                        <div className="text-[10px] text-teal-700 font-mono">CA: {epi.ca_number}</div>
-                        <div className="text-[10px] text-tinta-2 mt-0.5">{epi.usage_recommendation}</div>
+                        <div className="text-[11px] text-teal-700 font-mono">CA: {epi.ca_number}</div>
+                        <div className="text-[11px] text-tinta-2 mt-0.5">{epi.usage_recommendation}</div>
                       </div>
                     </div>
                   ))}
@@ -468,7 +468,7 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <h4 className="font-bold text-tinta text-xs flex items-center gap-1.5">
-                    <span className="w-4 h-4 rounded-full bg-teal-500/20 text-teal-800 inline-flex items-center justify-center text-[10px]">4</span>
+                    <span className="w-4 h-4 rounded-full bg-teal-500/20 text-teal-800 inline-flex items-center justify-center text-[11px]">4</span>
                     Medidas Preventivas:
                   </h4>
                   <ul className="list-disc list-inside bg-fundo p-3 rounded-lg border border-borda text-tinta-2 space-y-1 text-[11px]">
@@ -480,7 +480,7 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
 
                 <div className="space-y-1.5">
                   <h4 className="font-bold text-rose-700 text-xs flex items-center gap-1.5">
-                    <span className="w-4 h-4 rounded-full bg-rose-500/20 text-rose-800 inline-flex items-center justify-center text-[10px]">5</span>
+                    <span className="w-4 h-4 rounded-full bg-rose-500/20 text-rose-800 inline-flex items-center justify-center text-[11px]">5</span>
                     Proibições e Atos Inseguros:
                   </h4>
                   <ul className="list-disc list-inside bg-fundo p-3 rounded-lg border border-rose-500/20 text-tinta-2 space-y-1 text-[11px]">
@@ -513,12 +513,12 @@ export const WorkOrdersOSTab: React.FC<WorkOrdersOSTabProps> = ({ selectedClient
                         signed_at: new Date().toISOString()
                       });
                     }}
-                    className="bg-marca-escura text-white px-2.5 py-1 text-[10px] font-bold rounded hover:opacity-90"
+                    className="bg-marca-escura text-white px-2.5 py-1 text-[11px] font-bold rounded hover:opacity-90"
                   >
                     Assinar Digitalmente
                   </button>
                 </div>
-                <p className="text-[10px] text-tinta-2 italic">
+                <p className="text-[11px] text-tinta-2 italic">
                   &ldquo;Declaro que recebi cópia desta Ordem de Serviço, fui devidamente orientado e treinado sobre os riscos de minhas atividades e me comprometo a cumprir integralmente todas as normas de segurança e medicina do trabalho, sob pena de incorrer em ato faltoso nos termos da legislação vigente.&rdquo;
                 </p>
               </div>

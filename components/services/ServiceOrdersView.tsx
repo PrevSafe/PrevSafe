@@ -375,23 +375,23 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
       {/* KPI Counters Bar */}
       <div id="os-kpi-bar" className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="p-3.5 bg-superficie border border-borda rounded-2xl">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-tinta-2">Total de OS</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-tinta-2">Total de OS</div>
           <div className="text-xl font-bold text-tinta mt-1">{totalCount}</div>
         </div>
         <div className="p-3.5 bg-superficie border border-borda rounded-2xl">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-teal-700">Em Execução</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700">Em Execução</div>
           <div className="text-xl font-bold text-teal-700 mt-1">{inProgressCount}</div>
         </div>
         <div className="p-3.5 bg-superficie border border-borda rounded-2xl">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-teal-700">Aguardando Aceite</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700">Aguardando Aceite</div>
           <div className="text-xl font-bold text-teal-700 mt-1">{waitingAcceptanceCount}</div>
         </div>
         <div className="p-3.5 bg-superficie border border-amber-200 rounded-2xl">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">SLA Pausado</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">SLA Pausado</div>
           <div className="text-xl font-bold text-amber-700 mt-1">{pausedCount}</div>
         </div>
         <div className="p-3.5 bg-superficie border border-borda rounded-2xl">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-marca-escura">Concluídas</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-marca-escura">Concluídas</div>
           <div className="text-xl font-bold text-marca-escura mt-1">{completedCount}</div>
         </div>
       </div>
@@ -467,7 +467,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                   setPriorityFilter('ALL');
                   setClientFilter('ALL');
                 }}
-                className="text-[10px] text-teal-700 hover:underline lowercase font-normal"
+                className="text-[11px] text-teal-700 hover:underline lowercase font-normal"
               >
                 limpar filtros
               </button>
@@ -502,7 +502,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                           <div className="flex items-center space-x-2">
                             <span className="font-mono text-xs font-bold text-teal-700">{os.os_number}</span>
                             {os.sla_is_paused && (
-                              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-800 border border-amber-500/20 flex items-center">
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-800 border border-amber-500/20 flex items-center">
                                 <PauseCircle className="w-3 h-3 mr-0.5" /> SLA Pausado
                               </span>
                             )}
@@ -775,7 +775,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                           {/* Embedded Tasks for this stage */}
                           {stage.tasks.length > 0 && (
                             <div className="mt-3 pt-3 border-t border-borda space-y-1.5">
-                              <span className="text-[10px] font-bold uppercase text-tinta-2 tracking-wider block">Tarefas Técnicas da Etapa:</span>
+                              <span className="text-[11px] font-bold uppercase text-tinta-2 tracking-wider block">Tarefas Técnicas da Etapa:</span>
                               {stage.tasks.map((task) => (
                                 <div key={task.id} className="flex items-center justify-between p-2.5 bg-fundo rounded-xl border border-borda text-xs">
                                   <div className="flex items-center space-x-2">
@@ -790,11 +790,11 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                                       {task.name}
                                     </label>
                                     {task.is_mandatory && (
-                                      <span className="text-[9px] font-bold text-rose-700 bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.2 rounded">Obrigatória</span>
+                                      <span className="text-[11px] font-bold text-rose-700 bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.2 rounded">Obrigatória</span>
                                     )}
                                   </div>
                                   <div className="flex items-center space-x-2">
-                                    <span className="text-[10px] text-tinta-2 font-mono">
+                                    <span className="text-[11px] text-tinta-2 font-mono">
                                       Prazo: {formatDate(task.due_date)}
                                     </span>
                                     <button
@@ -897,7 +897,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                           <div className="space-y-1">
                             <div className="flex items-center space-x-2">
                               <span className="font-bold text-xs text-tinta">{req.title}</span>
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                                 req.priority === 'HIGH' ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' : 'bg-amber-500/10 text-amber-800 border-amber-500/20'
                               }`}>
                                 Prioridade {prioridadeEmTexto(req.priority).rotulo.toLowerCase()}
@@ -956,7 +956,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                             <div>
                               <div className="font-bold text-tinta text-sm">{doc.name}</div>
                               <div className="text-tinta-2">{doc.document_type} • Versão {doc.current_version}.0 • {doc.doc_number}</div>
-                              <div className="text-[10px] text-tinta-2 mt-1 flex items-center gap-1.5">
+                              <div className="text-[11px] text-tinta-2 mt-1 flex items-center gap-1.5">
                                 <Estado tom={estadoDoDocumento(doc).tom}>{estadoDoDocumento(doc).rotulo}</Estado>
                                 <span>{doc.is_client_released ? 'visível ao cliente' : 'uso interno'}</span>
                               </div>

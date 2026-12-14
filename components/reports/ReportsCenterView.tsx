@@ -1190,7 +1190,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                 <div className={`p-2 rounded-lg ${isActive ? 'bg-teal-500/20 text-teal-800' : 'bg-superficie-2 text-tinta'}`}>
                   <Icon className="w-4 h-4" />
                 </div>
-                <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md ${cat.badgeColor}`}>
+                <span className={`text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-md ${cat.badgeColor}`}>
                   {cat.count}
                 </span>
               </div>
@@ -1582,7 +1582,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-tinta">
-                <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider border-b border-borda font-bold">
+                <thead className="bg-fundo text-tinta-2 uppercase text-[11px] tracking-wider border-b border-borda font-bold">
                   {activeCategory === 'SERVICE_ORDERS' && (
                     <tr>
                       <th className="p-3.5">Código O.S.</th>
@@ -1715,7 +1715,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                         <td className="p-3.5">{client ? (client.trade_name || client.legal_name) : 'N/A'}</td>
                         <td className="p-3.5 font-semibold text-tinta">{os.title}</td>
                         <td className="p-3.5">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             os.priority === 'URGENT' ? 'bg-rose-500/20 text-rose-800 border border-rose-500/30' :
                             os.priority === 'HIGH' ? 'bg-amber-500/20 text-amber-800' : 'bg-superficie-2 text-tinta'
                           }`}>
@@ -1751,14 +1751,14 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                       <tr key={r.id} className="hover:bg-superficie-2 transition">
                         <td className="p-3.5 font-bold text-tinta">{r.agent_name || (r as any).description}</td>
                         <td className="p-3.5">
-                          <span className="px-2 py-0.5 bg-superficie-2 text-tinta rounded text-[10px] font-mono">
+                          <span className="px-2 py-0.5 bg-superficie-2 text-tinta rounded text-[11px] font-mono">
                             {r.risk_category || (r as any).category}
                           </span>
                         </td>
                         <td className="p-3.5 text-tinta-2">{r.generating_source || 'Processo produtivo'}</td>
                         <td className="p-3.5 font-mono">{r.measured_value ? `${r.measured_value} ${r.measurement_unit || ''}` : 'Qualitativo'}</td>
                         <td className="p-3.5">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             (r.risk_level || '').includes('ALTO') || (r.risk_level || '').includes('CRITICO') ? 'bg-rose-500/20 text-rose-800' :
                             (r.risk_level || '').includes('MEDIO') ? 'bg-amber-500/20 text-amber-800' : 'bg-marca-suave text-marca-escura'
                           }`}>
@@ -1766,8 +1766,8 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                           </span>
                         </td>
                         <td className="p-3.5">
-                          {r.insalubridade_applies && <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-800 rounded text-[10px] mr-1">Insalubridade</span>}
-                          {r.periculosidade_applies && <span className="px-1.5 py-0.5 bg-rose-500/20 text-rose-800 rounded text-[10px]">Periculosidade</span>}
+                          {r.insalubridade_applies && <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-800 rounded text-[11px] mr-1">Insalubridade</span>}
+                          {r.periculosidade_applies && <span className="px-1.5 py-0.5 bg-rose-500/20 text-rose-800 rounded text-[11px]">Periculosidade</span>}
                           {!r.insalubridade_applies && !r.periculosidade_applies && <span className="text-tinta-2">Não enquadrado</span>}
                         </td>
                         <td className="p-3.5 text-right">
@@ -1796,15 +1796,15 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                         <td className="p-3.5 font-mono">{aso?.valid_until ? formatDate(aso.valid_until) : '-'}</td>
                         <td className="p-3.5">
                           {item.isOverdue ? (
-                            <span className="px-2 py-0.5 bg-rose-500/20 text-rose-800 border border-rose-500/30 rounded text-[10px] font-bold">
+                            <span className="px-2 py-0.5 bg-rose-500/20 text-rose-800 border border-rose-500/30 rounded text-[11px] font-bold">
                               VENCIDO
                             </span>
                           ) : item.isSoon ? (
-                            <span className="px-2 py-0.5 bg-amber-500/20 text-amber-800 border border-amber-500/30 rounded text-[10px] font-bold">
+                            <span className="px-2 py-0.5 bg-amber-500/20 text-amber-800 border border-amber-500/30 rounded text-[11px] font-bold">
                               A VENCER (30d)
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 bg-marca-suave text-marca-escura rounded text-[10px] font-bold">
+                            <span className="px-2 py-0.5 bg-marca-suave text-marca-escura rounded text-[11px] font-bold">
                               VIGENTE
                             </span>
                           )}
@@ -1861,7 +1861,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                       <tr key={t.id} className="hover:bg-superficie-2 transition">
                         <td className="p-3.5 font-mono text-tinta-2">{t.id.substring(0, 8)}</td>
                         <td className="p-3.5">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             t.type === 'RECEIVABLE' ? 'bg-marca-suave text-marca-escura' : 'bg-rose-500/20 text-rose-800'
                           }`}>
                             {t.type === 'RECEIVABLE' ? 'RECEITA' : 'DESPESA'}
@@ -1942,7 +1942,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({
                   o cadastro e o evento S-2220 antigos ainda carregam. */}
               {Object.entries(registroParaExibir(selectedRowDetail)).map(([key, val]) => (
                 <div key={key} className="bg-fundo p-3 rounded-xl border border-borda">
-                  <span className="text-[10px] font-bold uppercase text-tinta-2 block tracking-wider mb-0.5">
+                  <span className="text-[11px] font-bold uppercase text-tinta-2 block tracking-wider mb-0.5">
                     {key.replace(/_/g, ' ')}
                   </span>
                   <span className="text-tinta font-medium break-words">

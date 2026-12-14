@@ -97,7 +97,7 @@ export const PcmsoResumo: React.FC<PcmsoResumoProps> = (props) => {
       ) : (
         <div className={`border rounded-xl overflow-x-auto ${c.caixa}`}>
           <table className={`w-full text-left text-xs ${c.texto}`}>
-            <thead className={`uppercase text-[10px] border-b ${c.cabeca}`}>
+            <thead className={`uppercase text-[11px] border-b ${c.cabeca}`}>
               <tr>
                 <th className="py-2.5 px-3">GHE</th>
                 <th className="py-2.5 px-3">Exame (Tabela 27)</th>
@@ -120,7 +120,7 @@ export const PcmsoResumo: React.FC<PcmsoResumoProps> = (props) => {
                       {i === 0 ? (
                         <>
                           {g.nome}
-                          <div className={`text-[10px] font-normal ${c.fraco}`}>clínico no máximo a cada {g.periodicidade.meses} meses</div>
+                          <div className={`text-[11px] font-normal ${c.fraco}`}>clínico no máximo a cada {g.periodicidade.meses} meses</div>
                         </>
                       ) : ''}
                     </td>

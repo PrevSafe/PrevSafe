@@ -390,7 +390,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
                 <button
                   type="button"
                   onClick={abrirRecuperacao}
-                  className="text-[12px] font-semibold text-marca-escura hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-escura focus-visible:ring-offset-2"
+                  className="-my-2 inline-flex min-h-[36px] items-center px-1 text-[12px] font-semibold text-marca-escura hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-escura focus-visible:ring-offset-2"
                 >
                   Esqueci minha senha
                 </button>
@@ -469,7 +469,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
                 type="button"
                 onClick={fecharRecuperacao}
                 aria-label="Fechar"
-                className="p-1.5 -m-1.5 rounded-lg text-tinta-3 hover:bg-superficie-3 hover:text-tinta transition"
+                className="-m-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg text-tinta-3 hover:bg-superficie-3 hover:text-tinta transition"
               >
                 <X className="w-4 h-4" />
               </button>

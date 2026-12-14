@@ -171,7 +171,7 @@ export const CipaVotingModal: React.FC<CipaVotingModalProps> = ({
                   <div><strong>Timestamp UTC:</strong> {new Date().toISOString()}</div>
                   <div><strong>Garantia Legal:</strong> Item 5.5.4 da NR-05 &amp; Lei 13.709/2018 (LGPD)</div>
                 </div>
-                <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[10px] text-tinta-2">
+                <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-tinta-2">
                   <span>Auditoria Criptográfica PrevSafe</span>
                   <QrCode className="h-6 w-6 text-tinta-2" />
                 </div>

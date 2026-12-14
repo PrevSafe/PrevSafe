@@ -68,7 +68,7 @@ export const AccidentsIncidentsView: React.FC<AccidentsIncidentsViewProps> = ({ 
             <span className="text-[11px] font-medium text-tinta-2 block">Ocorrências Investigadas</span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-lg font-black text-tinta">{clientAccidents.length}</span>
-              <span className="text-[10px] text-tinta-2">relatórios</span>
+              <span className="text-[11px] text-tinta-2">relatórios</span>
             </div>
           </div>
 
@@ -78,7 +78,7 @@ export const AccidentsIncidentsView: React.FC<AccidentsIncidentsViewProps> = ({ 
               <span className={`text-lg font-black ${severeOrFatal > 0 ? 'text-rose-700' : 'text-marca-escura'}`}>
                 {severeOrFatal}
               </span>
-              <span className="text-[10px] text-tinta-2">investigação crítica</span>
+              <span className="text-[11px] text-tinta-2">investigação crítica</span>
             </div>
           </div>
 
@@ -86,7 +86,7 @@ export const AccidentsIncidentsView: React.FC<AccidentsIncidentsViewProps> = ({ 
             <span className="text-[11px] font-medium text-tinta-2 block">Ações 5W2H em Aberto</span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-lg font-black text-amber-700">{openActionPlans}</span>
-              <span className="text-[10px] text-tinta-2">medidas preventivas</span>
+              <span className="text-[11px] text-tinta-2">medidas preventivas</span>
             </div>
           </div>
 
@@ -94,7 +94,7 @@ export const AccidentsIncidentsView: React.FC<AccidentsIncidentsViewProps> = ({ 
             <span className="text-[11px] font-medium text-tinta-2 block">Metodologia Aplicada</span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-lg font-black text-teal-700">NBR 14280</span>
-              <span className="text-[10px] text-teal-700">TF • TG • 6M</span>
+              <span className="text-[11px] text-teal-700">TF • TG • 6M</span>
             </div>
           </div>
       </div>

@@ -54,18 +54,18 @@ export const TutorialDetailModal: React.FC<TutorialDetailModalProps> = ({
         <div className="p-4 sm:p-6 border-b border-borda bg-fundo flex items-start justify-between gap-4">
           <div className="space-y-1.5 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
+              <span className="text-[11px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
                 {tutorial.categoryLabel}
               </span>
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-superficie-2 text-tinta border border-borda font-medium">
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-superficie-2 text-tinta border border-borda font-medium">
                 Nível: {tutorial.difficulty}
               </span>
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-superficie-2 text-tinta-2 font-mono flex items-center space-x-1">
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-superficie-2 text-tinta-2 font-mono flex items-center space-x-1">
                 <Clock className="w-3 h-3 text-tinta-2" />
                 <span>{tutorial.estimatedMinutes} min de leitura</span>
               </span>
               {tutorial.regulatoryRef && (
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-800 border border-teal-500/30 font-medium">
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-800 border border-teal-500/30 font-medium">
                   {tutorial.regulatoryRef}
                 </span>
               )}
@@ -180,7 +180,7 @@ export const TutorialDetailModal: React.FC<TutorialDetailModalProps> = ({
                           : 'bg-superficie text-tinta-2 hover:text-tinta border border-borda'
                       }`}
                     >
-                      <span className="w-4 h-4 rounded-full bg-fundo flex items-center justify-center text-[10px]">
+                      <span className="w-4 h-4 rounded-full bg-fundo flex items-center justify-center text-[11px]">
                         {st.stepNumber}
                       </span>
                       <span>Passo {st.stepNumber}</span>

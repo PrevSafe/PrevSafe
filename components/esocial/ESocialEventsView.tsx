@@ -530,7 +530,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
           </div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-bold text-tinta tracking-tight">{stats.total}</span>
-            <span className="text-[10px] text-tinta-2 font-mono">100% registros</span>
+            <span className="text-[11px] text-tinta-2 font-mono">100% registros</span>
           </div>
         </div>
 
@@ -541,7 +541,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
           </div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-bold text-marca-escura tracking-tight">{stats.success}</span>
-            <span className="text-[10px] text-marca-escura font-medium">Enviados pelo canal oficial</span>
+            <span className="text-[11px] text-marca-escura font-medium">Enviados pelo canal oficial</span>
           </div>
         </div>
 
@@ -552,7 +552,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
           </div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-bold text-teal-700 tracking-tight">{stats.ready}</span>
-            <span className="text-[10px] text-teal-700 font-medium">Campos conferidos · não assinados</span>
+            <span className="text-[11px] text-teal-700 font-medium">Campos conferidos · não assinados</span>
           </div>
         </div>
 
@@ -563,7 +563,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
           </div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-bold text-rose-700 tracking-tight">{stats.rejected}</span>
-            <span className="text-[10px] text-rose-700 font-medium">Requer Correção</span>
+            <span className="text-[11px] text-rose-700 font-medium">Requer Correção</span>
           </div>
         </div>
 
@@ -574,19 +574,19 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
           </div>
           <div className="mt-2 grid grid-cols-4 gap-1 text-center">
             <div className="bg-fundo p-1 rounded-lg">
-              <span className="block text-[9px] text-amber-700 font-bold">2240</span>
+              <span className="block text-[11px] text-amber-700 font-bold">2240</span>
               <span className="text-xs font-bold text-tinta">{stats.s2240Count}</span>
             </div>
             <div className="bg-fundo p-1 rounded-lg">
-              <span className="block text-[9px] text-teal-700 font-bold">2220</span>
+              <span className="block text-[11px] text-teal-700 font-bold">2220</span>
               <span className="text-xs font-bold text-tinta">{stats.s2220Count}</span>
             </div>
             <div className="bg-fundo p-1 rounded-lg">
-              <span className="block text-[9px] text-rose-700 font-bold">2210</span>
+              <span className="block text-[11px] text-rose-700 font-bold">2210</span>
               <span className="text-xs font-bold text-tinta">{stats.s2210Count}</span>
             </div>
             <div className="bg-fundo p-1 rounded-lg">
-              <span className="block text-[9px] text-teal-700 font-bold">3000</span>
+              <span className="block text-[11px] text-teal-700 font-bold">3000</span>
               <span className="text-xs font-bold text-tinta">{stats.s3000Count}</span>
             </div>
           </div>
@@ -624,7 +624,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
           >
             <FileText className="w-4 h-4" />
             <span>Eventos eSocial</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-superficie-2 text-tinta font-mono">
+            <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-superficie-2 text-tinta font-mono">
               {esocialEvents.length}
             </span>
           </button>
@@ -640,7 +640,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
           >
             <Layers className="w-4 h-4" />
             <span>Lotes & Protocolos</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-superficie-2 text-tinta font-mono">
+            <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-superficie-2 text-tinta font-mono">
               {esocialBatches.length}
             </span>
           </button>
@@ -670,7 +670,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
             <CheckCircle2 className="w-4 h-4" />
             <span>Testes</span>
             {testResults && (
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+              <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono ${
                 testResults.failed === 0 ? 'bg-marca-suave text-marca-escura' : 'bg-rose-950 text-white'
               }`}>
                 {testResults.passed}/{testResults.results.length}
@@ -724,7 +724,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                   <div>
                     <div className="flex items-center space-x-2">
                       <h2 className="text-xl font-bold text-tinta tracking-tight">Robô Autônomo eSocial SST</h2>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-marca-suave text-marca-escura border border-marca-borda flex items-center space-x-1">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-marca-suave text-marca-escura border border-marca-borda flex items-center space-x-1">
                         <span className="w-2 h-2 rounded-full bg-marca animate-pulse"></span>
                         <span>SEM ENVIO AUTOMÁTICO</span>
                       </span>
@@ -806,7 +806,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <span className={`text-[10px] font-bold uppercase tracking-wider ${isCurrent ? 'text-marca-escura font-mono animate-pulse' : 'text-tinta-2'}`}>
+                      <span className={`text-[11px] font-bold uppercase tracking-wider ${isCurrent ? 'text-marca-escura font-mono animate-pulse' : 'text-tinta-2'}`}>
                         {item.title}
                       </span>
                       <Icon className={`w-4 h-4 ${isCurrent ? 'text-marca-escura animate-spin' : isPassed ? 'text-marca-escura' : 'text-tinta-2'}`} />
@@ -835,7 +835,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                   <Settings2 className="w-4 h-4 text-marca-escura" />
                   <h3 className="text-sm font-bold text-tinta uppercase tracking-wider">Regras & Gatilhos Inteligentes</h3>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-mono">
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-mono">
                   Tempo Real
                 </span>
               </div>
@@ -862,7 +862,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                         <div className="text-xs font-semibold text-tinta group-hover:text-marca-escura transition">
                           {item.label}
                         </div>
-                        <div className="text-[10px] text-tinta-2 mt-0.5">
+                        <div className="text-[11px] text-tinta-2 mt-0.5">
                           {item.desc}
                         </div>
                       </div>
@@ -890,7 +890,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                   </div>
                   <button
                     onClick={() => setAutomationLogs([{ timestamp: new Date().toLocaleTimeString('pt-BR'), message: 'Console de telemetria limpo.', level: 'info' }])}
-                    className="text-[10px] text-tinta-2 hover:text-tinta transition font-mono"
+                    className="text-[11px] text-tinta-2 hover:text-tinta transition font-mono"
                   >
                     Limpar Logs
                   </button>
@@ -1025,7 +1025,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-borda bg-fundo text-tinta-2 uppercase tracking-wider font-semibold text-[10px]">
+                  <tr className="border-b border-borda bg-fundo text-tinta-2 uppercase tracking-wider font-semibold text-[11px]">
                     <th className="p-3.5 w-10 text-center">
                       <input
                         id="checkbox-select-all-events"
@@ -1076,7 +1076,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                           {/* Event Number & Type Badge */}
                           <td className="p-3.5 font-mono">
                             <div className="flex items-center space-x-2">
-                              <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                              <span className={`px-2 py-0.5 rounded-md font-bold text-[11px] ${
                                 evt.event_type === 'S-2240'
                                   ? 'bg-amber-500/20 text-amber-800 border border-amber-500/30'
                                   : evt.event_type === 'S-2220'
@@ -1089,7 +1089,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                               </span>
                               <span className="font-semibold text-tinta text-[11px]">{evt.event_number}</span>
                             </div>
-                            <span className="text-[10px] text-tinta-2 block mt-0.5">
+                            <span className="text-[11px] text-tinta-2 block mt-0.5">
                               {evt.event_type === 'S-2240' && 'Condições Ambientais'}
                               {evt.event_type === 'S-2220' && 'Monitoramento Saúde (ASO)'}
                               {evt.event_type === 'S-2210' && 'Comunicação Acidente (CAT)'}
@@ -1103,7 +1103,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                             <div className="text-[11px] text-tinta-2 font-mono">
                               CPF: {evt.worker_cpf} • Mat: {evt.worker_registration}
                             </div>
-                            <div className="text-[10px] text-tinta-2">
+                            <div className="text-[11px] text-tinta-2">
                               CBO {evt.worker_cbo}: {evt.worker_role}
                             </div>
                           </td>
@@ -1113,7 +1113,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                             <div className="text-tinta font-medium truncate max-w-[160px]">
                               {client?.trade_name || client?.legal_name || 'Cliente PrevSafe'}
                             </div>
-                            <div className="text-[10px] text-tinta-2 font-mono">
+                            <div className="text-[11px] text-tinta-2 font-mono">
                               {client?.document_number || 'CNPJ não informado'}
                             </div>
                           </td>
@@ -1123,7 +1123,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                             {evt.event_type === 'S-2240' && (
                               <div className="text-[11px] text-tinta space-y-0.5">
                                 <div><span className="text-tinta-2">Riscos:</span> {evt.ambient_data?.ambient_risks.length || 0} cadastrado(s)</div>
-                                <div className="text-tinta-2 text-[10px] truncate max-w-[200px]">
+                                <div className="text-tinta-2 text-[11px] truncate max-w-[200px]">
                                   {evt.ambient_data?.ambient_risks.map(r => r.description).join(', ')}
                                 </div>
                               </div>
@@ -1134,11 +1134,11 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                                 <div>
                                   <span className="text-tinta-2">Tipo:</span> {evt.aso_data?.aso_type} • <span className={`font-semibold ${evt.aso_data?.result === 'APTO' ? 'text-marca-escura' : 'text-rose-700'}`}>{evt.aso_data?.result}</span>
                                 </div>
-                                <div className="text-[10px] text-tinta-2">
+                                <div className="text-[11px] text-tinta-2">
                                   {evt.aso_data?.physician_name} ({evt.aso_data?.physician_crm})
                                 </div>
                                 {(evt.aso_data?.exams_list || []).length === 0 && (
-                                  <div className="text-[10px] font-semibold text-amber-700">
+                                  <div className="text-[11px] font-semibold text-amber-700">
                                     Pendente: sem exames do ASO (MOS S-2220, item 1.5)
                                   </div>
                                 )}
@@ -1148,7 +1148,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                             {evt.event_type === 'S-2210' && (
                               <div className="text-[11px] text-tinta space-y-0.5">
                                 <div><span className="text-tinta-2">Tipo CAT:</span> {evt.cat_data?.cat_type} • CID: {evt.cat_data?.cid_code?.split(' ')[0]}</div>
-                                <div className="text-[10px] text-tinta-2 truncate max-w-[200px]">
+                                <div className="text-[11px] text-tinta-2 truncate max-w-[200px]">
                                   Parte: {evt.cat_data?.body_part} ({evt.cat_data?.days_away} dias afast.)
                                 </div>
                               </div>
@@ -1157,7 +1157,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                             {evt.event_type === 'S-3000' && (
                               <div className="text-[11px] text-tinta space-y-0.5">
                                 <div><span className="text-tinta-2">Alvo:</span> {evt.exclusion_data?.target_event_type}</div>
-                                <div className="text-[10px] text-teal-700 font-mono truncate max-w-[200px]">
+                                <div className="text-[11px] text-teal-700 font-mono truncate max-w-[200px]">
                                   Recibo: {evt.exclusion_data?.target_receipt_number}
                                 </div>
                               </div>
@@ -1168,11 +1168,11 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                           <td className="p-3.5">
                             {evt.status === 'SUCCESS' && (
                               <div>
-                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-marca-suave text-marca-escura border border-marca-borda">
+                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-marca-suave text-marca-escura border border-marca-borda">
                                   <CheckCircle2 className="w-3 h-3" />
                                   <span>Transmitido (201)</span>
                                 </span>
-                                <span className="block text-[10px] text-tinta-2 font-mono mt-1 truncate max-w-[150px]" title={evt.receipt_number}>
+                                <span className="block text-[11px] text-tinta-2 font-mono mt-1 truncate max-w-[150px]" title={evt.receipt_number}>
                                   Recibo: {evt.receipt_number?.substring(0, 18)}...
                                 </span>
                               </div>
@@ -1180,17 +1180,17 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
 
                             {evt.status === 'READY_TO_SEND' && (
                               <div>
-                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/30">
+                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/30">
                                   <Send className="w-3 h-3" />
                                   <span>Pronto p/ Envio</span>
                                 </span>
-                                <span className="block text-[10px] text-tinta-2 mt-0.5">Campos conferidos · não assinado</span>
+                                <span className="block text-[11px] text-tinta-2 mt-0.5">Campos conferidos · não assinado</span>
                               </div>
                             )}
 
                             {evt.status === 'DRAFT' && (
                               <div>
-                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-superficie-2 text-tinta-2 border border-borda">
+                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-superficie-2 text-tinta-2 border border-borda">
                                   <Clock className="w-3 h-3" />
                                   <span>Rascunho</span>
                                 </span>
@@ -1199,11 +1199,11 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
 
                             {evt.status === 'REJECTED' && (
                               <div>
-                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-800 border border-rose-500/30">
+                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-800 border border-rose-500/30">
                                   <AlertTriangle className="w-3 h-3" />
                                   <span>Rejeitado / Erro</span>
                                 </span>
-                                <span className="block text-[10px] text-rose-700 mt-0.5 truncate max-w-[160px]" title={evt.validation_errors?.[0] || evt.return_message}>
+                                <span className="block text-[11px] text-rose-700 mt-0.5 truncate max-w-[160px]" title={evt.validation_errors?.[0] || evt.return_message}>
                                   {evt.validation_errors?.[0] || evt.return_message}
                                 </span>
                               </div>
@@ -1363,7 +1363,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
           <div className="rounded-2xl bg-superficie border border-borda overflow-x-auto shadow-sm">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-borda bg-fundo text-tinta-2 uppercase tracking-wider font-semibold text-[10px]">
+                <tr className="border-b border-borda bg-fundo text-tinta-2 uppercase tracking-wider font-semibold text-[11px]">
                   <th className="p-3.5">Número do Lote</th>
                   <th className="p-3.5">Protocolo WebService</th>
                   <th className="p-3.5">Certificado Utilizado</th>
@@ -1385,7 +1385,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                       <td className="p-3.5 font-mono font-bold text-marca-escura">{b.batch_number}</td>
                       <td className="p-3.5 font-mono text-tinta">{b.protocol_number}</td>
                       <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-superficie-2 text-tinta border border-borda">
+                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-superficie-2 text-tinta border border-borda">
                           {b.certificate_type === 'A1_DIGITAL' ? 'A1 (Nuvem)' : 'A3 (Token)'}
                         </span>
                       </td>
@@ -1396,7 +1396,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                         {new Date(b.created_at).toLocaleString('pt-BR')}
                       </td>
                       <td className="p-3.5">
-                        <span className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                        <span className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                           b.status === 'SUCESSO_TOTAL'
                             ? 'bg-marca-suave text-marca-escura border border-marca-borda'
                             : 'bg-amber-500/20 text-amber-800 border border-amber-500/30'
@@ -1465,7 +1465,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                     }`}
                   >
                     <div className="font-bold text-xs">S-2240</div>
-                    <div className="text-[10px] opacity-80">Condições Ambientais (PGR/LTCAT)</div>
+                    <div className="text-[11px] opacity-80">Condições Ambientais (PGR/LTCAT)</div>
                   </button>
 
                   <button
@@ -1478,7 +1478,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                     }`}
                   >
                     <div className="font-bold text-xs">S-2220</div>
-                    <div className="text-[10px] opacity-80">Monitoramento da Saúde (PCMSO/ASO)</div>
+                    <div className="text-[11px] opacity-80">Monitoramento da Saúde (PCMSO/ASO)</div>
                   </button>
                 </div>
               </div>
@@ -1504,7 +1504,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
             <div>
               <div className="flex items-center space-x-2">
                 <h2 className="text-base font-bold text-tinta">Suíte de Testes Automatizados eSocial & Regras de Negócio</h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/30">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/30">
                   eSocial End-to-End Runner
                 </span>
               </div>
@@ -1574,12 +1574,12 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                         <div className="text-xs font-bold text-tinta">{res.testName}</div>
                         <div className="text-xs text-tinta-2 mt-0.5">{res.message}</div>
                         {res.details && (
-                          <div className="text-[10px] text-teal-700 font-mono mt-1">{res.details}</div>
+                          <div className="text-[11px] text-teal-700 font-mono mt-1">{res.details}</div>
                         )}
                       </div>
                     </div>
 
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                    <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
                       res.passed 
                         ? 'bg-marca-suave text-marca-escura border border-marca-borda' 
                         : 'bg-rose-500/10 text-rose-700 border border-rose-500/20'
@@ -1744,19 +1744,19 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-3 border-t border-marca-escura">
                         <div>
-                          <span className="text-tinta-2 block text-[10px]">Número do Recibo:</span>
+                          <span className="text-tinta-2 block text-[11px]">Número do Recibo:</span>
                           <span className="font-bold text-tinta font-mono text-xs">{xmlModalEvent.receipt_number}</span>
                         </div>
                         <div>
-                          <span className="text-tinta-2 block text-[10px]">Protocolo de Transmissão:</span>
+                          <span className="text-tinta-2 block text-[11px]">Protocolo de Transmissão:</span>
                           <span className="font-bold text-tinta font-mono text-xs">{xmlModalEvent.protocol_number}</span>
                         </div>
                         <div>
-                          <span className="text-tinta-2 block text-[10px]">Data/Hora de Processamento:</span>
+                          <span className="text-tinta-2 block text-[11px]">Data/Hora de Processamento:</span>
                           <span className="text-tinta">{xmlModalEvent.transmitted_at ? new Date(xmlModalEvent.transmitted_at).toLocaleString('pt-BR') : 'não registrada'}</span>
                         </div>
                         <div>
-                          <span className="text-tinta-2 block text-[10px]">Código de Resposta do WebService:</span>
+                          <span className="text-tinta-2 block text-[11px]">Código de Resposta do WebService:</span>
                           <span className="text-marca-escura font-bold">{xmlModalEvent.return_code || 'não registrado'}</span>
                         </div>
                       </div>
@@ -1781,7 +1781,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                   <div className="space-y-2">
                     {(xmlModalEvent.history || []).map((h, idx) => (
                       <div key={idx} className="p-3 rounded-xl bg-fundo border border-borda text-xs">
-                        <div className="flex items-center justify-between text-tinta-2 text-[10px] pb-1 border-b border-borda">
+                        <div className="flex items-center justify-between text-tinta-2 text-[11px] pb-1 border-b border-borda">
                           <span className="font-bold text-teal-700">{h.action}</span>
                           <span>{new Date(h.date).toLocaleString('pt-BR')} • {h.user_name}</span>
                         </div>
@@ -1862,7 +1862,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                   }`}
                 >
                   <div className="font-bold text-xs">Certificado A1</div>
-                  <div className="text-[10px] opacity-80">Arquivo .PFX (Assinatura em Nuvem)</div>
+                  <div className="text-[11px] opacity-80">Arquivo .PFX (Assinatura em Nuvem)</div>
                 </button>
 
                 <button
@@ -1875,7 +1875,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                   }`}
                 >
                   <div className="font-bold text-xs">Certificado A3</div>
-                  <div className="text-[10px] opacity-80">SmartCard / Token Físico</div>
+                  <div className="text-[11px] opacity-80">SmartCard / Token Físico</div>
                 </button>
               </div>
             </div>
@@ -1983,7 +1983,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                 <p className="text-xs font-bold text-amber-700">
                   {extractionPendencias.length} pendência(s) no cadastro
                 </p>
-                <p className="text-[10px] text-amber-700">
+                <p className="text-[11px] text-amber-700">
                   Os eventos foram criados como rascunho com o que existe. Estes campos precisam
                   ser preenchidos antes da transmissão — o eSocial recusa o evento sem eles.
                 </p>
@@ -2313,7 +2313,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[10px] text-tinta-2 mb-1">Nome Completo</label>
+                <label className="block text-[11px] text-tinta-2 mb-1">Nome Completo</label>
                 <input
                   type="text"
                   required
@@ -2325,7 +2325,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[10px] text-tinta-2 mb-1">CPF (11 dígitos)</label>
+                <label className="block text-[11px] text-tinta-2 mb-1">CPF (11 dígitos)</label>
                 <input
                   type="text"
                   required
@@ -2337,7 +2337,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[10px] text-tinta-2 mb-1">Matrícula eSocial</label>
+                <label className="block text-[11px] text-tinta-2 mb-1">Matrícula eSocial</label>
                 <input
                   type="text"
                   required
@@ -2351,7 +2351,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] text-tinta-2 mb-1">CBO (Classificação Brasileira de Ocupações)</label>
+                <label className="block text-[11px] text-tinta-2 mb-1">CBO (Classificação Brasileira de Ocupações)</label>
                 <input
                   type="text"
                   required
@@ -2363,7 +2363,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[10px] text-tinta-2 mb-1">Cargo / Função</label>
+                <label className="block text-[11px] text-tinta-2 mb-1">Cargo / Função</label>
                 <input
                   type="text"
                   required
@@ -2386,7 +2386,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Data Início Condição</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Data Início Condição</label>
                   <input
                     type="date"
                     value={s2240StartDate}
@@ -2396,7 +2396,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Ambiente de Trabalho / Setor</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Ambiente de Trabalho / Setor</label>
                   <input
                     type="text"
                     value={s2240Environment}
@@ -2408,7 +2408,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[10px] text-tinta-2 mb-1">Descrição Detalhada das Atividades</label>
+                <label className="block text-[11px] text-tinta-2 mb-1">Descrição Detalhada das Atividades</label>
                 <textarea
                   rows={2}
                   value={s2240Description}
@@ -2419,7 +2419,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
               </div>
 
               <div className="pt-2 border-t border-borda">
-                <label className="block text-[10px] text-tinta-2 mb-1">
+                <label className="block text-[11px] text-tinta-2 mb-1">
                   Responsável pelos registros ambientais atribuído a este cliente
                 </label>
                 <select
@@ -2445,7 +2445,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                     </option>
                   ))}
                 </select>
-                <p className="text-[10px] text-tinta-2 mt-1">
+                <p className="text-[11px] text-tinta-2 mt-1">
                   MOS S-1.3, S-2240, item 11.1: o responsável pelos registros ambientais é quem
                   elaborou o LTCAT.
                 </p>
@@ -2453,7 +2453,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Resp. Técnico (Nome)</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Resp. Técnico (Nome)</label>
                   <input
                     type="text"
                     value={s2240TechName}
@@ -2462,7 +2462,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">CPF Resp. Técnico</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">CPF Resp. Técnico</label>
                   <input
                     type="text"
                     value={s2240TechCpf}
@@ -2471,7 +2471,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">CREA/CRM Resp.</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">CREA/CRM Resp.</label>
                   <input
                     type="text"
                     value={s2240TechCrea}
@@ -2480,7 +2480,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">UF do registro</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">UF do registro</label>
                   <input
                     type="text"
                     maxLength={2}
@@ -2504,7 +2504,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Tipo de ASO</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Tipo de ASO</label>
                   <select
                     value={s2220AsoType}
                     onChange={e => setS2220AsoType(e.target.value)}
@@ -2519,7 +2519,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Data do ASO</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Data do ASO</label>
                   <input
                     type="date"
                     value={s2220ExamDate}
@@ -2529,7 +2529,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Resultado ASO</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Resultado ASO</label>
                   <select
                     value={s2220Result}
                     onChange={e => setS2220Result(e.target.value as any)}
@@ -2543,7 +2543,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
               </div>
 
               <div className="pt-2 border-t border-borda">
-                <label className="block text-[10px] text-tinta-2 mb-1">
+                <label className="block text-[11px] text-tinta-2 mb-1">
                   Médico examinador atribuído a este cliente
                 </label>
                 <select
@@ -2574,7 +2574,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                   examinador: NR-07, item 7.5.19.1, alineas "f" e "g". Sao dois
                   campos diferentes do ASO, e podem ser duas pessoas.
                 */}
-                <p className={`text-[10px] mt-1.5 ${coordenadorPcmso ? 'text-tinta-2' : 'text-amber-700'}`}>
+                <p className={`text-[11px] mt-1.5 ${coordenadorPcmso ? 'text-tinta-2' : 'text-amber-700'}`}>
                   {coordenadorPcmso
                     ? `[respMonit] deste evento: ${coordenadorPcmso.nome}`
                       + `${coordenadorPcmso.crm ? ` — CRM ${coordenadorPcmso.crm}/${coordenadorPcmso.uf}` : ''}`
@@ -2586,7 +2586,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Médico Examinador</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Médico Examinador</label>
                   <input
                     type="text"
                     value={s2220DocName}
@@ -2595,7 +2595,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">CRM do Médico</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">CRM do Médico</label>
                   <input
                     type="text"
                     value={s2220DocCrm}
@@ -2604,7 +2604,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">UF do CRM</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">UF do CRM</label>
                   <input
                     type="text"
                     maxLength={2}
@@ -2618,7 +2618,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
               {/* Exames do ASO: so leitura. Sem eles, pendencia visivel - nunca um exame de exemplo. */}
               <div className="pt-2 border-t border-borda">
-                <label className="block text-[10px] text-tinta-2 mb-1">
+                <label className="block text-[11px] text-tinta-2 mb-1">
                   Exames do ASO neste evento ({examesDoAso.length})
                 </label>
                 {examesDoAso.length > 0 ? (
@@ -2630,7 +2630,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-[10px] text-amber-700">
+                  <p className="text-[11px] text-amber-700">
                     Pendente: nenhum exame do ASO neste evento. O S-2220 exige ao menos um exame da
                     Tabela 27, e o MOS manda informar todos os que constam no ASO (item 1.5). Lance os
                     exames em SST › PCMSO › Emitir ASO, que gera o S-2220 com eles; até lá a validação
@@ -2651,7 +2651,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Tipo de CAT</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Tipo de CAT</label>
                   <select
                     value={s2210CatType}
                     onChange={e => setS2210CatType(e.target.value)}
@@ -2664,7 +2664,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Data do Acidente</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Data do Acidente</label>
                   <input
                     type="date"
                     value={s2210AccidentDate}
@@ -2674,7 +2674,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Hora do Acidente</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Hora do Acidente</label>
                   <input
                     type="time"
                     value={s2210AccidentTime}
@@ -2686,7 +2686,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Parte do Corpo Atingida (código da Tabela 13)</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Parte do Corpo Atingida (código da Tabela 13)</label>
                   <input
                     type="text"
                     value={s2210BodyPart}
@@ -2696,7 +2696,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Agente Causador (código da Tabela 14)</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Agente Causador (código da Tabela 14)</label>
                   <input
                     type="text"
                     value={s2210Agent}
@@ -2709,7 +2709,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Código CID-10</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Código CID-10</label>
                   <input
                     type="text"
                     value={s2210Cid}
@@ -2719,7 +2719,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Dias de Afastamento</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Dias de Afastamento</label>
                   <input
                     type="number"
                     value={s2210DaysAway}
@@ -2741,7 +2741,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Tipo do Evento Alvo a Excluir</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Tipo do Evento Alvo a Excluir</label>
                   <select
                     value={s3000TargetType}
                     onChange={e => setS3000TargetType(e.target.value as any)}
@@ -2756,7 +2756,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] text-tinta-2 mb-1">Recibo do Evento a Excluir</label>
+                  <label className="block text-[11px] text-tinta-2 mb-1">Recibo do Evento a Excluir</label>
                   <input
                     type="text"
                     required
@@ -2769,7 +2769,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[10px] text-tinta-2 mb-1">Justificativa Legal da Exclusão</label>
+                <label className="block text-[11px] text-tinta-2 mb-1">Justificativa Legal da Exclusão</label>
                 <textarea
                   rows={2}
                   required

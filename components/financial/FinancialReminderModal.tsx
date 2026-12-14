@@ -162,7 +162,7 @@ export const FinancialReminderModal: React.FC<FinancialReminderModalProps> = ({
                 <Sparkles className="w-3.5 h-3.5 text-marca-escura" />
                 <span>Prévia da Mensagem Gerada</span>
               </label>
-              <span className="text-[10px] text-tinta-2">Modelo Oficial PrevSafe</span>
+              <span className="text-[11px] text-tinta-2">Modelo Oficial PrevSafe</span>
             </div>
             <div className="p-3 bg-fundo rounded-xl border border-borda text-[11px] text-tinta font-sans leading-relaxed whitespace-pre-wrap">
               {defaultMessage}

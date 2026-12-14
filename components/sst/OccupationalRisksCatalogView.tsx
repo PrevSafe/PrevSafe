@@ -1291,7 +1291,7 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
                         Limite de tolerância:
                         {item.tolerance_limit_is_ceiling && (
                           <span
-                            className="px-1.5 py-px rounded text-[10px] font-bold bg-rose-500/15 text-rose-800 border border-rose-500/30"
+                            className="px-1.5 py-px rounded text-[11px] font-bold bg-rose-500/15 text-rose-800 border border-rose-500/30"
                             title="Valor teto: não pode ser ultrapassado em momento algum da jornada."
                           >
                             valor teto
@@ -1301,7 +1301,7 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
                             ausente e "nao conferido" - nenhum dos dois e selo. */}
                         {item.skin_absorption === true && (
                           <span
-                            className="px-1.5 py-px rounded text-[10px] font-bold bg-amber-500/15 text-amber-800 border border-amber-500/30"
+                            className="px-1.5 py-px rounded text-[11px] font-bold bg-amber-500/15 text-amber-800 border border-amber-500/30"
                             title="O Quadro n. 1 do Anexo 11 da NR-15 marca este agente com absorção também pela pele: a via cutânea conta na avaliação e na proteção."
                           >
                             absorção também pela pele
@@ -2020,7 +2020,7 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
                               setForm({ ...form, suggested_exams: lista });
                             }}
                           />
-                          <span className="text-[10px] text-tinta-2">meses</span>
+                          <span className="text-[11px] text-tinta-2">meses</span>
                         </div>
                         <button
                           type="button"
@@ -2337,7 +2337,7 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
                             {r.code_table_24 && (
                               <span className="text-tinta-2 font-mono text-[11px] flex-shrink-0">{r.code_table_24}</span>
                             )}
-                            <span className={`ml-auto flex-shrink-0 px-1.5 py-px rounded text-[10px] font-bold border ${getGroupBadgeColor(r.group)}`}>
+                            <span className={`ml-auto flex-shrink-0 px-1.5 py-px rounded text-[11px] font-bold border ${getGroupBadgeColor(r.group)}`}>
                               {String(r.group || '').replace(/_/g, ' ')}
                             </span>
                           </label>

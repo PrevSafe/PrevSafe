@@ -996,14 +996,14 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                     {/* Top Status & Role Badges */}
                     <div>
                       <div className="flex items-start justify-between gap-2 mb-3.5">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center space-x-1 ${roleConfig.bgBadge} ${roleConfig.badgeColor} ${roleConfig.borderBadge}`}>
+                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center space-x-1 ${roleConfig.bgBadge} ${roleConfig.badgeColor} ${roleConfig.borderBadge}`}>
                           <ShieldCheck className="w-3 h-3" />
                           <span>{roleConfig.label}</span>
                         </span>
 
                         <div className="flex items-center space-x-1.5">
                           {p.two_factor_enabled && (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20 flex items-center space-x-1" title="Autenticação 2FA ativa">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20 flex items-center space-x-1" title="Autenticação 2FA ativa">
                               <Lock className="w-2.5 h-2.5" />
                               <span>2FA</span>
                             </span>
@@ -1011,7 +1011,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
 
                           <button
                             onClick={() => toggleProfileStatus(p.id, p.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition ${
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition ${
                               p.status === 'ACTIVE'
                                 ? 'bg-marca-suave text-marca-escura border-marca-escura hover:bg-marca-suave'
                                 : 'bg-superficie-2 text-tinta-2 border-borda hover:bg-superficie-3'
@@ -1051,7 +1051,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                           <h3 className="text-sm font-bold text-tinta truncate group-hover:text-teal-700 transition flex items-center space-x-1.5">
                             <span className="truncate">{p.full_name}</span>
                             {isCurrentLoggedUser && (
-                              <span className="text-[10px] font-mono font-bold text-teal-800 bg-teal-500/10 px-1.5 py-0.2 rounded border border-teal-500/20 flex-shrink-0">
+                              <span className="text-[11px] font-mono font-bold text-teal-800 bg-teal-500/10 px-1.5 py-0.2 rounded border border-teal-500/20 flex-shrink-0">
                                 VOCÊ
                               </span>
                             )}
@@ -1190,7 +1190,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                               <div>
                                 <div className="font-bold text-tinta flex items-center space-x-1.5">
                                   <span>{p.full_name}</span>
-                                  {isCurrent && <span className="text-[9px] font-mono text-teal-800 bg-teal-500/10 px-1 rounded border border-teal-500/20">VOCÊ</span>}
+                                  {isCurrent && <span className="text-[11px] font-mono text-teal-800 bg-teal-500/10 px-1 rounded border border-teal-500/20">VOCÊ</span>}
                                 </div>
                                 <div className="text-[11px] text-tinta-2">{p.email}</div>
                               </div>
@@ -1198,7 +1198,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                           </td>
 
                           <td className="py-3 px-4">
-                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${roleConfig.bgBadge} ${roleConfig.badgeColor} ${roleConfig.borderBadge}`}>
+                            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${roleConfig.bgBadge} ${roleConfig.badgeColor} ${roleConfig.borderBadge}`}>
                               {roleConfig.label}
                             </span>
                           </td>
@@ -1220,7 +1220,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                           <td className="py-3 px-4">
                             <button
                               onClick={() => toggleProfileStatus(p.id, p.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
                                 p.status === 'ACTIVE'
                                   ? 'bg-marca-suave text-marca-escura border-marca-escura'
                                   : 'bg-superficie-2 text-tinta-2 border-borda'
@@ -1338,7 +1338,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                         <td className="py-3 px-4">
                           <div className="font-bold text-tinta">{perm.name}</div>
                           <div className="text-[11px] text-tinta-2">{perm.description}</div>
-                          <div className="font-mono text-[9px] text-tinta-2 mt-0.5">{perm.code}</div>
+                          <div className="font-mono text-[11px] text-tinta-2 mt-0.5">{perm.code}</div>
                         </td>
 
                         {(['ADMIN', 'GESTOR', 'COMERCIAL', 'TÉCNICO', 'FINANCEIRO', 'SAUDE', 'CLIENTE_ADMIN', 'CLIENTE_USER'] as RoleType[]).map((role) => {
@@ -1351,7 +1351,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                                 </div>
                               ) : (
                                 <div className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-fundo text-slate-700">
-                                  <span className="text-[10px]">•</span>
+                                  <span className="text-[11px]">•</span>
                                 </div>
                               )}
                             </td>
@@ -1453,7 +1453,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                             {log.user_name}
                           </td>
                           <td className="py-2.5 px-4">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
                               {log.new_data?.event || log.action}
                             </span>
                           </td>
@@ -1570,7 +1570,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                         <option key={c.id} value={c.id}>{c.trade_name} ({c.document_number})</option>
                       ))}
                     </select>
-                    <p className="text-[10px] text-teal-700 mt-1">
+                    <p className="text-[11px] text-teal-700 mt-1">
                       O banco (RLS) limita esta conta à empresa selecionada: OS, contratos, laudos liberados, pendências e assinaturas. Nenhum dado de saúde, de outro cliente ou interno.
                     </p>
                   </div>
@@ -1612,11 +1612,11 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                     }`}
                   />
                   {formData.cpf.trim() && !conferirDocumento(formData.cpf, 'CPF').valido ? (
-                    <p className="text-[10px] text-rose-700">
+                    <p className="text-[11px] text-rose-700">
                       {conferirDocumento(formData.cpf, 'CPF').motivo}
                     </p>
                   ) : (
-                    <p className="text-[10px] text-tinta-2">
+                    <p className="text-[11px] text-tinta-2">
                       Exigido pelo eSocial no S-2240 (cpfResp) e no S-2220.
                     </p>
                   )}
@@ -1634,7 +1634,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                     }
                     className="w-full px-3.5 py-2.5 bg-fundo border border-borda rounded-xl text-xs text-tinta placeholder-tinta-3 focus:outline-none focus:border-teal-500 uppercase"
                   />
-                  <p className="text-[10px] text-tinta-2">UF do CREA/CRM, exigida junto do registro.</p>
+                  <p className="text-[11px] text-tinta-2">UF do CREA/CRM, exigida junto do registro.</p>
                 </div>
 
                 <div className="space-y-1 sm:col-span-2">
@@ -1646,7 +1646,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                     onChange={(e) => setFormData({ ...formData, professional_register: e.target.value })}
                     className="w-full px-3.5 py-2.5 bg-fundo border border-borda rounded-xl text-xs text-tinta placeholder-tinta-3 focus:outline-none focus:border-teal-500"
                   />
-                  <p className="text-[10px] text-tinta-2">
+                  <p className="text-[11px] text-tinta-2">
                     Obrigatório para emissão de laudos técnicos com ART/RRT e assinatura de ASOs/Eventos eSocial.
                   </p>
                 </div>
@@ -1673,7 +1673,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                         <Sparkles className="w-4 h-4" />
                       </button>
                     </div>
-                    <p className="text-[10px] text-tinta-2">
+                    <p className="text-[11px] text-tinta-2">
                       Essa é a senha real de login do usuário — anote-a para compartilhar com segurança.
                     </p>
                   </div>
@@ -1787,7 +1787,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
               </button>
             </div>
 
-            <p className="text-[10px] text-tinta-2 leading-relaxed">
+            <p className="text-[11px] text-tinta-2 leading-relaxed">
               A mensagem leva o link de acesso e o e-mail de login. Por segurança, a senha não vai na
               mensagem — combine-a com a pessoa por outro meio.
             </p>
