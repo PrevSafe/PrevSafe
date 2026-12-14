@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { diasAteA, estadoDaPendencia, prazoEmTexto } from '@/components/ui/estados';
 import { RequestItem, ServiceTemplate } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { 
@@ -124,42 +126,46 @@ export const RequestsView: React.FC<{ onNavigate: (view: string) => void }> = ({
     setDeletingRequest(null);
   };
 
+  /**
+   * Etiqueta de PRAZO da pendencia.
+   *
+   * Antes ela dizia "D+2 (Vencido!)" ao lado da etiqueta de estado, que ja
+   * dizia "Vencida": duas palavras e duas cores para o mesmo fato no mesmo
+   * cartao. Agora o estado vem de components/ui/estados.ts e esta etiqueta
+   * responde so "quando", em linguagem de calendario.
+   */
   const getDDayStatus = (dueDateStr: string) => {
-    const now = new Date();
-    const due = new Date(dueDateStr);
-    const diffDays = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 0) return { label: 'D-0 (Vence Hoje)', color: 'bg-rose-500/20 text-rose-800 border border-rose-500/30' };
-    if (diffDays === 1) return { label: 'D-1 (Amanhã)', color: 'bg-amber-500/20 text-amber-800 border border-amber-500/30' };
-    if (diffDays === 3) return { label: 'D-3 (Alerta Preventivo)', color: 'bg-teal-500/20 text-teal-800 border border-teal-500/30' };
-    if (diffDays < 0) return { label: `D+${Math.abs(diffDays)} (Vencido!)`, color: 'bg-rose-600/30 text-rose-900 border border-rose-500/40 animate-pulse' };
-    return { label: `Em ${diffDays} dias`, color: 'bg-superficie-2 text-tinta border border-borda' };
+    const dias = diasAteA(dueDateStr);
+    if (dias === null) return { label: 'Sem prazo', color: 'bg-superficie-2 text-tinta-2 border border-borda' };
+    if (dias < 0) return { label: prazoEmTexto(dueDateStr), color: 'bg-rose-50 text-rose-700 border border-rose-200' };
+    if (dias === 0) return { label: 'Vence hoje', color: 'bg-amber-50 text-amber-800 border border-amber-200' };
+    if (dias <= 3) return { label: prazoEmTexto(dueDateStr), color: 'bg-amber-50 text-amber-800 border border-amber-200' };
+    return { label: prazoEmTexto(dueDateStr), color: 'bg-superficie-2 text-tinta-2 border border-borda' };
   };
 
   return (
     <div id="requests-view-container" className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div id="requests-header" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center text-amber-800">
-            <Clock className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Central de Pendências com Clientes</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Acompanhamento de insumos, organogramas e listas pendentes para não estourar o SLA da consultoria.</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <button 
+      <CabecalhoDePagina
+        eyebrow="Operação"
+        titulo="Pendências e SLA"
+        subtitulo={
+          <>
+            Insumos, organogramas e listas que dependem do cliente. Enquanto ele não responde, o
+            prazo da consultoria fica pausado.
+            {`  ${requests.filter((r) => r.status !== 'RESOLVED').length} em aberto.`}
+          </>
+        }
+        acoes={
+          <Botao
             id="btn-new-request"
+            variante="primario"
+            icone={Plus}
             onClick={handleOpenNewRequest}
-            className="bg-amber-100 px-4 py-2.5 text-amber-900 rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
           >
-            <Plus className="w-4 h-4" />
-            <span>Nova Solicitação</span>
-          </button>
-        </div>
-      </div>
+            Nova pendência
+          </Botao>
+        }
+      />
 
       {/* Filter and Stats Bento Bar */}
       <div id="requests-filter-bar" className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-superficie p-4 rounded-3xl border border-borda shadow-sm">
@@ -222,16 +228,26 @@ export const RequestsView: React.FC<{ onNavigate: (view: string) => void }> = ({
             >
               <div>
                 <div className="flex items-start justify-between">
-                  <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${dday.color}`}>
-                    {dday.label}
-                  </span>
+                  {/* Estado e prazo no mesmo lugar, sem repetir.
+                      Vencida ja diz que passou do prazo: a segunda etiqueta
+                      so aparece quando acrescenta algo (quanto falta). */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <Estado tom={estadoDaPendencia(req).tom} title={estadoDaPendencia(req).detalhe}>
+                      {estadoDaPendencia(req).rotulo}
+                    </Estado>
+                    {estadoDaPendencia(req).rotulo !== 'Vencida' && estadoDaPendencia(req).rotulo !== 'Expirada' && (
+                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${dday.color}`}>
+                        {dday.label}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center space-x-1">
                     <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border mr-1 ${
                       req.priority === 'HIGH' || req.priority === 'URGENT' 
                         ? 'text-rose-700 bg-rose-500/10 border-rose-500/20' 
                         : 'text-tinta-2 bg-superficie-2 border-borda'
                     }`}>
-                      {req.priority}
+                      {{ HIGH: 'Alta', URGENT: 'Urgente', MEDIUM: 'Média', LOW: 'Baixa' }[req.priority as string] || req.priority}
                     </span>
                     <button
                       onClick={() => handleOpenEditRequest(req)}

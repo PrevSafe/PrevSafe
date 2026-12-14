@@ -2,6 +2,7 @@
 
 import React, { useState, useTransition } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { Client, ClientContact, ClientUnit, DocumentType } from '@/types';
 import { lookupRiskDegreeByCnae, calculateSesmtDimensioning } from '@/lib/nr4';
 import { lookupCompanyData, formatDocumentNumber, CompanyLookupResult } from '@/lib/companyLookup';
@@ -435,45 +436,36 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
 
   return (
     <div id="clients-view-container" className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div id="clients-header" className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800 shrink-0">
-            <Building2 className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-tinta">CRM de Clientes & Unidades</h1>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-mono">
-                Validação NR-04 & eSocial
-              </span>
-            </div>
-            <p className="text-xs text-tinta-2 mt-0.5">
-              Gestão de empresas, produtores rurais (CAEPF), canteiros de obras (CNO) e cálculo automatizado de grau de risco.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center flex-wrap gap-2.5">
-          <button
-            id="btn-open-esocial-info"
-            onClick={() => setShowESocialInfoModal(true)}
-            className="px-3.5 py-2.5 bg-superficie-2 hover:bg-superficie-2 text-teal-700 hover:text-teal-800 border border-teal-500/20 rounded-2xl text-xs font-semibold transition flex items-center gap-1.5"
-          >
-            <Info className="w-4 h-4 text-teal-700" />
-            <span>Regras eSocial (CAEPF / CPF / CNO)</span>
-          </button>
-          
-          <button 
-            id="btn-new-client"
-            onClick={handleOpenNewClient}
-            className="bg-marca-escura px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Novo Cliente / Empregador</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Comercial e financeiro"
+        titulo="Clientes e unidades"
+        subtitulo={
+          <>
+            Empresas, produtores rurais (CAEPF) e canteiros de obra (CNO), com grau de risco
+            calculado pela NR-04.
+            {`  ${clients.length} cliente${clients.length === 1 ? '' : 's'} · ${units.length} unidade${units.length === 1 ? '' : 's'}.`}
+          </>
+        }
+        acoes={
+          <>
+            <Botao
+              id="btn-open-esocial-info"
+              icone={Info}
+              onClick={() => setShowESocialInfoModal(true)}
+            >
+              Regras eSocial
+            </Botao>
+            <Botao
+              id="btn-new-client"
+              variante="primario"
+              icone={Plus}
+              onClick={handleOpenNewClient}
+            >
+              Novo cliente
+            </Botao>
+          </>
+        }
+      />
 
       {/* Filters Bar Bento Card with Multi-Document Types */}
       <div id="clients-filter-bar" className="flex flex-col md:flex-row gap-3 items-center justify-between bg-superficie p-4 rounded-3xl border border-borda shadow-sm">
