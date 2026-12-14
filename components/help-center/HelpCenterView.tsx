@@ -50,7 +50,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
     { id: 'COMMERCIAL', label: 'Comercial & Contratos' },
     { id: 'SERVICE_ORDERS', label: 'Ordens de Serviço (OS)' },
     { id: 'FIELD_PWA', label: 'PWA de Campo Offline' },
-    { id: 'DOCUMENTS', label: 'Laudos & Regra RN009' },
+    { id: 'DOCUMENTS', label: 'Laudos e liberação' },
     { id: 'ESOCIAL', label: 'Eventos eSocial SST' },
     { id: 'FINANCIAL', label: 'Financeiro & Fluxo' },
     { id: 'CLIENT_PORTAL', label: 'Portal do Cliente' },
@@ -149,7 +149,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
             <Search className="w-5 h-5 text-tinta-2 absolute left-4 top-1/2 -translate-y-1/2 mt-1" />
             <input
               type="text"
-              placeholder="Buscar por funcionalidade (ex: eSocial S-2240, CNPJ Receita, Pausa de SLA RN004, PWA Offline, Pix)..."
+              placeholder="Buscar por funcionalidade (ex: eSocial S-2240, CNPJ Receita, Pausa do prazo, PWA Offline, Pix)..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-fundo border border-borda rounded-2xl text-sm text-tinta placeholder-tinta-3 focus:outline-none focus:border-marca-escura shadow-sm"
@@ -167,7 +167,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
           {/* Popular Tag Chips */}
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-tinta-2">
             <span className="text-tinta-2 font-medium">Buscas rápidas:</span>
-            {['Consulta CNPJ', 'eSocial S-2240', 'Pausa SLA RN004', 'PWA Offline', 'Liberação RN009', 'Cobrança D-3', 'IA Copilot'].map((tag) => (
+            {['Consulta CNPJ', 'eSocial S-2240', 'Pausa do prazo', 'PWA Offline', 'Liberação do laudo', 'Cobrança D-3', 'IA Copilot'].map((tag) => (
               <button
                 key={tag}
                 onClick={() => setSearchTerm(tag)}

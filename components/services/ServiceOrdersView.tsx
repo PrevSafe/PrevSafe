@@ -608,7 +608,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                         ? 'bg-amber-500/20 text-amber-800 border-amber-500/40 hover:bg-amber-500/30' 
                         : 'bg-superficie-2 hover:bg-superficie-3 text-tinta border-borda'
                     }`}
-                    title="RN006: Pausar/Retomar SLA"
+                    title="Pausar ou retomar o prazo"
                   >
                     {selectedOS.sla_is_paused ? <PlayCircle className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />}
                     <span>{selectedOS.sla_is_paused ? 'Retomar SLA' : 'Pausar prazo'}</span>
@@ -641,7 +641,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                         className="px-3.5 py-1.5 bg-marca-escura hover:opacity-90 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center space-x-1.5"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Confirmar Aceite Formal (RN008)</span>
+                        <span>Confirmar o aceite</span>
                       </button>
                     </div>
                   )}
@@ -653,7 +653,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                 <div className="p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-xs text-amber-800 flex items-center space-x-2">
                   <AlertTriangle className="w-4 h-4 text-amber-700 flex-shrink-0" />
                   <span>
-                    <strong>SLA Pausado (RN006):</strong> {selectedOS.sla_pause_reason || 'Aguardando retorno documental do cliente.'} (O tempo não está contando para o prazo da consultoria).
+                    <strong>Prazo pausado:</strong> {selectedOS.sla_pause_reason || 'Aguardando retorno documental do cliente.'} (O tempo não está contando para o prazo da consultoria).
                   </span>
                 </div>
               )}
@@ -696,7 +696,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-tinta">Cronograma de Etapas Técnicas</h3>
-                      <p className="text-xs text-tinta-2">Fluxo sequencial com regras de dependência (RN004) e validação de pendências críticas (RN005).</p>
+                      <p className="text-xs text-tinta-2">Fluxo sequencial: uma etapa depende da anterior, e pendência crítica do cliente trava a etapa.</p>
                     </div>
                     <button
                       id="btn-add-task-to-stage"
@@ -1324,7 +1324,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                   className="rounded border-borda bg-fundo text-marca-escura focus:ring-0"
                 />
                 <label htmlFor="chk-task-mandatory" className="text-tinta cursor-pointer">
-                  Tarefa mandatória para conclusão da etapa (RN004)
+                  Obrigatória para concluir a etapa
                 </label>
               </div>
 
@@ -1355,7 +1355,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
             <div className="flex items-center justify-between border-b border-borda pb-3 mb-3">
               <h3 className="text-sm font-bold text-amber-700 flex items-center space-x-1.5">
                 <PauseCircle className="w-4 h-4" />
-                <span>Pausar Contagem de SLA (RN006)</span>
+                <span>Pausar o prazo</span>
               </h3>
               <button onClick={() => setShowSlaPauseModal(false)} className="text-tinta-2 hover:text-tinta">✕</button>
             </div>
@@ -1395,7 +1395,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
         <div id="modal-rework-os" className="fixed inset-0 bg-fundo backdrop-blur-md z-50 flex items-center justify-center p-4">
           <div className="bg-superficie rounded-3xl max-w-md w-full p-6 shadow-sm border border-borda text-tinta">
             <div className="flex items-center justify-between border-b border-borda pb-3 mb-3">
-              <h3 className="text-sm font-bold text-tinta">Solicitar Retrabalho / Ajuste Técnico (RN009)</h3>
+              <h3 className="text-sm font-bold text-tinta">Solicitar ajuste no laudo</h3>
               <button onClick={() => setShowReworkModal(false)} className="text-tinta-2 hover:text-tinta">✕</button>
             </div>
             <form onSubmit={handleRework} className="space-y-3.5 text-xs">
@@ -1458,7 +1458,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                 >
                   <option value="LOW">Baixa</option>
                   <option value="MEDIUM">Média</option>
-                  <option value="HIGH">Alta (Bloqueia etapa conforme RN005)</option>
+                  <option value="HIGH">Alta (trava a etapa)</option>
                 </select>
               </div>
 

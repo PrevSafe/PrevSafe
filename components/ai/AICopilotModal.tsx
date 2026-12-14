@@ -244,7 +244,7 @@ export const FastTrackFlowModal: React.FC<{ isOpen: boolean; onClose: () => void
     {
       step: 3,
       title: '3. Contrato & Assinatura (CONT)',
-      desc: 'Assinatura eletrônica com hash criptográfico. Dispara a OS automaticamente (RN002).',
+      desc: 'Assinatura eletrônica com hash criptográfico. Cria a OS automaticamente.',
       actionLabel: 'Abrir Contratos',
       view: 'contracts'
     },
@@ -265,7 +265,7 @@ export const FastTrackFlowModal: React.FC<{ isOpen: boolean; onClose: () => void
     {
       step: 6,
       title: '6. Entrega & Aceite Formal',
-      desc: 'Cliente recebe o laudo no Portal, revisa o documento e emite o aceite formal (RN008).',
+      desc: 'Cliente recebe o laudo no Portal, revisa o documento e emite o aceite formal.',
       actionLabel: 'Portal do Cliente',
       view: 'client-portal'
     },

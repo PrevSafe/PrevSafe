@@ -439,15 +439,15 @@ export const TUTORIALS_DATA: TutorialItem[] = [
   {
     id: 'tut-service-orders-sla',
     title: 'Gestão de Ordens de Serviço (OS), Fases Técnicas e SLA com Pausa Regulamentar',
-    subtitle: 'Domine a esteira operacional de SST: agendamento, vistorias de campo, elaboração médica/engenharia, controle de SLA e pausas por pendência do cliente (RN004).',
+    subtitle: 'Domine a esteira operacional de SST: agendamento, vistorias de campo, elaboração médica/engenharia, controle de prazo e pausa quando a pendência é do cliente.',
     category: 'SERVICE_ORDERS',
     categoryLabel: 'Operações & Ordens de Serviço',
     targetRoles: ['ADMIN', 'GESTOR', 'TÉCNICO'],
     difficulty: 'AVANÇADO',
     estimatedMinutes: 6,
-    regulatoryRef: 'Regra de Negócio RN004 & Normas Regulamentadoras',
+    regulatoryRef: 'Pausa do prazo por pendência do cliente (regra interna RN004) e Normas Regulamentadoras',
     targetViewId: 'service-orders',
-    tags: ['Ordem de Serviço', 'OS', 'SLA', 'Pausa Regulamentar', 'RN004', 'Kanban', 'Visita Técnica'],
+    tags: ['Ordem de Serviço', 'OS', 'SLA', 'Pausa do Prazo', 'Pendência do Cliente', 'RN004', 'Kanban', 'Visita Técnica'],
     summary: 'Acompanhe todo o ciclo de vida dos serviços contratados em um Kanban visual com 6 fases: Aberta, Agendada, Vistoria Realizada, Em Elaboração, Em Validação e Concluída. Ative a Pausa Regulamentar do SLA quando o cliente demorar para enviar documentos obrigatórios.',
     whyItMatters: 'Protege a consultoria de multas contratuais por atraso quando o cliente é o responsável por não fornecer dados da CIPA, exames ou layout da fábrica.',
     processUtility: 'Garante o cumprimento dos prazos pactuados e orquestra a transição de tarefas entre técnicos de campo, engenheiros de segurança e médicos do trabalho.',
@@ -464,7 +464,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
           breadcrumbs: ['Operações SST', 'Ordens de Serviço'],
           fieldsOrItems: [
             { label: 'OS-2026-001 • PGR Matriz', value: 'Metalúrgica Valença • Eng. Roberto', badge: 'SLA: 4 dias restantes', status: 'Em Elaboração' },
-            { label: 'OS-2026-002 • PCMSO Filial', value: 'Construtora Horizonte • Dra. Camila', badge: 'SLA Pausado (RN004)', status: 'Aguardando Cliente' },
+            { label: 'OS-2026-002 • PCMSO Filial', value: 'Construtora Horizonte • Dra. Camila', badge: 'Prazo pausado', status: 'Aguardando Cliente' },
             { label: 'OS-2026-003 • LTCAT Galpão', value: 'Logística TransBrasil • Téc. Marcos', badge: 'Visita Agendada p/ Amanhã', status: 'Agendada' }
           ],
           highlightBox: {
@@ -476,7 +476,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
       },
       {
         stepNumber: 2,
-        title: 'Aplicar a Pausa Regulamentar de SLA (Regra RN004)',
+        title: 'Pausar o prazo quando a pendência é do cliente',
         description: 'Se o cliente não enviou a lista de funcionários ou a planta da fábrica, abra os detalhes da OS e clique em "Pausar SLA por Pendência". O relógio congela até a resposta.',
         highlightAction: 'Clicar em "Pausar SLA por Pendência"',
         tip: 'O sistema dispara um e-mail e WhatsApp automático ao cliente cobrando a pendência com link direto.',
@@ -491,7 +491,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
             { label: 'Notificação ao Cliente', value: 'WhatsApp + E-mail automático habilitados' }
           ],
           highlightBox: {
-            title: 'Regra de Negócio RN004',
+            title: 'Como a pausa funciona',
             desc: 'O tempo em pausa não é contabilizado no SLA contratual da consultoria.',
             color: 'amber'
           }
@@ -541,7 +541,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
         {
           id: 'os3',
           phase: 'Pausa (Opcional)',
-          actor: 'Regra RN004',
+          actor: 'Pausa do prazo',
           actorColor: 'amber',
           title: '3. Pausa por Pendência',
           description: 'Congelamento automático do SLA enquanto cliente responde chamados.',
@@ -584,7 +584,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
         {
           timestamp: 11,
           duration: 6,
-          actionTitle: '3. Acionando a Pausa Regulamentar RN004',
+          actionTitle: '3. Pausando o prazo',
           narratorText: 'Clique em "Pausar SLA por Pendência" para congelar o prazo com segurança jurídica.',
           cursorTarget: { x: 65, y: 78, label: 'Confirmar Pausa de SLA' },
           screenState: { modalOpen: true, badgeStatus: 'SLA Pausado em D-6' }
@@ -784,17 +784,17 @@ export const TUTORIALS_DATA: TutorialItem[] = [
 
   {
     id: 'tut-documents-rn009',
-    title: 'Central de Laudos Digitais e Liberação Formal ao Cliente (Regra RN009)',
-    subtitle: 'Controle de versionamento de PGR, PCMSO e LTCAT, assinatura digital com certificado e fluxo de liberação formal (RN009) para a Área do Cliente.',
+    title: 'Laudos digitais e liberação ao cliente',
+    subtitle: 'Versionamento de PGR, PCMSO e LTCAT, assinatura digital com certificado e liberação do laudo para a Área do Cliente.',
     category: 'DOCUMENTS',
     categoryLabel: 'Documentos & Laudos Digitais',
     targetRoles: ['ADMIN', 'GESTOR', 'TÉCNICO'],
     difficulty: 'INTERMEDIÁRIO',
     estimatedMinutes: 5,
-    regulatoryRef: 'Regra RN009 & Portaria MTP 672',
+    regulatoryRef: 'Liberação de laudo ao cliente (regra interna RN009) e Portaria MTP 672',
     targetViewId: 'documents',
-    tags: ['Laudos', 'PGR', 'PCMSO', 'LTCAT', 'RN009', 'Versionamento', 'Assinatura Digital', 'Liberação Formal'],
-    summary: 'Gerencie todo o acervo de documentos técnicos de SST da consultoria. A Regra de Negócio RN009 impede que documentos em rascunho ou sem validação do Responsável Técnico sejam visualizados pelo cliente final, evitando vazamentos e inconformidades.',
+    tags: ['Laudos', 'PGR', 'PCMSO', 'LTCAT', 'RN009', 'Versionamento', 'Assinatura Digital', 'Liberação ao Cliente'],
+    summary: 'Gerencie todo o acervo de documentos técnicos de SST da consultoria. O sistema só libera ao cliente o documento assinado pelo responsável técnico: rascunho e laudo sem validação ficam internos, evitando vazamento e inconformidade.',
     whyItMatters: 'Garante que somente laudos devidamente assinados por engenheiros e médicos habilitados cheguem ao cliente e à fiscalização.',
     processUtility: 'Centraliza o download seguro, verificação de hash SHA-256 e disponibilização imediata no Portal do Cliente.',
     prerequisites: ['Laudo elaborado', 'Responsável técnico com CREA/CRM válido'],
@@ -809,7 +809,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
           screenTitle: 'Repositório Central de Documentos SST',
           breadcrumbs: ['Operações SST', 'Documentos'],
           fieldsOrItems: [
-            { label: 'PGR 2026 - Metalúrgica Valença', value: 'Versão 1.0 • 68 páginas', badge: 'Rascunho Interno (RN009)', status: 'Restrito' },
+            { label: 'PGR 2026 - Metalúrgica Valença', value: 'Versão 1.0 • 68 páginas', badge: 'Rascunho interno', status: 'Restrito' },
             { label: 'PCMSO 2026 - Metalúrgica Valença', value: 'Versão 1.0 • 34 páginas', badge: 'Validado Médico', status: 'Aprovado' },
             { label: 'LTCAT 2026 - Construtora Horizonte', value: 'Versão 2.1 • 45 páginas', badge: 'Liberado ao Cliente', status: 'Público' }
           ]
@@ -817,12 +817,12 @@ export const TUTORIALS_DATA: TutorialItem[] = [
       },
       {
         stepNumber: 2,
-        title: 'Executar a Liberação Formal (Regra RN009)',
+        title: 'Liberar o laudo ao cliente',
         description: 'Clique em "Liberar para o Cliente". O sistema valida se o documento possui assinatura técnica, registra a data, a hora e o autor da liberação e notifica a diretoria do cliente por e-mail.',
-        highlightAction: 'Clicar em "Liberar ao Cliente (RN009)"',
+        highlightAction: 'Clicar em "Liberar ao cliente"',
         screenType: 'MODAL',
         mockupDetails: {
-          screenTitle: 'Validação e Liberação Formal RN009',
+          screenTitle: 'Validação e liberação ao cliente',
           breadcrumbs: ['Documentos', 'PGR-2026', 'Liberação'],
           mainActionLabel: '🚀 Confirmar Liberação ao Cliente',
           fieldsOrItems: [
@@ -831,7 +831,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
             { label: 'Disponibilidade', value: 'Imediata no Portal do Cliente com notificação por e-mail' }
           ],
           highlightBox: {
-            title: 'Regra de Negócio RN009',
+            title: 'O que a liberação exige',
             desc: 'Status alterado de RASCUNHO para LIBERADO. Cliente agora pode visualizar e baixar.',
             color: 'emerald'
           }
@@ -840,7 +840,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
     ],
     infographic: {
       objective: 'Garantir que nenhum documento chegue ao cliente sem a devida validação e assinatura do Responsável Técnico.',
-      regulatoryCompliance: 'Portarias MTP 671/672, Resoluções CFM/CREA e Regra RN009.',
+      regulatoryCompliance: 'Portarias MTP 671/672 e Resoluções CFM/CREA. Liberação ao cliente conforme a regra interna RN009.',
       criticalSuccessFactor: 'Controle rigoroso de versões (v1.0, v1.1) para evitar que o cliente use laudos desatualizados.',
       flowNodes: [
         {
@@ -863,10 +863,10 @@ export const TUTORIALS_DATA: TutorialItem[] = [
         },
         {
           id: 'd3',
-          phase: 'Liberação RN009',
+          phase: 'Liberação ao cliente',
           actor: 'Gestor SST',
           actorColor: 'purple',
-          title: '3. Execução da Regra RN009',
+          title: '3. Liberando o laudo',
           description: 'Assinatura digital e publicação formal do documento no portal.',
           output: 'Status: LIBERADO + Hash SHA-256'
         },
@@ -883,7 +883,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
     },
     videoSimulator: {
       totalDurationSeconds: 19,
-      videoTitle: 'Como Liberar Laudos para o Cliente com a Regra RN009',
+      videoTitle: 'Como liberar laudos ao cliente',
       videoDescription: 'Aprenda a aplicar o controle de liberação formal e disponibilizar laudos assinados.',
       keyframes: [
         {
@@ -906,7 +906,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
           timestamp: 10,
           duration: 5,
           actionTitle: '3. Clicando em Liberar ao Cliente',
-          narratorText: 'Clique no botão verde "Liberar ao Cliente (RN009)".',
+          narratorText: 'Clique no botão verde "Liberar ao cliente".',
           cursorTarget: { x: 65, y: 75, label: 'Executar Liberação Formal' },
           screenState: { modalOpen: true, bannerText: 'Gerando Hash SHA-256...' }
         },
@@ -923,7 +923,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
     faq: [
       {
         question: 'O cliente pode ver laudos com status "Rascunho"?',
-        answer: 'Não. A regra RN009 bloqueia completamente o acesso do cliente a qualquer laudo não liberado formalmente.'
+        answer: 'Não. O cliente só vê o laudo depois da liberação; antes disso ele fica restrito ao time interno.'
       }
     ],
     commonMistakes: [
@@ -1697,7 +1697,7 @@ export const TUTORIALS_DATA: TutorialItem[] = [
           breadcrumbs: ['Governança & Qualidade', 'Auditoria Geral'],
           fieldsOrItems: [
             { label: 'TRANSMIT_ESOCIAL_BATCH', value: 'Usuário: Gestor Roberto • Lote S-2240 (3 eventos)', badge: 'IP: 177.18.90.12', status: 'Auditado' },
-            { label: 'RELEASE_DOCUMENT_RN009', value: 'Usuário: Eng. Carlos • PGR 2026 Metalúrgica', badge: 'IP: 189.40.11.20', status: 'Auditado' },
+            { label: 'Liberação de documento', value: 'Usuário: Eng. Carlos • PGR 2026 Metalúrgica', badge: 'IP: 189.40.11.20', status: 'Auditado' },
             { label: 'CLIENT_PORTAL_LOGIN', value: 'Usuário: Diretor Valença • Acesso Área do Cliente', badge: 'IP: 201.55.44.10', status: 'Auditado' }
           ]
         }

@@ -1167,7 +1167,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
 
               <div className="p-3 bg-marca-suave rounded-2xl border border-marca-borda text-[11px] text-marca-escura space-y-1">
                 <div>• Data, hora e IP do aceite registrados nos Audit Logs</div>
-                <div>• Conclusão automática da Ordem de Serviço (RN008)</div>
+                <div>• Conclusão automática da ordem de serviço</div>
               </div>
 
               <div className="flex justify-end space-x-2 pt-4 border-t border-borda">

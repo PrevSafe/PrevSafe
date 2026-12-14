@@ -775,7 +775,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                     className="bg-marca-escura px-4 py-2 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center space-x-1.5"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Aprovar & Gerar Contrato (RN001)</span>
+                    <span>Aprovar e criar contrato</span>
                   </button>
                 </div>
               )}
