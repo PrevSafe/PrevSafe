@@ -2,6 +2,14 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import {
+  estadoDaEtapa,
+  estadoDaOrdemDeServico,
+  estadoDaTarefa,
+  ordemDeServicoAberta,
+  prioridadeEmTexto,
+} from '@/components/ui/estados';
 import { ServiceOrder, ServiceStage, PriorityLevel } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { 
@@ -131,7 +139,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
       (osClient?.trade_name.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
       (os.technical_responsible_name || '').toLowerCase().includes(searchTerm.toLowerCase());
 
-    const isDelayed = os.status !== 'COMPLETED' && new Date(os.due_date) < new Date();
+    const isDelayed = ordemDeServicoAberta(os) && estadoDaOrdemDeServico(os).rotulo === 'Vencida';
 
     const matchesStatus = 
       statusFilter === 'ALL' ||
@@ -157,6 +165,11 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
   const waitingAcceptanceCount = serviceOrders.filter(o => o.status === 'WAITING_ACCEPTANCE').length;
   const completedCount = serviceOrders.filter(o => o.status === 'COMPLETED' || o.status === 'ACCEPTED').length;
   const pausedCount = serviceOrders.filter(o => o.sla_is_paused).length;
+  // Uma OS vencida e prazo passado e ainda aberta. A conta fica em
+  // components/ui/estados.ts, para a lista, o painel e o menu contarem igual.
+  const delayedCount = serviceOrders.filter(
+    (o) => ordemDeServicoAberta(o) && estadoDaOrdemDeServico(o).rotulo === 'Vencida'
+  ).length;
 
   // Handlers
   const handleOpenNewOS = () => {
@@ -312,55 +325,49 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
 
   return (
     <div id="service-orders-view-container" className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div id="os-header-card" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-marca-suave border border-marca-borda rounded-2xl flex items-center justify-center text-marca-escura">
-            <Briefcase className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">CRM · Ordens de Serviço</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Execução técnica, controle de etapas sequenciais, SLA pausável e entregas com aceite formal.</p>
-          </div>
-        </div>
-        
-        <div className="flex flex-wrap items-center gap-2">
-          <button 
-            id="btn-export-os-summary-pdf"
-            onClick={() => {
-              setPdfInitialOS(null);
-              setShowPdfModal(true);
-            }}
-            className="px-3.5 py-2 bg-teal-600/20 hover:bg-teal-600/30 text-teal-900 border border-teal-500/30 rounded-2xl text-xs font-bold transition flex items-center space-x-1.5 shadow-sm"
-            title="Exportar Resumo Consolidado de Ordens de Serviço em PDF"
-          >
-            <Download className="w-4 h-4 text-teal-700" />
-            <span>Exportar Resumo (PDF)</span>
-          </button>
-
-          <button 
-            id="btn-nav-field-pwa"
-            onClick={() => onNavigate('technician-field')}
-            className="px-3.5 py-2 bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda rounded-2xl text-xs font-semibold shadow-sm transition flex items-center space-x-1.5"
-          >
-            <HardHat className="w-4 h-4 text-amber-700" />
-            <span>App de Campo PWA</span>
-          </button>
-          
-          <button 
-            id="btn-new-service-order"
-            onClick={handleOpenNewOS}
-            className="bg-marca-escura px-4 py-2 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-            title="Criar Nova Ordem de Serviço (Ctrl + N)"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Nova Ordem de Serviço</span>
-            <kbd className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-marca-suave text-[10px] font-mono text-marca-escura border border-marca-borda ml-1">
-              Ctrl+N
-            </kbd>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Operação"
+        titulo="Ordens de serviço"
+        subtitulo={
+          <>
+            Execução técnica, etapas sequenciais, SLA pausável e entrega com aceite formal.
+            {/* O recorte do que a tela mostra, que antes so aparecia contando
+                as OS na barra de números logo abaixo. */}
+            {`  ${totalCount} no total · ${inProgressCount} em execução · ${delayedCount} vencida${delayedCount === 1 ? '' : 's'}.`}
+          </>
+        }
+        acoes={
+          <>
+            <Botao
+              id="btn-export-os-summary-pdf"
+              icone={Download}
+              title="Exportar resumo consolidado de ordens de serviço em PDF"
+              onClick={() => {
+                setPdfInitialOS(null);
+                setShowPdfModal(true);
+              }}
+            >
+              Exportar PDF
+            </Botao>
+            <Botao
+              id="btn-nav-field-pwa"
+              icone={HardHat}
+              onClick={() => onNavigate('technician-field')}
+            >
+              App de campo
+            </Botao>
+            <Botao
+              id="btn-new-service-order"
+              variante="primario"
+              icone={Plus}
+              onClick={handleOpenNewOS}
+              title="Criar nova ordem de serviço (Ctrl + N)"
+            >
+              Nova ordem de serviço
+            </Botao>
+          </>
+        }
+      />
 
       {/* KPI Counters Bar */}
       <div id="os-kpi-bar" className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -473,7 +480,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
               filteredServiceOrders.map((os) => {
                 const osClient = clients.find(c => c.id === os.client_id);
                 const isSelected = selectedOS?.id === os.id;
-                const isDelayed = os.status !== 'COMPLETED' && new Date(os.due_date) < new Date();
+                const isDelayed = estadoDaOrdemDeServico(os).rotulo === 'Vencida';
 
                 return (
                   <div
@@ -496,23 +503,18 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                                 <PauseCircle className="w-3 h-3 mr-0.5" /> SLA Pausado
                               </span>
                             )}
-                            {isDelayed && (
-                              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-700 border border-rose-500/20 flex items-center">
-                                Atrasada
-                              </span>
-                            )}
+                            {/* "Atrasada" saiu: a etiqueta de estado ao lado
+                                ja diz "Vencida", com a mesma cor. Eram duas
+                                palavras para a mesma coisa no mesmo cartao. */}
                           </div>
                           <div className="text-xs font-bold text-tinta mt-2">{osClient?.trade_name}</div>
                           <div className="text-xs text-tinta-2 truncate max-w-xs mt-0.5">{os.title || os.service_name}</div>
                         </div>
-                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                          os.status === 'ACCEPTED' || os.status === 'COMPLETED' ? 'bg-marca-suave text-marca-escura border-marca-borda' :
-                          os.status === 'WAITING_ACCEPTANCE' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
-                          os.status === 'IN_PROGRESS' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
-                          os.status === 'REWORK' ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' : 'bg-superficie-2 text-tinta border-borda'
-                        }`}>
-                          {os.status}
-                        </span>
+                        {/* Antes mostrava o codigo do banco ("IN_PROGRESS").
+                            Agora usa o vocabulario unico de estados. */}
+                        <Estado tom={estadoDaOrdemDeServico(os).tom} title={estadoDaOrdemDeServico(os).detalhe}>
+                          {estadoDaOrdemDeServico(os).rotulo}
+                        </Estado>
                       </div>
                     </div>
 
@@ -556,7 +558,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                     <span>•</span>
                     <span>Prazo: <strong className="font-mono text-tinta">{formatDate(selectedOS.due_date)}</strong></span>
                     <span>•</span>
-                    <span>Prioridade: <span className="font-bold text-teal-700">{selectedOS.priority}</span></span>
+                    <span>Prioridade: <span className="font-bold text-teal-700">{prioridadeEmTexto(selectedOS.priority).rotulo}</span></span>
                   </div>
                 </div>
 
@@ -606,7 +608,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                     title="RN006: Pausar/Retomar SLA"
                   >
                     {selectedOS.sla_is_paused ? <PlayCircle className="w-3.5 h-3.5" /> : <PauseCircle className="w-3.5 h-3.5" />}
-                    <span>{selectedOS.sla_is_paused ? 'Retomar SLA' : 'Pausar SLA'}</span>
+                    <span>{selectedOS.sla_is_paused ? 'Retomar SLA' : 'Pausar prazo'}</span>
                   </button>
 
                   {selectedOS.status === 'IN_PROGRESS' && (
@@ -616,7 +618,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                       className="bg-teal-700 px-3.5 py-1.5 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center space-x-1.5"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>Realizar Entrega Técnica (RN007)</span>
+                      <span>Realizar entrega técnica</span>
                     </button>
                   )}
 
@@ -727,13 +729,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                                   Etapa {stage.order_index + 1}
                                 </span>
                                 <h4 className="text-xs font-bold text-tinta">{stage.name}</h4>
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                                  isCompleted ? 'bg-marca-suave text-marca-escura border-marca-borda' :
-                                  isInProgress ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
-                                  isWaitingClient ? 'bg-amber-500/10 text-amber-800 border-amber-500/20' : 'bg-superficie-2 text-tinta-2 border-borda'
-                                }`}>
-                                  {stage.status}
-                                </span>
+                                <Estado tom={estadoDaEtapa(stage).tom}>{estadoDaEtapa(stage).rotulo}</Estado>
                               </div>
                               <p className="text-xs text-tinta-2">{stage.description}</p>
                               <div className="text-[11px] text-tinta-2 flex items-center space-x-3 pt-1">
@@ -855,11 +851,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                           </div>
                         </div>
                         <div className="flex items-center space-x-3">
-                          <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                            task.status === 'COMPLETED' ? 'bg-marca-suave text-marca-escura border-marca-borda' : 'bg-superficie-2 text-tinta-2 border-borda'
-                          }`}>
-                            {task.status}
-                          </span>
+                          <Estado tom={estadoDaTarefa(task).tom}>{estadoDaTarefa(task).rotulo}</Estado>
                           <button
                             onClick={() => deleteTaskFromStage(selectedOS.id, task.stageId, task.id)}
                             className="p-1 text-tinta-2 hover:text-rose-700 transition"
@@ -905,7 +897,7 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                                 req.priority === 'HIGH' ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' : 'bg-amber-500/10 text-amber-800 border-amber-500/20'
                               }`}>
-                                Prioridade {req.priority}
+                                Prioridade {prioridadeEmTexto(req.priority).rotulo.toLowerCase()}
                               </span>
                             </div>
                             <p className="text-xs text-tinta-2">{req.description}</p>

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import {
   responsaveisDoCliente,
   respMonitDoCliente,
@@ -435,98 +436,87 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
       {/* Alertas Automáticos de Vencimento de Exames ASO e Laudos PGR/PCMSO */}
       <SSTDeadlineAlertBanner onNavigate={onNavigate} />
 
-      {/* Header & Quick Action Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-2 border-b border-borda">
-        <div>
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2.5 rounded-2xl bg-marca-suave text-marca-escura border border-marca-borda">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-2xl font-bold text-tinta tracking-tight">Gestão de Eventos eSocial SST</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-marca-suave text-marca-escura border border-marca-borda">
-                  Leiaute S-1.3 · pré-visualização
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/30 font-mono">
-                  Ambiente Simulado
-                </span>
-              </div>
-              <p className="text-xs text-tinta-2 mt-0.5">
-                Preparação dos eventos S-2210 (CAT), S-2220 (ASO/Saúde), S-2230 (Afastamentos) e S-2240 (Condições Ambientais). O eSocial exige assinatura com certificado ICP-Brasil A1/A3 e envio ao WebService — etapas ainda não implementadas: as transmissões, recibos e protocolos exibidos aqui são simulados.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Global Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            id="btn-open-esocial-pdf-report"
-            onClick={() => {
-              setSelectedPdfEvent(null);
-              setIsPdfModalOpen(true);
-            }}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-superficie hover:bg-superficie-2 text-tinta border border-borda text-xs font-semibold transition shadow-sm"
-            title="Gera relatórios oficiais em PDF para conferência individual ou em massa dos eventos S-2210, S-2220, S-2230 e S-2240"
-          >
-            <Printer className="w-4 h-4 text-tinta-2" />
-            <span>Relatórios em PDF (S-2210/20/30/40)</span>
-          </button>
-
-          <button
-            id="btn-run-esocial-automation-job"
-            onClick={handleExecuteAutomation}
-            disabled={isAutomating}
-            className="bg-marca-escura flex items-center space-x-2 px-4 py-2 rounded-xl text-white text-xs font-bold transition shadow-sm border border-marca-escura active:scale-95 touch-manipulation"
-            title="Varre as OSs e gera os eventos eSocial. A assinatura e o envio ao Serpro não são feitos pelo sistema."
-          >
-            <Zap className={`w-4 h-4 text-amber-700 ${isAutomating ? 'animate-bounce' : 'fill-amber-300'}`} />
-            <span>{isAutomating ? 'Automação em Execução...' : '⚡ Executar Automação eSocial'}</span>
-          </button>
-
-          <button
-            id="btn-run-esocial-tests"
-            onClick={handleRunTests}
-            disabled={isRunningTests}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-superficie hover:bg-superficie-2 text-tinta border border-borda text-xs font-semibold transition shadow-sm"
-          >
-            <Play className={`w-3.5 h-3.5 ${isRunningTests ? 'animate-spin' : ''}`} />
-            <span>{isRunningTests ? 'Executando Testes...' : '🧪 Testes Automatizados'}</span>
-          </button>
-
-          {onNavigate && (
-            <button
-              id="btn-nav-to-sst-engineering"
-              onClick={() => onNavigate('sst-engineering')}
-              className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-superficie hover:bg-superficie-2 text-tinta border border-borda text-xs font-semibold transition shadow-sm"
+      {/* Seis botoes do mesmo peso disputavam o topo da tela. As duas acoes
+          do dia (novo evento e extrair da OS) ficaram no cabecalho; as quatro
+          de conferencia entraram em "Mais acoes", que nao esconde nada e
+          devolve a hierarquia ao olho. */}
+      <CabecalhoDePagina
+        eyebrow="eSocial e sinistralidade · leiaute S-1.3, ambiente simulado"
+        titulo="Eventos eSocial"
+        subtitulo={
+          <>
+            S-2210 (CAT), S-2220 (ASO), S-2230 (afastamentos) e S-2240 (condições ambientais). O
+            sistema prepara o XML e confere os campos; assinatura ICP-Brasil e envio ao Serpro
+            ainda são simulados.
+            {`  ${(esocialEvents || []).length} evento${(esocialEvents || []).length === 1 ? '' : 's'} no lote.`}
+          </>
+        }
+        acoes={
+          <>
+            <Botao
+              id="btn-open-create-modal"
+              variante="primario"
+              icone={Plus}
+              onClick={() => {
+                setEditingEvent(null);
+                setIsCreateModalOpen(true);
+              }}
             >
-              <HardHat className="w-3.5 h-3.5 text-tinta-2" />
-              <span>Engenharia SST Unificada (PGR/PCMSO)</span>
-            </button>
-          )}
+              Novo evento
+            </Botao>
+            <Botao
+              id="btn-extract-from-so"
+              icone={Sparkles}
+              onClick={() => setIsExtractModalOpen(true)}
+            >
+              Extrair de OS
+            </Botao>
+          </>
+        }
+      />
 
-          <button
-            id="btn-extract-from-so"
-            onClick={() => setIsExtractModalOpen(true)}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-superficie hover:bg-superficie-2 text-tinta border border-borda text-xs font-semibold transition shadow-sm"
+      {/* Mais acoes: o que era botao de mesmo peso no cabecalho. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-tinta-3 mr-1">
+          Mais ações
+        </span>
+        <Botao
+          id="btn-run-esocial-automation-job"
+          icone={Zap}
+          onClick={handleExecuteAutomation}
+          desabilitado={isAutomating}
+          title="Varre as OS e gera os eventos eSocial. A assinatura e o envio ao Serpro não são feitos pelo sistema."
+        >
+          {isAutomating ? 'Automação em execução…' : 'Executar automação'}
+        </Botao>
+        <Botao
+          id="btn-open-esocial-pdf-report"
+          icone={Printer}
+          onClick={() => {
+            setSelectedPdfEvent(null);
+            setIsPdfModalOpen(true);
+          }}
+          title="Relatórios em PDF para conferência individual ou em massa dos eventos"
+        >
+          Relatórios em PDF
+        </Botao>
+        <Botao
+          id="btn-run-esocial-tests"
+          icone={Play}
+          onClick={handleRunTests}
+          desabilitado={isRunningTests}
+        >
+          {isRunningTests ? 'Executando testes…' : 'Testes automatizados'}
+        </Botao>
+        {onNavigate && (
+          <Botao
+            id="btn-nav-to-sst-engineering"
+            icone={HardHat}
+            onClick={() => onNavigate('sst-engineering')}
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Extrair de OS (PGR/PCMSO)</span>
-          </button>
-
-          <button
-            id="btn-open-create-modal"
-            onClick={() => {
-              setEditingEvent(null);
-              setIsCreateModalOpen(true);
-            }}
-            className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-superficie-2 hover:bg-superficie-3 text-tinta text-xs font-semibold transition border border-borda shadow-sm"
-          >
-            <Plus className="w-4 h-4 text-marca-escura" />
-            <span>Novo Manual</span>
-          </button>
-        </div>
+            PGR e PCMSO
+          </Botao>
+        )}
       </div>
 
       {/* Bento Grid: Metric KPIs */}
