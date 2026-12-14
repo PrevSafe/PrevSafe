@@ -71,11 +71,11 @@ export function TrilhoLimiar({ travessia, unidade, textoLimite, className = '' }
           quando passa de 150% -- quem precisa do dado tem ele no rotulo
           acessivel do trilho. */}
       <div className="flex items-baseline justify-between gap-2 mt-1.5">
-        <span className={`text-[10px] font-semibold tabular-nums whitespace-nowrap ${excedeu ? 'text-rose-700' : 'text-tinta-2'}`}>
+        <span className={`text-[11px] font-semibold tabular-nums whitespace-nowrap ${excedeu ? 'text-rose-700' : 'text-tinta-2'}`}>
           {pct}% do limite
         </span>
         {excedeu && (
-          <span className="text-[9px] font-bold tracking-[0.07em] uppercase text-rose-700 shrink-0 whitespace-nowrap">
+          <span className="text-[11px] font-bold tracking-[0.07em] uppercase text-rose-700 shrink-0 whitespace-nowrap">
             acima do limite
           </span>
         )}

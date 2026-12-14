@@ -173,7 +173,7 @@ export const SSTUnifiedEngineeringView: React.FC<SSTUnifiedEngineeringViewProps>
               <Icone className={`w-[18px] h-[18px] shrink-0 ${ativa ? 'text-marca-clara' : 'text-tinta-3'}`} />
               <span className="min-w-0">
                 <span className={`block text-[14px] leading-tight ${ativa ? 'font-bold' : 'font-semibold'}`}>{aba.nome}</span>
-                <span className={`block text-[10px] uppercase tracking-wider leading-tight mt-0.5 ${ativa ? 'text-[#A8C4CC]' : 'text-tinta-3'}`}>{aba.nota}</span>
+                <span className={`block text-[11px] uppercase tracking-wider leading-tight mt-0.5 ${ativa ? 'text-[#A8C4CC]' : 'text-tinta-3'}`}>{aba.nota}</span>
               </span>
             </button>
           );

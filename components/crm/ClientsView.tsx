@@ -553,7 +553,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                     <div className="space-y-1">
                       <div className="flex items-center space-x-2">
                         <span className="text-sm font-bold text-tinta">{client.trade_name}</span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                           client.risk_degree === 4 ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' :
                           client.risk_degree === 3 ? 'bg-amber-500/10 text-amber-800 border-amber-500/20' :
                           'bg-teal-500/10 text-teal-800 border-teal-500/20'
@@ -568,7 +568,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
 
                   <div className="mt-3 pt-3 border-t border-borda flex items-center justify-between text-[11px] text-tinta-2 font-mono">
                     <div className="flex items-center gap-1.5">
-                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                      <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold border ${
                         docType === 'CAEPF' ? 'bg-amber-500/10 text-amber-800 border-amber-500/20' :
                         docType === 'CNO' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
                         docType === 'CPF' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
@@ -602,7 +602,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                     }`}>
                       Grau de Risco {selectedClient.risk_degree} (NR-04)
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20 font-mono">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20 font-mono">
                       Tipo: {selectedClient.document_type || 'CNPJ'}
                     </span>
                   </div>
@@ -637,14 +637,14 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                     <Shield className="w-4 h-4 text-teal-700" />
                     <span>Enquadramento Técnico NR-04 (MTE) & Dimensionamento SESMT</span>
                   </div>
-                  <span className="text-[10px] font-mono text-tinta-2 bg-superficie-2 px-2 py-0.5 rounded-full border border-borda">
+                  <span className="text-[11px] font-mono text-tinta-2 bg-superficie-2 px-2 py-0.5 rounded-full border border-borda">
                     Portaria MTP nº 4.219/2022
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div className="bg-superficie p-2.5 rounded-xl border border-borda">
-                    <span className="text-[10px] text-tinta-2 block">CNAE Principal</span>
+                    <span className="text-[11px] text-tinta-2 block">CNAE Principal</span>
                     <span className="font-mono font-bold text-tinta text-xs">{selectedClient.main_cnae}</span>
                     <p className="text-[11px] text-tinta-2 line-clamp-1 mt-0.5">
                       {selectedClient.cnae_description || 'Atividades Gerais'}
@@ -652,21 +652,21 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                   </div>
 
                   <div className="bg-superficie p-2.5 rounded-xl border border-borda">
-                    <span className="text-[10px] text-tinta-2 block">Grau de Risco</span>
+                    <span className="text-[11px] text-tinta-2 block">Grau de Risco</span>
                     <span className={`font-bold text-xs ${
                       selectedClient.risk_degree >= 3 ? 'text-rose-700' : 'text-marca-escura'
                     }`}>
                       Grau {selectedClient.risk_degree} ({selectedClient.risk_degree === 4 ? 'Crítico' : selectedClient.risk_degree === 3 ? 'Grave' : selectedClient.risk_degree === 2 ? 'Médio' : 'Leve'})
                     </span>
-                    <p className="text-[10px] text-tinta-2 mt-0.5">Quadro I da NR-04</p>
+                    <p className="text-[11px] text-tinta-2 mt-0.5">Quadro I da NR-04</p>
                   </div>
 
                   <div className="bg-superficie p-2.5 rounded-xl border border-borda">
-                    <span className="text-[10px] text-tinta-2 block">Exigência SESMT (Quadro II)</span>
+                    <span className="text-[11px] text-tinta-2 block">Exigência SESMT (Quadro II)</span>
                     <span className={`font-bold text-xs ${activeClientSesmt && (activeClientSesmt.tecnicoSeguranca + activeClientSesmt.engenheiroSeguranca + activeClientSesmt.medicoTrabalho > 0) ? 'text-amber-700' : 'text-marca-escura'}`}>
                       {activeClientSesmt && (activeClientSesmt.tecnicoSeguranca + activeClientSesmt.engenheiroSeguranca + activeClientSesmt.medicoTrabalho > 0) ? 'Obrigatório' : 'Desobrigado'}
                     </span>
-                    <p className="text-[10px] text-tinta-2 mt-0.5">
+                    <p className="text-[11px] text-tinta-2 mt-0.5">
                       {selectedClient.employee_count} colaboradores ativos
                     </p>
                   </div>
@@ -783,13 +783,13 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-tinta">{u.name}</span>
                             {u.document_type && (
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-superficie-2 text-teal-700 border border-borda">
+                              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-superficie-2 text-teal-700 border border-borda">
                                 {u.document_type}
                               </span>
                             )}
                           </div>
                           <div className="text-tinta-2 text-[11px]">{u.address} - {u.city}/{u.state}</div>
-                          <div className="text-tinta-2 font-mono text-[10px]">CNAE: {u.cnae} | {u.employee_count} colaboradores</div>
+                          <div className="text-tinta-2 font-mono text-[11px]">CNAE: {u.cnae} | {u.employee_count} colaboradores</div>
                         </div>
                         <button
                           onClick={() => deleteUnit(u.id)}
@@ -830,13 +830,13 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                           <div className="font-bold text-tinta flex items-center space-x-1.5">
                             <span>{contact.name}</span>
                             {contact.is_primary && (
-                              <span className="text-[9px] bg-marca-suave text-marca-escura border border-marca-borda px-1.5 py-0.2 rounded-full font-normal">
+                              <span className="text-[11px] bg-marca-suave text-marca-escura border border-marca-borda px-1.5 py-0.2 rounded-full font-normal">
                                 Principal
                               </span>
                             )}
                           </div>
                           <div className="text-tinta-2 text-[11px]">{contact.role}</div>
-                          <div className="text-tinta-2 text-[10px] font-mono">{contact.email}</div>
+                          <div className="text-tinta-2 text-[11px] font-mono">{contact.email}</div>
                         </div>
                         <button
                           onClick={() => deleteContact(contact.id)}
@@ -917,7 +917,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                   <Sparkles className="w-4 h-4 text-teal-700" />
                   Busca Inteligente por Documento (CNPJ / CAEPF / CPF / CNO)
                 </span>
-                <span className="text-[10px] text-tinta-2 font-mono">Receita Federal & NR-04</span>
+                <span className="text-[11px] text-tinta-2 font-mono">Receita Federal & NR-04</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
@@ -976,7 +976,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                   <div className="p-3 bg-marca-suave border border-marca-borda rounded-xl text-xs text-marca-escura space-y-1">
                     <div className="flex items-center justify-between font-bold">
                       <span>✓ Dados localizados na Receita Federal</span>
-                      <span className="font-mono text-[10px]">{lookupFeedback.esocial_tp_insc}</span>
+                      <span className="font-mono text-[11px]">{lookupFeedback.esocial_tp_insc}</span>
                     </div>
                     <p className="text-[11px] text-marca-escura">{lookupFeedback.esocial_explanation}</p>
                   </div>
@@ -984,7 +984,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                   <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-800 space-y-1">
                     <div className="flex items-center justify-between font-bold">
                       <span>Documento classificado — preencha os dados manualmente</span>
-                      <span className="font-mono text-[10px]">{lookupFeedback.esocial_tp_insc}</span>
+                      <span className="font-mono text-[11px]">{lookupFeedback.esocial_tp_insc}</span>
                     </div>
                     <p className="text-[11px] text-amber-700">{lookupFeedback.esocial_explanation}</p>
                     <p className="text-[11px] text-amber-700">
@@ -1034,11 +1034,11 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                   <span className="font-semibold text-tinta">CNAE Principal & Grau de Risco (NR-04 Automático)</span>
                   {currentClientNr4 && (
                     currentClientNr4.riskDegree === null ? (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-amber-500/10 text-amber-800 border-amber-500/20">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border bg-amber-500/10 text-amber-800 border-amber-500/20">
                         CNAE não classificado — informe o grau
                       </span>
                     ) : (
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                         currentClientNr4.riskDegree >= 3 ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' : 'bg-marca-suave text-marca-escura border-marca-borda'
                       }`}>
                         Grau de Risco {currentClientNr4.riskDegree} ({currentClientNr4.riskDegree === 4 ? 'Crítico' : currentClientNr4.riskDegree === 3 ? 'Grave' : 'Médio/Leve'})
@@ -1133,14 +1133,14 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                     </select>
                   </div>
                   <div className="flex items-end">
-                    <p className="text-[10px] text-tinta-2 leading-relaxed">
+                    <p className="text-[11px] text-tinta-2 leading-relaxed">
                       {descreverDispensaDaAET(clientForm.porte, clientForm.risk_degree)}
                     </p>
                   </div>
                 </div>
 
                 {currentClientNr4 && (
-                  <p className="text-[10px] text-tinta-2">
+                  <p className="text-[11px] text-tinta-2">
                     <strong className="text-tinta-2">Base Legal:</strong> {currentClientNr4.legalBasis}
                   </p>
                 )}
@@ -1449,7 +1449,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                 <div className="p-3 bg-fundo rounded-2xl border border-borda">
                   <div className="flex items-center justify-between font-mono font-bold text-marca-escura">
                     <span>1. CNPJ &lt;ideEmpregador/tpInsc: 1&gt;</span>
-                    <span className="text-[10px] bg-marca-suave px-2 py-0.5 rounded-full">Pessoa Jurídica</span>
+                    <span className="text-[11px] bg-marca-suave px-2 py-0.5 rounded-full">Pessoa Jurídica</span>
                   </div>
                   <p className="text-[11px] text-tinta-2 mt-1">
                     O número do empregador (nrInsc) é a raiz do CNPJ, 8 dígitos. Só as naturezas jurídicas 101-5, 104-0, 107-4, 116-3 e 134-1 (administração pública federal) informam o CNPJ completo, de 14 dígitos.
@@ -1459,7 +1459,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                 <div className="p-3 bg-fundo rounded-2xl border border-borda">
                   <div className="flex items-center justify-between font-mono font-bold text-teal-700">
                     <span>2. CPF &lt;ideEmpregador/tpInsc: 2&gt;</span>
-                    <span className="text-[10px] bg-teal-500/10 px-2 py-0.5 rounded-full">Pessoa Física Empregadora</span>
+                    <span className="text-[11px] bg-teal-500/10 px-2 py-0.5 rounded-full">Pessoa Física Empregadora</span>
                   </div>
                   <p className="text-[11px] text-tinta-2 mt-1">
                     Empregador pessoa física, inclusive o produtor rural e o titular de cartório. 11 dígitos.
@@ -1469,7 +1469,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                 <div className="p-3 bg-fundo rounded-2xl border border-borda">
                   <div className="flex items-center justify-between font-mono font-bold text-amber-700">
                     <span>CAEPF &lt;tpInsc 3, só do estabelecimento&gt;</span>
-                    <span className="text-[10px] bg-amber-500/10 px-2 py-0.5 rounded-full">Não identifica o empregador</span>
+                    <span className="text-[11px] bg-amber-500/10 px-2 py-0.5 rounded-full">Não identifica o empregador</span>
                   </div>
                   <p className="text-[11px] text-tinta-2 mt-1">
                     Cadastro de Atividade Econômica da Pessoa Física: o estabelecimento vinculado ao CPF do empregador. Entra como local de trabalho (no S-2240, infoAmb/tpInsc 3). O empregador continua identificado pelo CPF: cadastre o CPF no cliente e o CAEPF no campo próprio.
@@ -1479,7 +1479,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                 <div className="p-3 bg-fundo rounded-2xl border border-borda">
                   <div className="flex items-center justify-between font-mono font-bold text-teal-700">
                     <span>CNO &lt;tpInsc 4, só da obra&gt;</span>
-                    <span className="text-[10px] bg-teal-500/10 px-2 py-0.5 rounded-full">Não identifica o empregador</span>
+                    <span className="text-[11px] bg-teal-500/10 px-2 py-0.5 rounded-full">Não identifica o empregador</span>
                   </div>
                   <p className="text-[11px] text-tinta-2 mt-1">
                     Cadastro Nacional de Obras: a obra, vinculada a um CNPJ ou CPF. Entra como local de trabalho (no S-2240, infoAmb/tpInsc 4). O empregador é o CNPJ ou o CPF a que a obra está vinculada.

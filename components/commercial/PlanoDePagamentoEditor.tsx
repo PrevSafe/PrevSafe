@@ -38,7 +38,7 @@ interface PlanoDePagamentoEditorProps {
 
 const CAMPO = 'w-full px-3 py-2 bg-superficie border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500 disabled:opacity-60';
 const ROTULO = 'block font-semibold text-tinta mb-1 text-[11px]';
-const DICA = 'text-[10px] text-tinta-2 mt-1 block';
+const DICA = 'text-[11px] text-tinta-2 mt-1 block';
 
 /** Campo numerico: vazio fica vazio (undefined), e nao zero. */
 const numeroOuVazio = (v: string): number | undefined => {
@@ -169,7 +169,7 @@ export const PlanoDePagamentoEditor: React.FC<PlanoDePagamentoEditorProps> = ({ 
                   />
                   {!somenteLeitura && saldoParaParte(parte) > 0 && (
                     <button type="button" onClick={() => atualizarParte(parte.id, { valor: saldoParaParte(parte) })}
-                      className="text-[10px] text-teal-700 hover:text-teal-700 mt-1">
+                      className="text-[11px] text-teal-700 hover:text-teal-700 mt-1">
                       Usar o saldo ({formatCurrency(saldoParaParte(parte))})
                     </button>
                   )}
@@ -224,7 +224,7 @@ export const PlanoDePagamentoEditor: React.FC<PlanoDePagamentoEditorProps> = ({ 
                   />
                   {!somenteLeitura && saldoParaParte(parte) > 0 && (
                     <button type="button" onClick={() => atualizarParte(parte.id, { valor: saldoParaParte(parte) })}
-                      className="text-[10px] text-teal-700 hover:text-teal-700 mt-1">
+                      className="text-[11px] text-teal-700 hover:text-teal-700 mt-1">
                       Usar o saldo ({formatCurrency(saldoParaParte(parte))})
                     </button>
                   )}
@@ -255,7 +255,7 @@ export const PlanoDePagamentoEditor: React.FC<PlanoDePagamentoEditorProps> = ({ 
                   <span className={DICA}>As demais vencem no mesmo dia, contado a partir desta data (dia 31 vira o último dia do mês quando ele não existe).</span>
                 </div>
                 {parcelas && parcelas.length > 1 && parcelas[parcelas.length - 1].centavos !== parcelas[0].centavos && (
-                  <div className="col-span-2 sm:col-span-4 text-[10px] text-tinta-2">
+                  <div className="col-span-2 sm:col-span-4 text-[11px] text-tinta-2">
                     O valor não se divide em centavos iguais: {parcelas.length - 1} de {formatCurrency(deCentavos(parcelas[0].centavos))} e
                     a última de {formatCurrency(deCentavos(parcelas[parcelas.length - 1].centavos))}.
                   </div>
@@ -267,7 +267,7 @@ export const PlanoDePagamentoEditor: React.FC<PlanoDePagamentoEditorProps> = ({ 
               <div className="space-y-1.5">
                 {(parte.parcelas || []).map((p, j) => (
                   <div key={j} className="grid grid-cols-[auto_1fr_1fr_auto] items-end gap-2">
-                    <span className="text-[10px] font-mono text-tinta-2 pb-2">{j + 1}.</span>
+                    <span className="text-[11px] font-mono text-tinta-2 pb-2">{j + 1}.</span>
                     <div>
                       {j === 0 && <label className={ROTULO}>Vencimento</label>}
                       <input

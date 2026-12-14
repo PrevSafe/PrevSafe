@@ -119,7 +119,7 @@ export function ListaB<T>({
               </div>
               {et && (
                 <span
-                  className={`shrink-0 text-[10.5px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-md border ${TONS[et.tom]}`}
+                  className={`shrink-0 text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-md border ${TONS[et.tom]}`}
                 >
                   {et.texto}
                 </span>

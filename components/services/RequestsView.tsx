@@ -238,13 +238,13 @@ export const RequestsView: React.FC<{ onNavigate: (view: string) => void }> = ({
                       {estadoDaPendencia(req).rotulo}
                     </Estado>
                     {estadoDaPendencia(req).rotulo !== 'Vencida' && estadoDaPendencia(req).rotulo !== 'Expirada' && (
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${dday.color}`}>
+                      <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${dday.color}`}>
                         {dday.label}
                       </span>
                     )}
                   </div>
                   <div className="flex items-center space-x-1">
-                    <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border mr-1 ${
+                    <span className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border mr-1 ${
                       req.priority === 'HIGH' || req.priority === 'URGENT' 
                         ? 'text-rose-700 bg-rose-500/10 border-rose-500/20' 
                         : 'text-tinta-2 bg-superficie-2 border-borda'
@@ -670,7 +670,7 @@ export const ServiceTemplatesView: React.FC<{ onNavigate: (view: string) => void
                     <div key={stg.id || idx} className="p-3.5 bg-fundo border border-borda rounded-2xl flex items-center justify-between text-xs">
                       <div className="space-y-0.5">
                         <div className="flex items-center space-x-2">
-                          <span className="font-mono font-bold text-teal-700 bg-superficie px-2 py-0.5 rounded-lg border border-borda text-[10px]">
+                          <span className="font-mono font-bold text-teal-700 bg-superficie px-2 py-0.5 rounded-lg border border-borda text-[11px]">
                             {stg.order_index}
                           </span>
                           <span className="font-bold text-tinta">{stg.name}</span>
@@ -680,7 +680,7 @@ export const ServiceTemplatesView: React.FC<{ onNavigate: (view: string) => void
 
                       <div className="text-right font-mono text-[11px] text-tinta-2">
                         <div>{stg.default_days} dia(s)</div>
-                        <div className="text-[10px] text-tinta-2">{stg.tasks?.length || 0} tarefas</div>
+                        <div className="text-[11px] text-tinta-2">{stg.tasks?.length || 0} tarefas</div>
                       </div>
                     </div>
                   ))}

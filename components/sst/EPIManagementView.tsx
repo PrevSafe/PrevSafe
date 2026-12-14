@@ -67,21 +67,21 @@ export const EPIManagementView: React.FC<EPIManagementViewProps> = ({ onNavigate
           <span className="text-[11px] font-medium text-tinta-2 block">Itens no catálogo</span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-lg font-black text-tinta">{totalCatalog}</span>
-            <span className="text-[10px] text-tinta-2">modelos com CA</span>
+            <span className="text-[11px] text-tinta-2">modelos com CA</span>
           </div>
         </div>
         <div className="bg-superficie rounded-xl p-3 border border-borda">
           <span className="text-[11px] font-medium text-tinta-2 block">Entregas registradas</span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-lg font-black text-amber-700">{clientDeliveries.length}</span>
-            <span className="text-[10px] text-tinta-2">fichas</span>
+            <span className="text-[11px] text-tinta-2">fichas</span>
           </div>
         </div>
         <div className="bg-superficie rounded-xl p-3 border border-borda">
           <span className="text-[11px] font-medium text-tinta-2 block">Com biometria ou assinatura</span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-lg font-black text-marca-escura">{biometricSigned}</span>
-            <span className="text-[10px] text-marca-escura">de {clientDeliveries.length}</span>
+            <span className="text-[11px] text-marca-escura">de {clientDeliveries.length}</span>
           </div>
         </div>
         <div className="bg-superficie rounded-xl p-3 border border-borda">
@@ -89,7 +89,7 @@ export const EPIManagementView: React.FC<EPIManagementViewProps> = ({ onNavigate
           <div className="text-[13px] font-bold text-tinta mt-1.5 truncate" title={selectedClient?.trade_name || selectedClient?.legal_name}>
             {selectedClient ? (selectedClient.trade_name || selectedClient.legal_name) : 'Todas'}
           </div>
-          <span className="text-[10px] text-tinta-2">
+          <span className="text-[11px] text-tinta-2">
             {selectedClient?.risk_degree ? `Grau de risco ${selectedClient.risk_degree}` : 'Grau não classificado'}
           </span>
         </div>

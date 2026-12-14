@@ -305,17 +305,17 @@ export function ColetaDaInspecao({
 
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="bg-superficie-2 rounded-xl p-2">
-            <p className="text-[10px] text-tinta-2 font-semibold uppercase">Avaliados</p>
+            <p className="text-[11px] text-tinta-2 font-semibold uppercase">Avaliados</p>
             <p className="text-sm font-bold text-tinta">
               {resumo.avaliados}/{resumo.totalDeItens}
             </p>
           </div>
           <div className="bg-superficie-2 rounded-xl p-2">
-            <p className="text-[10px] text-tinta-2 font-semibold uppercase">Não conformes</p>
+            <p className="text-[11px] text-tinta-2 font-semibold uppercase">Não conformes</p>
             <p className="text-sm font-bold text-red-700">{resumo.naoConformes}</p>
           </div>
           <div className="bg-superficie-2 rounded-xl p-2">
-            <p className="text-[10px] text-tinta-2 font-semibold uppercase">Multa estimada</p>
+            <p className="text-[11px] text-tinta-2 font-semibold uppercase">Multa estimada</p>
             <p className="text-sm font-bold text-tinta">{emReais(resumo.valorTotal)}</p>
           </div>
         </div>
@@ -468,11 +468,11 @@ export function ColetaDaInspecao({
                       <div className="flex-1 min-w-0">
                         <p className="text-sm text-tinta font-semibold leading-snug">{it.requisito}</p>
                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${COR_DO_ORGAO[it.orgao] || ''}`}>{siglaDoOrgao(it.orgao, uf)}</span>
+                          <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded border ${COR_DO_ORGAO[it.orgao] || ''}`}>{siglaDoOrgao(it.orgao, uf)}</span>
                           <span className="text-[11px] text-tinta-2">{it.referencia}</span>
                           {it.ementa && <span className="text-[11px] text-tinta-3">· ementa {it.ementa}</span>}
                           <span className={`text-[11px] font-semibold ${COR_DA_GRAVIDADE[it.gravidade]}`}>· {it.gravidade.toLowerCase()}</span>
-                          {it.avulso && <span className="text-[10px] font-bold text-purple-700">· avulso</span>}
+                          {it.avulso && <span className="text-[11px] font-bold text-purple-700">· avulso</span>}
                         </div>
                         {it.orgao === 'CBM' && regra && (
                           <p className="text-[11px] text-tinta-3 mt-0.5">
@@ -530,8 +530,8 @@ export function ColetaDaInspecao({
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img src={imagemDaPlaca(codigo)} alt="" className="w-7 h-7 object-contain shrink-0" loading="lazy" />
                                 <span className="min-w-0">
-                                  <span className="block text-[10px] font-bold text-tinta">{codigo}</span>
-                                  <span className="block text-[10px] text-tinta-2 truncate">{placa?.titulo || 'Placa fora do catálogo'}</span>
+                                  <span className="block text-[11px] font-bold text-tinta">{codigo}</span>
+                                  <span className="block text-[11px] text-tinta-2 truncate">{placa?.titulo || 'Placa fora do catálogo'}</span>
                                 </span>
                               </button>
                             );
@@ -556,7 +556,7 @@ export function ColetaDaInspecao({
                               </button>
                             )}
                             {f.pendente_envio && (
-                              <span className="absolute bottom-1 left-1 text-[9px] font-bold bg-amber-700 text-white rounded px-1">pendente</span>
+                              <span className="absolute bottom-1 left-1 text-[11px] font-bold bg-amber-700 text-white rounded px-1">pendente</span>
                             )}
                           </div>
                         ))}

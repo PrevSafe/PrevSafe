@@ -558,15 +558,15 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div className="bg-fundo p-3 rounded-lg border border-borda">
-                <span className="text-tinta-2 font-semibold block text-[10px]">Unidades Operacionais:</span>
+                <span className="text-tinta-2 font-semibold block text-[11px]">Unidades Operacionais:</span>
                 <span className="font-bold text-tinta">{clientUnits.length} estabelecimentos</span>
               </div>
               <div className="bg-fundo p-3 rounded-lg border border-borda">
-                <span className="text-tinta-2 font-semibold block text-[10px]">Setores & Postos de Trabalho:</span>
+                <span className="text-tinta-2 font-semibold block text-[11px]">Setores & Postos de Trabalho:</span>
                 <span className="font-bold text-tinta">{clientSectors.length} setores ({clientJobs.length} cargos CBO)</span>
               </div>
               <div className="bg-fundo p-3 rounded-lg border border-borda">
-                <span className="text-tinta-2 font-semibold block text-[10px]">População Exposta:</span>
+                <span className="text-tinta-2 font-semibold block text-[11px]">População Exposta:</span>
                 <span className="font-bold text-teal-700">{clientEmployees.length} trabalhador(es) cadastrado(s)</span>
               </div>
             </div>
@@ -598,7 +598,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
 
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-[11px] text-tinta">
-                      <thead className="text-tinta-2 uppercase text-[9px] border-b border-borda bg-superficie">
+                      <thead className="text-tinta-2 uppercase text-[11px] border-b border-borda bg-superficie">
                         <tr>
                           <th className="py-2 px-3">Agente / Fator de Risco</th>
                           <th className="py-2 px-3">Fonte Geradora</th>
@@ -613,7 +613,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                           <tr key={r.id} className="hover:bg-superficie">
                             <td className="py-2 px-3">
                               <span className="font-semibold text-tinta">{r.agent_name}</span>
-                              <div className="font-mono text-[9px] text-teal-700">Tab. 24: {r.risk_code_table_24}</div>
+                              <div className="font-mono text-[11px] text-teal-700">Tab. 24: {r.risk_code_table_24}</div>
                             </td>
                             <td className="py-2 px-3 text-tinta-2">{r.generating_source}</td>
                             <td className="py-2 px-3">
@@ -625,7 +625,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                               {r.epc_implemented && <div className="text-tinta">EPC implantado</div>}
                               {r.epc_effective && <div className="text-marca-escura">EPC eficaz (aferido)</div>}
                               {r.epi_required && r.epis?.[0] && (
-                                <div className="text-teal-700 font-mono text-[10px]">EPI CA {r.epis[0].ca_number}</div>
+                                <div className="text-teal-700 font-mono text-[11px]">EPI CA {r.epis[0].ca_number}</div>
                               )}
                             </td>
                             <td className="py-2 px-3">
@@ -652,7 +652,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                                 }
                                 return linhas.map(l => (
                                   <div key={l.numero} className="whitespace-nowrap">
-                                    <span className="font-mono text-[10px] text-tinta">{l.numero}</span>{' '}
+                                    <span className="font-mono text-[11px] text-tinta">{l.numero}</span>{' '}
                                     <span className={l.atrasada ? 'text-rose-700' : l.aceita ? 'text-tinta' : 'text-amber-700'}>
                                       {l.aceita ? l.status : 'sugestão não aceita'}
                                     </span>
@@ -682,7 +682,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
             </p>
             <div className="bg-fundo border border-borda rounded-xl overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-xs text-tinta">
-                <thead className="bg-superficie text-tinta-2 uppercase text-[10px] border-b border-borda">
+                <thead className="bg-superficie text-tinta-2 uppercase text-[11px] border-b border-borda">
                   <tr>
                     <th className="py-2.5 px-3">Nº</th>
                     <th className="py-2.5 px-3">Medida</th>
@@ -703,12 +703,12 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                     const pendente = !row.aceita || row.faltas.length > 0;
                     return (
                       <tr key={row.numero} className="hover:bg-superficie align-top">
-                        <td className="py-2.5 px-3 font-mono text-[10px] text-tinta whitespace-nowrap">{row.numero}</td>
+                        <td className="py-2.5 px-3 font-mono text-[11px] text-tinta whitespace-nowrap">{row.numero}</td>
                         <td className="py-2.5 px-3">
                           <span className="font-semibold text-tinta">{row.medida}</span>
-                          <div className="text-[10px] text-tinta-2">{row.hierarquia} · {row.tipo}</div>
+                          <div className="text-[11px] text-tinta-2">{row.hierarquia} · {row.tipo}</div>
                           {row.faltas.length > 0 && (
-                            <div className="text-[10px] text-amber-700 mt-0.5">{row.faltas.join('; ')}</div>
+                            <div className="text-[11px] text-amber-700 mt-0.5">{row.faltas.join('; ')}</div>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-tinta-2">{row.gheNome}</td>
@@ -769,7 +769,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
 
             <div className="bg-fundo border border-borda rounded-xl overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-xs text-tinta">
-                <thead className="bg-superficie text-tinta-2 uppercase text-[10px] border-b border-borda">
+                <thead className="bg-superficie text-tinta-2 uppercase text-[11px] border-b border-borda">
                   <tr>
                     <th className="py-2.5 px-3">GHE / Frente de trabalho</th>
                     <th className="py-2.5 px-3">Perigo / Agente de risco</th>
@@ -798,7 +798,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                         </td>
                         <td className="py-2.5 px-3">
                           <span className="font-semibold text-tinta">{r.agent_name || 'Agente não identificado'}</span>
-                          <div className="text-[10px] text-tinta-2">Fonte: {r.generating_source?.trim() || 'não informada'}</div>
+                          <div className="text-[11px] text-tinta-2">Fonte: {r.generating_source?.trim() || 'não informada'}</div>
                         </td>
                         <td className="py-2.5 px-3">
                           {controles.length > 0 ? controles.join(' · ') : <span className="text-amber-700">Nenhuma medida de controle registrada</span>}
@@ -921,7 +921,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                           : r.evaluation_type === 'QUANTITATIVA' ? 'pendente' : 'avaliação qualitativa'}
                       </p>
                     </div>
-                    <span className="px-2 py-1 bg-teal-700 text-white font-bold rounded text-[10px] shrink-0">
+                    <span className="px-2 py-1 bg-teal-700 text-white font-bold rounded text-[11px] shrink-0">
                       {r.gfip_code === '02'
                         ? 'Aposentadoria Especial 15 Anos (GFIP 02)'
                         : r.gfip_code === '03'
@@ -968,7 +968,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
           ) : (
             <div className="bg-fundo border border-borda rounded-xl overflow-x-auto">
               <table className="w-full text-left text-xs text-tinta">
-                <thead className="bg-superficie text-tinta-2 uppercase text-[10px] border-b border-borda">
+                <thead className="bg-superficie text-tinta-2 uppercase text-[11px] border-b border-borda">
                   <tr>
                     <th className="py-3 px-4">Situação de trabalho</th>
                     <th className="py-3 px-4">Abordagem</th>
@@ -1036,7 +1036,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
           ) : (
             <div className="bg-fundo border border-borda rounded-xl overflow-x-auto">
               <table className="w-full text-left text-xs text-tinta">
-                <thead className="bg-superficie text-tinta-2 uppercase text-[10px] border-b border-borda">
+                <thead className="bg-superficie text-tinta-2 uppercase text-[11px] border-b border-borda">
                   <tr>
                     <th className="py-3 px-4">Situação de trabalho</th>
                     <th className="py-3 px-4">Fatores avaliados</th>
@@ -1096,7 +1096,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
 
           <div className="bg-fundo border border-borda rounded-xl overflow-x-auto">
             <table className="w-full text-left text-xs text-tinta">
-              <thead className="bg-superficie text-tinta-2 uppercase text-[10px] border-b border-borda">
+              <thead className="bg-superficie text-tinta-2 uppercase text-[11px] border-b border-borda">
                 <tr>
                   <th className="py-3 px-4">GHE / Posto de Trabalho</th>
                   <th className="py-3 px-4">Agente Nocivo Avaliado</th>
@@ -1152,7 +1152,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
 
           <div className="bg-fundo border border-borda rounded-xl overflow-x-auto">
             <table className="w-full text-left text-xs text-tinta">
-              <thead className="bg-superficie text-tinta-2 uppercase text-[10px] border-b border-borda">
+              <thead className="bg-superficie text-tinta-2 uppercase text-[11px] border-b border-borda">
                 <tr>
                   <th className="py-3 px-4">GHE / Função Avaliada</th>
                   <th className="py-3 px-4">Atividade / Operação Executada</th>
@@ -1211,10 +1211,10 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-xs font-bold text-teal-700">{evt.event_type}</span>
-                      <span className="text-[10px] text-tinta-2 font-mono">{evt.event_number}</span>
+                      <span className="text-[11px] text-tinta-2 font-mono">{evt.event_number}</span>
                     </div>
                     <h4 className="font-bold text-xs mt-1 truncate text-tinta">{evt.worker_name}</h4>
-                    <div className="flex items-center justify-between text-[10px] text-tinta-2 mt-2">
+                    <div className="flex items-center justify-between text-[11px] text-tinta-2 mt-2">
                       <span className="font-mono">CPF: {evt.worker_cpf}</span>
                       <Estado tom={estadoDoEventoESocial(evt).tom}>{estadoDoEventoESocial(evt).rotulo}</Estado>
                     </div>

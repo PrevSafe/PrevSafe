@@ -94,11 +94,11 @@ export const ProcessInfographic: React.FC<ProcessInfographicProps> = ({ infograp
                   {/* Phase & Step Pill */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-superficie text-tinta border border-borda">
+                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-superficie text-tinta border border-borda">
                         {node.phase}
                       </span>
                       {node.slaTime && (
-                        <span className="text-[10px] font-mono text-marca-escura flex items-center space-x-1">
+                        <span className="text-[11px] font-mono text-marca-escura flex items-center space-x-1">
                           <Clock className="w-3 h-3" />
                           <span>{node.slaTime}</span>
                         </span>
@@ -121,7 +121,7 @@ export const ProcessInfographic: React.FC<ProcessInfographicProps> = ({ infograp
 
                   {/* Node Output */}
                   <div className="pt-3 border-t border-borda">
-                    <span className="text-[10px] font-bold uppercase text-tinta-2 block mb-0.5">Entregável / Saída:</span>
+                    <span className="text-[11px] font-bold uppercase text-tinta-2 block mb-0.5">Entregável / Saída:</span>
                     <div className="text-xs font-semibold text-marca-escura bg-fundo p-1.5 rounded-lg border border-borda flex items-center space-x-1.5">
                       <FileCheck className="w-3.5 h-3.5 text-marca-escura shrink-0" />
                       <span className="truncate">{node.output}</span>
@@ -130,7 +130,7 @@ export const ProcessInfographic: React.FC<ProcessInfographicProps> = ({ infograp
 
                   {/* Decision branching if any */}
                   {node.isDecision && node.decisionChoices && (
-                    <div className="mt-2 text-[10px] p-1.5 bg-amber-50 border border-amber-200 rounded text-amber-700">
+                    <div className="mt-2 text-[11px] p-1.5 bg-amber-50 border border-amber-200 rounded text-amber-700">
                       <strong>Ramificação:</strong> {node.decisionChoices.yes}
                     </div>
                   )}

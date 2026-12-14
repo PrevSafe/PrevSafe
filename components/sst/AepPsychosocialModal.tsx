@@ -278,7 +278,7 @@ export const AepPsychosocialModal: React.FC<AepPsychosocialModalProps> = ({ aep,
         <div className="p-3 bg-fundo rounded-xl border border-borda space-y-3">
           <div>
             <p className="text-tinta font-bold">Como a avaliação foi conduzida</p>
-            <p className="text-[10px] text-tinta-2">
+            <p className="text-[11px] text-tinta-2">
               O MTE não indica método. Escolha um caminho ou combine (Guia do MTE, cap. 3). A equipe de
               especialistas conduz, mas precisa de um dos outros caminhos para chegar aos resultados.
             </p>
@@ -316,7 +316,7 @@ export const AepPsychosocialModal: React.FC<AepPsychosocialModalProps> = ({ aep,
 
           <div>
             <label className="block text-tinta font-semibold">Informações de saúde consultadas</label>
-            <p className="text-[10px] text-tinta-2">
+            <p className="text-[11px] text-tinta-2">
               Afastamentos, CAT, indicadores do PCMSO — sempre somados por setor ou GHE. Nunca nome nem CID de
               pessoa: são dados sensíveis (LGPD, art. 5º, II).
             </p>
@@ -350,7 +350,7 @@ export const AepPsychosocialModal: React.FC<AepPsychosocialModalProps> = ({ aep,
         <div className="space-y-2">
           <div>
             <p className="text-tinta font-bold">Fatores</p>
-            <p className="text-[10px] text-tinta-2">{FONTE_DA_LISTAGEM} A lista não esgota o tema: acrescente o que encontrar.</p>
+            <p className="text-[11px] text-tinta-2">{FONTE_DA_LISTAGEM} A lista não esgota o tema: acrescente o que encontrar.</p>
           </div>
 
           {fatores.map((f) => {
@@ -363,9 +363,9 @@ export const AepPsychosocialModal: React.FC<AepPsychosocialModalProps> = ({ aep,
                   <div className="min-w-[14rem] flex-1">
                     <p className="font-semibold text-tinta">
                       {f.perigo || 'Fator sem descrição'}
-                      {f.adicional && <span className="ml-1.5 text-[10px] text-tinta-2 font-normal">adicional</span>}
+                      {f.adicional && <span className="ml-1.5 text-[11px] text-tinta-2 font-normal">adicional</span>}
                     </p>
-                    {f.consequencias && <p className="text-[10px] text-tinta-2">Possível consequência: {f.consequencias}</p>}
+                    {f.consequencias && <p className="text-[11px] text-tinta-2">Possível consequência: {f.consequencias}</p>}
                   </div>
                   <div className="flex items-center gap-1.5">
                     {(['PRESENTE', 'NAO_IDENTIFICADO'] as ConclusaoDoFator[]).map((v) => (
@@ -392,7 +392,7 @@ export const AepPsychosocialModal: React.FC<AepPsychosocialModalProps> = ({ aep,
                       onChange={(e) => definirFator(f.chave, f.adicional, { caracterizacao: e.target.value })}
                       className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta" />
                     <div className="flex flex-wrap gap-1.5 items-center">
-                      <span className="text-[10px] text-tinta-2 mr-1">De onde veio:</span>
+                      <span className="text-[11px] text-tinta-2 mr-1">De onde veio:</span>
                       {FONTES_DA_CONSTATACAO.map((fo) => (
                         <button key={fo.valor} type="button"
                           onClick={() => alternarFonte(f.chave, f.adicional, f.avaliacao?.fontes, fo.valor)}
@@ -435,7 +435,7 @@ export const AepPsychosocialModal: React.FC<AepPsychosocialModalProps> = ({ aep,
 
                     {levando === f.chave && (
                       <div className="p-3 rounded-lg bg-fundo border border-teal-500/30 space-y-2">
-                        <p className="text-[10px] text-tinta-2">
+                        <p className="text-[11px] text-tinta-2">
                           Severidade e probabilidade são escolha de quem avalia, pelos critérios das seções 5.4 e 5.5
                           do PGR. Para fatores psicossociais, a probabilidade considera as exigências da atividade e a
                           eficácia das medidas (subitem 1.5.4.4.5.3 da NR-01). O sistema não sugere número.
@@ -467,7 +467,7 @@ export const AepPsychosocialModal: React.FC<AepPsychosocialModalProps> = ({ aep,
                           </p>
                         )}
                         <div className="flex flex-wrap gap-1.5 items-center">
-                          <span className="text-[10px] text-tinta-2 mr-1">Situação operacional:</span>
+                          <span className="text-[11px] text-tinta-2 mr-1">Situação operacional:</span>
                           {SITUACOES_OPERACIONAIS.map((so) => (
                             <button key={so.valor} type="button"
                               onClick={() => setPedido({
@@ -543,7 +543,7 @@ export const AepPsychosocialModal: React.FC<AepPsychosocialModalProps> = ({ aep,
           ].map(({ req, valor, campo, opcoes }) => (
             <div key={campo} className="p-3 bg-fundo rounded-xl border border-borda space-y-2">
               <p className="text-tinta font-bold">{req.item}</p>
-              <p className="text-[10px] text-tinta-2">{req.texto}</p>
+              <p className="text-[11px] text-tinta-2">{req.texto}</p>
               <div className="flex flex-wrap gap-1.5">
                 {opcoes.map((o) => (
                   <button key={o} type="button"

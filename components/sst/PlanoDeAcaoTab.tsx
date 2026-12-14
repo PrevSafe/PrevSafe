@@ -583,12 +583,12 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
       >
         <div className="flex items-center gap-1.5 flex-wrap">
           {numero ? (
-            <span className="px-1.5 py-0.5 bg-superficie-2 text-tinta font-mono font-bold text-[10px] rounded">
+            <span className="px-1.5 py-0.5 bg-superficie-2 text-tinta font-mono font-bold text-[11px] rounded">
               {numero}
             </span>
           ) : (
             <span
-              className="px-1.5 py-0.5 bg-superficie border border-borda text-tinta-2 text-[10px] rounded"
+              className="px-1.5 py-0.5 bg-superficie border border-borda text-tinta-2 text-[11px] rounded"
               title={
                 descartada
                   ? 'Ação descartada: não sai no PGR, e o registro fica.'
@@ -599,16 +599,16 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
             </span>
           )}
           <span
-            className={`px-1.5 py-0.5 border text-[10px] font-bold rounded ${
+            className={`px-1.5 py-0.5 border text-[11px] font-bold rounded ${
               atrasada ? COR_ATRASADA : COR_DO_STATUS[a.status] || COR_DO_STATUS.NAO_INICIADA
             }`}
           >
             {statusExibido(a, hoje)}
           </span>
-          <span className="px-1.5 py-0.5 bg-superficie border border-borda text-tinta text-[10px] font-semibold rounded">
+          <span className="px-1.5 py-0.5 bg-superficie border border-borda text-tinta text-[11px] font-semibold rounded">
             {ROTULO_DO_TIPO[a.action_type] || a.action_type}
           </span>
-          <span className="px-1.5 py-0.5 bg-superficie border border-borda text-tinta-2 text-[10px] rounded">
+          <span className="px-1.5 py-0.5 bg-superficie border border-borda text-tinta-2 text-[11px] rounded">
             Origem: {ROTULO_DA_ORIGEM[a.origin] || a.origin}
           </span>
         </div>
@@ -664,7 +664,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
         </dl>
 
         {a.accepted_at && (
-          <p className="text-[10px] text-tinta-2">
+          <p className="text-[11px] text-tinta-2">
             Aceita em {dataLocal(a.accepted_at)}{a.accepted_by ? ` por ${a.accepted_by}` : ''}
           </p>
         )}
@@ -703,7 +703,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
 
         {faltas.length > 0 && (
           <div className="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-lg">
-            <p className="text-[10px] font-bold text-amber-700 uppercase tracking-wide flex items-center gap-1">
+            <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wide flex items-center gap-1">
               <AlertTriangle className="w-3.5 h-3.5" />
               {aceita ? 'O que falta (sai como pendência no PGR)' : 'Sugestão: não entra no PGR até ser aceita'}
             </p>
@@ -824,44 +824,44 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <span className="text-[10px] uppercase font-bold text-tinta-2 block">Riscos sem ação</span>
+            <span className="text-[11px] uppercase font-bold text-tinta-2 block">Riscos sem ação</span>
             <span className={`text-lg font-black ${riscosSemAcao > 0 ? 'text-amber-700' : 'text-tinta'}`}>
               {riscosSemAcao}
             </span>
-            <span className="text-[10px] text-tinta-2 block">
+            <span className="text-[11px] text-tinta-2 block">
               de {grupos.length} · {riscosSemAceita} sem ação aceita
             </span>
           </div>
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <span className="text-[10px] uppercase font-bold text-tinta-2 block">Sugestões</span>
+            <span className="text-[11px] uppercase font-bold text-tinta-2 block">Sugestões</span>
             <span className={`text-lg font-black ${sugeridas > 0 ? 'text-teal-700' : 'text-tinta'}`}>
               {sugeridas}
             </span>
-            <span className="text-[10px] text-tinta-2 block">aguardando aceite</span>
+            <span className="text-[11px] text-tinta-2 block">aguardando aceite</span>
           </div>
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <span className="text-[10px] uppercase font-bold text-tinta-2 block">Ações aceitas</span>
+            <span className="text-[11px] uppercase font-bold text-tinta-2 block">Ações aceitas</span>
             <span className="text-lg font-black text-tinta">{aceitas.length}</span>
-            <span className="text-[10px] text-tinta-2 block">no plano do PGR</span>
+            <span className="text-[11px] text-tinta-2 block">no plano do PGR</span>
           </div>
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <span className="text-[10px] uppercase font-bold text-tinta-2 block">Atrasadas</span>
+            <span className="text-[11px] uppercase font-bold text-tinta-2 block">Atrasadas</span>
             <span className={`text-lg font-black ${atrasadas > 0 ? 'text-rose-700' : 'text-tinta'}`}>
               {atrasadas}
             </span>
-            <span className="text-[10px] text-tinta-2 block">prazo vencido</span>
+            <span className="text-[11px] text-tinta-2 block">prazo vencido</span>
           </div>
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <span className="text-[10px] uppercase font-bold text-tinta-2 block">Com faltas</span>
+            <span className="text-[11px] uppercase font-bold text-tinta-2 block">Com faltas</span>
             <span className={`text-lg font-black ${comFaltas > 0 ? 'text-amber-700' : 'text-tinta'}`}>
               {comFaltas}
             </span>
-            <span className="text-[10px] text-tinta-2 block">aceitas, com pendência</span>
+            <span className="text-[11px] text-tinta-2 block">aceitas, com pendência</span>
           </div>
           <div className="bg-fundo p-3 rounded-xl border border-borda">
-            <span className="text-[10px] uppercase font-bold text-tinta-2 block">Descartadas</span>
+            <span className="text-[11px] uppercase font-bold text-tinta-2 block">Descartadas</span>
             <span className="text-lg font-black text-tinta">{descartadas}</span>
-            <span className="text-[10px] text-tinta-2 block">registro mantido</span>
+            <span className="text-[11px] text-tinta-2 block">registro mantido</span>
           </div>
         </div>
 
@@ -934,11 +934,11 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="bg-marca-escura text-white px-2 py-0.5 font-mono font-bold text-[10px] rounded">
+                      <span className="bg-marca-escura text-white px-2 py-0.5 font-mono font-bold text-[11px] rounded">
                         {g.id}
                       </span>
                       <span
-                        className={`px-2 py-0.5 border text-[10px] font-bold rounded ${
+                        className={`px-2 py-0.5 border text-[11px] font-bold rounded ${
                           g.classificado
                             ? COR_DO_NIVEL[g.classificado.nivel] || COR_DO_NIVEL.MEDIO
                             : 'bg-superficie-2 text-tinta-2 border-borda'
@@ -949,12 +949,12 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                           : 'Não classificado'}
                       </span>
                       {r?.risk_category && (
-                        <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[10px] font-semibold rounded">
+                        <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[11px] font-semibold rounded">
                           {r.risk_category}
                         </span>
                       )}
                       {r?.status === 'INACTIVE' && (
-                        <span className="px-2 py-0.5 bg-superficie-2 text-tinta-2 text-[10px] rounded">
+                        <span className="px-2 py-0.5 bg-superficie-2 text-tinta-2 text-[11px] rounded">
                           Risco inativo
                         </span>
                       )}
@@ -1004,7 +1004,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                       Sugestão pelo estado dos controles: {sugestaoDoInventario.medida}{' '}
                       <span className="text-tinta-2">({sugestaoDoInventario.hierarquia} · {sugestaoDoInventario.tipo})</span>
                     </p>
-                    <p className="text-[10px] text-tinta-2">
+                    <p className="text-[11px] text-tinta-2">
                       Use &quot;Sugerir ações para riscos sem plano&quot; para gravá-la como sugestão, ou &quot;Nova
                       ação&quot; para cadastrar a medida.
                     </p>
@@ -1084,7 +1084,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                     </option>
                   ))}
                 </select>
-                <p className="text-[10px] text-tinta-2 mt-1">
+                <p className="text-[11px] text-tinta-2 mt-1">
                   Ordem de prioridade da alínea &quot;g&quot; do item 1.4.1.
                 </p>
               </div>
@@ -1160,7 +1160,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
             <div className="p-3 bg-fundo border border-borda rounded-xl space-y-3">
               <p className="font-bold text-tinta">
                 Cronograma{' '}
-                <span className="text-[10px] font-normal text-tinta-2">
+                <span className="text-[11px] font-normal text-tinta-2">
                   subitem 1.5.5.2.2{aceitandoNoFormulario ? ' — obrigatório para a ação aceita' : ''}
                 </span>
               </p>
@@ -1188,7 +1188,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                     className={CAMPO}
                   />
                   {grupoDoFormulario?.prazoDaFaixa ? (
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Prazo da classificação: {grupoDoFormulario.prazoDaFaixa.rotulo}
                       {limiteDoFormulario ? `, até ${dataBR(limiteDoFormulario)}` : ''}
                       {formulario.modo === 'EDITAR' && anteriorDoFormulario?.accepted_at
@@ -1209,14 +1209,14 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                       )}
                     </p>
                   ) : (
-                    <p className="text-[10px] text-amber-700 mt-1">
+                    <p className="text-[11px] text-amber-700 mt-1">
                       Risco sem classificação: não há prazo de faixa para conferir (seção 5.6).
                     </p>
                   )}
                   {/* faltasDaAcao confere o prazo ACEITO (o original): prorrogar
                       depois e permitido, com motivo. Por isso o aviso muda. */}
                   {limiteDoFormulario && dataValida(form.deadline) && form.deadline > limiteDoFormulario && (
-                    <p className="text-[10px] text-amber-700 mt-1">
+                    <p className="text-[11px] text-amber-700 mt-1">
                       {mudaPrazoAceito
                         ? 'Prorrogação além do limite da classificação (seção 5.7): fica registrada com o motivo.'
                         : 'Prazo além do limite da classificação: o PGR aponta a pendência (seção 5.7).'}
@@ -1237,7 +1237,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                     placeholder="Por que o prazo aceito mudou"
                     className={CAMPO}
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     Prazo aceito: {dataBR(anteriorDoFormulario?.deadline)}
                     {anteriorDoFormulario?.original_deadline && anteriorDoFormulario.original_deadline !== anteriorDoFormulario.deadline
                       ? ` (original ${dataBR(anteriorDoFormulario.original_deadline)})`
@@ -1294,7 +1294,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                 </select>
               )}
               {formulario.modo === 'NOVA' && form.status === 'SUGERIDA' && (
-                <p className="text-[10px] text-tinta-2 mt-1">
+                <p className="text-[11px] text-tinta-2 mt-1">
                   Registrada como sugestão, a ação não entra no PGR até ser aceita.
                 </p>
               )}
@@ -1427,7 +1427,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                     className={CAMPO}
                   />
                   {dataValida(acaoDoRegistro.completed_at) && (
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Concluída em {dataBR(acaoDoRegistro.completed_at)}: a aferição não pode ser anterior.
                     </p>
                   )}
@@ -1475,7 +1475,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
                     onChange={(e) => setFormRegistro({ ...formRegistro, novoPrazo: e.target.value })}
                     className={CAMPO}
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     Prazo atual: {dataBR(acaoDoRegistro.deadline) || '—'}. Em branco, o prazo continua o mesmo.
                   </p>
                 </div>
@@ -1561,7 +1561,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
               <ol className="space-y-2">
                 {(acaoDoHistorico.history || []).map((h, i) => (
                   <li key={`${h.em}-${i}`} className="p-2.5 bg-fundo border border-borda rounded-lg">
-                    <div className="flex flex-wrap gap-x-2 text-[10px] text-tinta-2">
+                    <div className="flex flex-wrap gap-x-2 text-[11px] text-tinta-2">
                       <span className="font-mono">{dataHora(h.em)}</span>
                       {h.por && <span>· {h.por}</span>}
                     </div>

@@ -244,7 +244,7 @@ export function InspecoesView() {
                       <span className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-tinta truncate">{i.titulo}</span>
                         <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 flex items-center gap-1 ${
+                          className={`text-[11px] font-bold px-1.5 py-0.5 rounded border shrink-0 flex items-center gap-1 ${
                             i.situacao === 'CONCLUIDA' ? 'bg-marca-suave text-marca-escura border-marca-borda' : 'bg-blue-50 text-blue-700 border-blue-200'
                           }`}
                         >

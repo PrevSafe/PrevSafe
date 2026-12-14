@@ -363,10 +363,10 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 bg-rose-500/10 border border-rose-500/30 text-rose-700 text-[10px] font-mono font-bold rounded">
+                      <span className="px-2 py-0.5 bg-rose-500/10 border border-rose-500/30 text-rose-700 text-[11px] font-mono font-bold rounded">
                         {cat.cat_number} • {cat.cat_type}
                       </span>
-                      <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[10px] rounded">
+                      <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[11px] rounded">
                         Acidente {cat.accident_type}
                       </span>
                     </div>
@@ -377,26 +377,26 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                   <div className="text-right">
                     <EstadoDaCAT cat={cat} />
                     {cat.receipt_number && (
-                      <p className="text-[10px] text-tinta-2 font-mono mt-1">Rec: {cat.receipt_number}</p>
+                      <p className="text-[11px] text-tinta-2 font-mono mt-1">Rec: {cat.receipt_number}</p>
                     )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs bg-fundo p-3 rounded-lg border border-borda text-tinta">
                   <div>
-                    <span className="text-tinta-2 block text-[10px]">Data & Hora do Acidente:</span>
+                    <span className="text-tinta-2 block text-[11px]">Data & Hora do Acidente:</span>
                     <span>{cat.accident_date} às {cat.accident_time}</span>
                   </div>
                   <div>
-                    <span className="text-tinta-2 block text-[10px]">Parte do Corpo Atingida:</span>
+                    <span className="text-tinta-2 block text-[11px]">Parte do Corpo Atingida:</span>
                     <span className="truncate block">{cat.body_part_name}</span>
                   </div>
                   <div>
-                    <span className="text-tinta-2 block text-[10px]">Agente Causador:</span>
+                    <span className="text-tinta-2 block text-[11px]">Agente Causador:</span>
                     <span className="truncate block">{cat.causative_agent_name}</span>
                   </div>
                   <div>
-                    <span className="text-tinta-2 block text-[10px]">Diagnóstico Médico / CID-10:</span>
+                    <span className="text-tinta-2 block text-[11px]">Diagnóstico Médico / CID-10:</span>
                     <span className="font-mono text-rose-700 font-bold">{cat.cid_10}</span>
                   </div>
                 </div>
@@ -432,7 +432,7 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
         <div className="bg-superficie border border-borda rounded-xl overflow-hidden shadow-sm" id="absences-table-container">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-tinta">
-              <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider border-b border-borda">
+              <thead className="bg-fundo text-tinta-2 uppercase text-[11px] tracking-wider border-b border-borda">
                 <tr>
                   <th className="py-3 px-4">Trabalhador</th>
                   <th className="py-3 px-4">Motivo eSocial (Tab. 18)</th>
@@ -449,10 +449,10 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                     <tr key={abs.id} id={`absence-row-${abs.id}`} className="hover:bg-superficie-2 transition-colors">
                       <td className="py-3 px-4">
                         <div className="font-bold text-tinta">{abs.worker_name}</div>
-                        <div className="text-[10px] text-tinta-2 font-mono">Matrícula: {abs.worker_registration}</div>
+                        <div className="text-[11px] text-tinta-2 font-mono">Matrícula: {abs.worker_registration}</div>
                       </td>
                       <td className="py-3 px-4 text-tinta">
-                        <span className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-800 text-[10px] font-mono rounded">
+                        <span className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-800 text-[11px] font-mono rounded">
                           Cód {abs.reason_code_table_18}
                         </span>
                         <div className="text-[11px] text-tinta-2 mt-0.5">

@@ -370,7 +370,7 @@ export const QualityDashboard: React.FC<{ onNavigate: (view: string) => void }> 
                   </div>
                 </div>
                 <p className="text-xs text-tinta italic">&ldquo;{ev.comment}&rdquo;</p>
-                <div className="text-[10px] text-tinta-2 font-mono">
+                <div className="text-[11px] text-tinta-2 font-mono">
                   {formatDate(ev.created_at)}
                 </div>
               </div>

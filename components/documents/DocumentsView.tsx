@@ -185,7 +185,7 @@ export const DocumentsView: React.FC<{ onNavigate: (view: string) => void }> = (
             <div key={doc.id} id={`doc-card-${doc.id}`} className="bg-superficie p-6 rounded-3xl border border-borda shadow-sm flex flex-col justify-between space-y-4 hover:border-borda transition group">
               <div>
                 <div className="flex items-start justify-between">
-                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-mono">
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-mono">
                     {doc.document_type}
                   </span>
                   <div className="flex items-center space-x-1">
@@ -215,7 +215,7 @@ export const DocumentsView: React.FC<{ onNavigate: (view: string) => void }> = (
                 <div className="mt-4 pt-3.5 border-t border-borda space-y-1 text-xs text-tinta-2">
                   <div>Cliente: <strong className="text-tinta">{client?.trade_name}</strong></div>
                   {os && <div>OS: <span className="font-mono text-teal-700">{os.os_number}</span></div>}
-                  <div className="text-[10px] text-tinta-2 font-mono mt-1">
+                  <div className="text-[11px] text-tinta-2 font-mono mt-1">
                     <Estado tom={estadoDoDocumento(doc).tom}>{estadoDoDocumento(doc).rotulo}</Estado>
                     <span className="ml-1.5">{doc.is_client_released ? 'visível ao cliente' : 'uso interno'}</span>
                   </div>
@@ -225,7 +225,7 @@ export const DocumentsView: React.FC<{ onNavigate: (view: string) => void }> = (
               <div className="pt-3.5 border-t border-borda flex items-center justify-between">
                 <button
                   onClick={() => toggleDocumentRelease(doc.id)}
-                  className={`text-[10px] font-bold px-2.5 py-1 rounded-xl transition ${
+                  className={`text-[11px] font-bold px-2.5 py-1 rounded-xl transition ${
                     doc.is_client_released 
                       ? 'bg-marca-suave text-marca-escura border border-marca-borda' 
                       : 'bg-superficie-2 text-tinta-2 border border-borda'

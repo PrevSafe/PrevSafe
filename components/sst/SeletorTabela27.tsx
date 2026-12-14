@@ -181,7 +181,7 @@ export const SeletorTabela27: React.FC<SeletorTabela27Props> = ({
       )}
 
       {codigoInvalido && !aberto && (
-        <p className="mt-1 text-[10px] text-rose-700 flex items-start gap-1">
+        <p className="mt-1 text-[11px] text-rose-700 flex items-start gap-1">
           <AlertTriangle className="w-3 h-3 shrink-0 mt-px" />
           <span>
             O código <span className="font-mono">{normalizarCodigoTabela27(codigo) || codigo}</span> não
@@ -193,7 +193,7 @@ export const SeletorTabela27: React.FC<SeletorTabela27Props> = ({
 
       {aberto && (
         <div className="absolute z-50 mt-1 w-full bg-superficie border border-borda rounded-lg shadow-sm overflow-hidden">
-          <div className="px-2.5 py-1.5 border-b border-borda text-[10px] text-tinta-2 flex items-center justify-between">
+          <div className="px-2.5 py-1.5 border-b border-borda text-[11px] text-tinta-2 flex items-center justify-between">
             <span>
               {termo.trim()
                 ? `${resultados.length} resultado(s)`

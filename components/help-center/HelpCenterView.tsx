@@ -182,19 +182,19 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
         {/* Top Summary Metrics */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-borda">
           <div className="p-3 bg-fundo rounded-xl border border-borda">
-            <div className="text-[10px] text-tinta-2 uppercase font-bold">Tutoriais Disponíveis</div>
+            <div className="text-[11px] text-tinta-2 uppercase font-bold">Tutoriais Disponíveis</div>
             <div className="text-xl font-bold text-tinta mt-0.5">{TUTORIALS_DATA.length} Guias Completos</div>
           </div>
           <div className="p-3 bg-fundo rounded-xl border border-borda">
-            <div className="text-[10px] text-tinta-2 uppercase font-bold">Prints Ilustrados</div>
+            <div className="text-[11px] text-tinta-2 uppercase font-bold">Prints Ilustrados</div>
             <div className="text-xl font-bold text-marca-escura mt-0.5">30+ Telas</div>
           </div>
           <div className="p-3 bg-fundo rounded-xl border border-borda">
-            <div className="text-[10px] text-tinta-2 uppercase font-bold">Simuladores de Vídeo</div>
+            <div className="text-[11px] text-tinta-2 uppercase font-bold">Simuladores de Vídeo</div>
             <div className="text-xl font-bold text-tinta mt-0.5">100% Interativos</div>
           </div>
           <div className="p-3 bg-fundo rounded-xl border border-borda">
-            <div className="text-[10px] text-tinta-2 uppercase font-bold">Conformidade Normativa</div>
+            <div className="text-[11px] text-tinta-2 uppercase font-bold">Conformidade Normativa</div>
             <div className="text-xl font-bold text-teal-700 mt-0.5">NRs 01 a 38 & eSocial</div>
           </div>
         </div>
@@ -221,7 +221,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
                 <span className="text-sm font-bold text-tinta group-hover:text-marca-escura transition">
                   {trk.title}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura font-bold border border-marca-borda">
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura font-bold border border-marca-borda">
                   {trk.badge}
                 </span>
               </div>
@@ -348,11 +348,11 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
               <div className="space-y-3">
                 {/* Category & Badge header */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
+                  <span className="text-[11px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
                     {tut.categoryLabel}
                   </span>
 
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-superficie-2 text-tinta border border-borda font-mono flex items-center space-x-1">
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-superficie-2 text-tinta border border-borda font-mono flex items-center space-x-1">
                     <Clock className="w-3 h-3 text-tinta-2" />
                     <span>{tut.estimatedMinutes} min</span>
                   </span>
@@ -370,12 +370,12 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
                 {/* Tags */}
                 <div className="flex flex-wrap gap-1 pt-1">
                   {tut.tags.slice(0, 3).map((tag, idx) => (
-                    <span key={idx} className="text-[10px] px-2 py-0.5 rounded bg-fundo text-tinta-2 border border-borda">
+                    <span key={idx} className="text-[11px] px-2 py-0.5 rounded bg-fundo text-tinta-2 border border-borda">
                       {tag}
                     </span>
                   ))}
                   {tut.tags.length > 3 && (
-                    <span className="text-[10px] px-1.5 py-0.5 text-tinta-2">
+                    <span className="text-[11px] px-1.5 py-0.5 text-tinta-2">
                       +{tut.tags.length - 3}
                     </span>
                   )}
@@ -409,7 +409,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
         <div className="bg-superficie border border-borda rounded-2xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-tinta">
-              <thead className="bg-fundo text-tinta-2 uppercase font-bold text-[10px] border-b border-borda">
+              <thead className="bg-fundo text-tinta-2 uppercase font-bold text-[11px] border-b border-borda">
                 <tr>
                   <th className="py-3 px-4">Módulo / Título</th>
                   <th className="py-3 px-4">Papéis Alvo</th>
@@ -427,7 +427,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
                   >
                     <td className="py-3.5 px-4">
                       <div className="flex items-center space-x-2">
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-marca-suave text-marca-escura font-semibold shrink-0">
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-marca-suave text-marca-escura font-semibold shrink-0">
                           {tut.categoryLabel}
                         </span>
                         <span className="font-bold text-tinta hover:text-marca-escura transition">
@@ -439,7 +439,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
                       {tut.targetRoles.slice(0, 3).join(', ')}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded bg-fundo text-tinta border border-borda font-mono text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-fundo text-tinta border border-borda font-mono text-[11px]">
                         {tut.difficulty}
                       </span>
                     </td>

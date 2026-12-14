@@ -810,7 +810,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
               {/* Online/Offline Toggle button */}
               <button
                 onClick={() => setIsOffline(!isOffline)}
-                className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border flex items-center space-x-1 transition ${
+                className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border flex items-center space-x-1 transition ${
                   isOffline 
                     ? 'bg-amber-500/10 text-amber-800 border-amber-500/20 hover:bg-amber-500/20' 
                     : 'bg-marca-suave text-marca-escura border-marca-borda hover:bg-marca-suave'
@@ -824,7 +824,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
               {/* Service Worker Cache Pill */}
               <button
                 onClick={() => setShowStorageModal(true)}
-                className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda flex items-center space-x-1 transition"
+                className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda flex items-center space-x-1 transition"
                 title="Ver diagnóstico do Cache Local e Service Worker"
               >
                 <HardDrive className="w-3 h-3 text-marca-escura" />
@@ -879,10 +879,10 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-borda pb-4">
           <div>
             <div className="flex items-center space-x-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-destaque bg-destaque-subtle border border-destaque-border px-2.5 py-0.5 rounded-full">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-destaque bg-destaque-subtle border border-destaque-border px-2.5 py-0.5 rounded-full">
                 Vistoria Técnica Agendada Hoje
               </span>
-              <span className="text-[10px] text-tinta-2 font-mono">
+              <span className="text-[11px] text-tinta-2 font-mono">
                 {activeOS?.os_number}
               </span>
             </div>
@@ -894,7 +894,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
           </div>
 
           <div className="flex flex-col items-start sm:items-end gap-1.5">
-            <label className="text-[10px] font-bold uppercase text-tinta-2">Trocar OS / Vistoria:</label>
+            <label className="text-[11px] font-bold uppercase text-tinta-2">Trocar OS / Vistoria:</label>
             <select
               value={selectedOSId}
               onChange={(e) => setSelectedOSId(e.target.value)}
@@ -915,15 +915,15 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
         {/* Inspection Summary Metric Pills */}
         <div className="grid grid-cols-3 gap-3 text-xs">
           <div className="p-3 bg-fundo rounded-2xl border border-borda text-center">
-            <span className="text-tinta-2 block text-[10px] uppercase font-bold">Total Inspecionado</span>
+            <span className="text-tinta-2 block text-[11px] uppercase font-bold">Total Inspecionado</span>
             <strong className="text-lg font-mono text-tinta mt-0.5 block">{checklist.length} itens</strong>
           </div>
           <div className="p-3 bg-rose-500/10 rounded-2xl border border-rose-500/20 text-center">
-            <span className="text-rose-700 block text-[10px] uppercase font-bold">Não Conformidades</span>
+            <span className="text-rose-700 block text-[11px] uppercase font-bold">Não Conformidades</span>
             <strong className="text-lg font-mono text-rose-700 mt-0.5 block">{nonConformCount} perigos</strong>
           </div>
           <div className="p-3 bg-marca-suave rounded-2xl border border-marca-borda text-center">
-            <span className="text-marca-escura block text-[10px] uppercase font-bold">Conformes / Regulares</span>
+            <span className="text-marca-escura block text-[11px] uppercase font-bold">Conformes / Regulares</span>
             <strong className="text-lg font-mono text-marca-escura mt-0.5 block">{conformCount} itens</strong>
           </div>
         </div>
@@ -1044,11 +1044,11 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[10px] font-bold bg-superficie px-2 py-0.5 rounded-full border border-borda text-teal-700 font-mono">
+                        <span className="text-[11px] font-bold bg-superficie px-2 py-0.5 rounded-full border border-borda text-teal-700 font-mono">
                           {item.nr}
                         </span>
-                        <span className="text-[10px] font-semibold text-tinta-2 uppercase">{item.category}</span>
-                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
+                        <span className="text-[11px] font-semibold text-tinta-2 uppercase">{item.category}</span>
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                           item.severity === 'CRÍTICO' ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' :
                           item.severity === 'ALTO' ? 'bg-amber-500/10 text-amber-800 border-amber-500/20' : 
                           item.severity === 'MÉDIO' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
@@ -1159,11 +1159,11 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                       <Eye className="w-6 h-6 text-tinta drop-shadow" />
                     </div>
                     {item.nr_ref && (
-                      <span className="absolute top-2 left-2 z-10 bg-fundo text-teal-700 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border border-borda">
+                      <span className="absolute top-2 left-2 z-10 bg-fundo text-teal-700 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border border-borda">
                         {item.nr_ref}
                       </span>
                     )}
-                    <span className="absolute bottom-2 right-2 z-10 bg-fundo text-tinta text-[10px] font-mono px-2 py-0.5 rounded-full">
+                    <span className="absolute bottom-2 right-2 z-10 bg-fundo text-tinta text-[11px] font-mono px-2 py-0.5 rounded-full">
                       {item.timestamp}
                     </span>
                   </div>
@@ -1171,7 +1171,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       {item.sector && (
-                        <span className="text-[10px] text-tinta-2 font-bold uppercase block">{item.sector}</span>
+                        <span className="text-[11px] text-tinta-2 font-bold uppercase block">{item.sector}</span>
                       )}
                       <p className="text-xs text-tinta mt-0.5">{item.caption}</p>
                     </div>
@@ -1208,12 +1208,12 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                       <p className="text-[11px] text-tinta font-mono mt-0.5 break-all">
                         {formatarCoordenada(gpsLocation)}
                       </p>
-                      <p className="text-[10px] text-tinta-2 mt-0.5">
+                      <p className="text-[11px] text-tinta-2 mt-0.5">
                         {descreverPrecisao(gpsLocation.precisaoMetros)} ·{' '}
                         {new Date(gpsLocation.obtidaEm).toLocaleString('pt-BR')}
                       </p>
                       {gpsLocation.precisaoMetros > 100 && (
-                        <p className="text-[10px] text-amber-700 mt-1">
+                        <p className="text-[11px] text-amber-700 mt-1">
                           Precisão baixa. Verifique se o GPS está ligado e tente ao ar livre.
                         </p>
                       )}
@@ -1318,7 +1318,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                 {isSigned ? (
                   <div className="text-center text-marca-escura font-serif italic text-xl font-bold">
                     ✍️ {repName}
-                    <span className="block font-sans text-[10px] text-tinta-2 not-italic mt-1 font-mono">
+                    <span className="block font-sans text-[11px] text-tinta-2 not-italic mt-1 font-mono">
                       Rubrica Digital Coletada às {new Date().toLocaleTimeString('pt-BR')} (CPF: {repCpf})
                     </span>
                   </div>
@@ -1326,7 +1326,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                   <div className="text-center text-tinta-2">
                     <FileSignature className="w-7 h-7 mx-auto mb-1.5 text-tinta-2" />
                     <span className="text-xs font-semibold text-tinta block">Toque aqui para coletar a assinatura</span>
-                    <span className="text-[10px] text-tinta-2">Validação com carimbo de tempo e geolocalização</span>
+                    <span className="text-[11px] text-tinta-2">Validação com carimbo de tempo e geolocalização</span>
                   </div>
                 )}
               </div>
@@ -1344,7 +1344,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                   <CheckCircle2 className="w-5 h-5 text-marca-escura" />
                   <span>Revisão Geral & Sincronização de Campo</span>
                 </div>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                   isOffline ? 'bg-amber-500/20 text-amber-800 border-amber-500/30' : 'bg-marca-suave text-marca-escura border-marca-borda'
                 }`}>
                   {isOffline ? 'Modo Offline Ativo' : 'Pronto para Sincronizar'}
@@ -1388,7 +1388,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                   {syncQueue.length > 0 && (
                     <button
                       onClick={() => clearOfflineSyncQueue(selectedOSId).then(refreshStorageData)}
-                      className="text-[10px] text-tinta-2 hover:text-rose-700"
+                      className="text-[11px] text-tinta-2 hover:text-rose-700"
                     >
                       Limpar Fila
                     </button>
@@ -1406,14 +1406,14 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                   {syncQueue.map((item) => (
                     <div key={item.id} className="p-2.5 bg-superficie rounded-xl border border-borda flex items-center justify-between text-xs">
                       <div className="flex items-center space-x-2.5">
-                        <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-800 text-[10px] font-mono font-bold">
+                        <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-800 text-[11px] font-mono font-bold">
                           {item.actionType}
                         </span>
                         <div>
                           <span className="text-tinta text-[11px] font-semibold block">
                             OS: {item.osId} • {new Date(item.timestamp).toLocaleTimeString('pt-BR')}
                           </span>
-                          <span className="text-[10px] text-tinta-2">
+                          <span className="text-[11px] text-tinta-2">
                             {JSON.stringify(item.payload).substring(0, 45)}...
                           </span>
                         </div>
@@ -1487,7 +1487,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
               <div className="p-3.5 bg-fundo rounded-2xl border border-borda space-y-2.5">
                 <div className="flex justify-between items-center">
                   <span className="text-tinta-2">Status do Service Worker:</span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/20 text-teal-800 border border-teal-500/30 flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/20 text-teal-800 border border-teal-500/30 flex items-center gap-1">
                     <Zap className="w-3 h-3 text-teal-700" />
                     {storageStats?.serviceWorkerActive ? 'Ativo & Pré-cache Ativado' : 'Registrado'}
                   </span>
@@ -1505,19 +1505,19 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                 {storageStats?.cacheBreakdown && (
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-borda text-[11px]">
                     <div className="p-2 bg-superficie rounded-xl border border-borda">
-                      <span className="text-tinta-2 block text-[10px]">Scripts & Estilos</span>
+                      <span className="text-tinta-2 block text-[11px]">Scripts & Estilos</span>
                       <strong className="text-tinta font-mono">{storageStats.cacheBreakdown.staticAssets} arquivos</strong>
                     </div>
                     <div className="p-2 bg-superficie rounded-xl border border-borda">
-                      <span className="text-tinta-2 block text-[10px]">Fotos de Evidência</span>
+                      <span className="text-tinta-2 block text-[11px]">Fotos de Evidência</span>
                       <strong className="text-tinta font-mono">{storageStats.cacheBreakdown.cachedImages} imagens</strong>
                     </div>
                     <div className="p-2 bg-superficie rounded-xl border border-borda">
-                      <span className="text-tinta-2 block text-[10px]">Payloads de Vistoria</span>
+                      <span className="text-tinta-2 block text-[11px]">Payloads de Vistoria</span>
                       <strong className="text-tinta font-mono">{storageStats.cacheBreakdown.inspectionPayloads} vistorias</strong>
                     </div>
                     <div className="p-2 bg-superficie rounded-xl border border-borda">
-                      <span className="text-tinta-2 block text-[10px]">Rotas em Execução</span>
+                      <span className="text-tinta-2 block text-[11px]">Rotas em Execução</span>
                       <strong className="text-tinta font-mono">{storageStats.cacheBreakdown.runtimeRequests} rotas</strong>
                     </div>
                   </div>
@@ -1529,14 +1529,14 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
                     <Zap className="w-4 h-4 text-amber-700" />
                     <div>
                       <span className="font-bold text-tinta block">Velocidade de Resposta do Cache</span>
-                      <span className="text-[10px] text-tinta-2">Tempo de acesso aos ativos estáticos</span>
+                      <span className="text-[11px] text-tinta-2">Tempo de acesso aos ativos estáticos</span>
                     </div>
                   </div>
                   <div className="text-right">
                     <span className="text-sm font-mono font-bold text-marca-escura block">
                       {testedLatency !== null ? `${testedLatency} ms` : '< 5.0 ms'}
                     </span>
-                    <span className="text-[9px] text-marca-escura font-semibold uppercase">Ultrarrápido</span>
+                    <span className="text-[11px] text-marca-escura font-semibold uppercase">Ultrarrápido</span>
                   </div>
                 </div>
 
@@ -1861,7 +1861,7 @@ export const TechnicianFieldView: React.FC<{ onNavigate: (view: string) => void 
 
             <div className="p-3 bg-fundo rounded-xl border border-borda text-xs">
               <p className="text-tinta">{zoomedPhoto.caption}</p>
-              <span className="text-[10px] text-tinta-2 font-mono mt-1 block">Horário de captura: {zoomedPhoto.timestamp}</span>
+              <span className="text-[11px] text-tinta-2 font-mono mt-1 block">Horário de captura: {zoomedPhoto.timestamp}</span>
             </div>
           </div>
         </div>

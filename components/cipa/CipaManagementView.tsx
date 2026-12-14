@@ -374,7 +374,7 @@ export const CipaManagementView: React.FC = () => {
             >
               <Building2 className="h-3.5 w-3.5 text-teal-700" />
               <span>{proc.client_name}</span>
-              <span className="rounded bg-teal-200/60 px-1.5 py-0.2 text-[10px] font-bold text-teal-800">
+              <span className="rounded bg-teal-200/60 px-1.5 py-0.2 text-[11px] font-bold text-teal-800">
                 {proc.norm}
               </span>
               <span className="text-[11px] text-tinta-2">{proc.mandate_year}</span>
@@ -603,7 +603,7 @@ export const CipaManagementView: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-xs text-slate-800">{m.name}</span>
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             m.role === 'PRESIDENT' ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-700'
                           }`}>
                             {m.role === 'PRESIDENT' ? 'Presidente' : m.role === 'SECRETARY' ? 'Secretário' : 'Membro'}
@@ -645,7 +645,7 @@ export const CipaManagementView: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-xs text-slate-800">{a.name}</span>
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             a.is_president ? 'bg-amber-100 text-amber-900 font-black' : 'bg-teal-100 text-teal-800'
                           }`}>
                             {a.is_president ? '★ Presidente da CIPA' : a.role}
@@ -810,7 +810,7 @@ export const CipaManagementView: React.FC = () => {
                           </td>
                           <td className="p-2.5 text-tinta-2">{v.voter_cpf_masked}</td>
                           <td className="p-2.5 font-sans">
-                            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                               {v.verification_method}
                               {v.facial_biometric_confidence && ` (${v.facial_biometric_confidence}%)`}
                             </span>

@@ -181,11 +181,11 @@ export const PcmsoConteudoSetorial: React.FC<PcmsoConteudoSetorialProps> = ({ se
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                   <p className="text-xs text-tinta font-semibold">{item.texto}</p>
                   {valido ? (
-                    <span className="shrink-0 px-2 py-0.5 text-[10px] font-bold rounded bg-marca-suave border border-marca-borda text-marca-escura flex items-center gap-1">
+                    <span className="shrink-0 px-2 py-0.5 text-[11px] font-bold rounded bg-marca-suave border border-marca-borda text-marca-escura flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" /> Registrado
                     </span>
                   ) : (
-                    <span className="shrink-0 px-2 py-0.5 text-[10px] font-bold rounded bg-amber-500/10 border border-amber-500/30 text-amber-800 flex items-center gap-1">
+                    <span className="shrink-0 px-2 py-0.5 text-[11px] font-bold rounded bg-amber-500/10 border border-amber-500/30 text-amber-800 flex items-center gap-1">
                       <AlertTriangle className="w-3 h-3" /> {guardado ? 'Registro incompleto' : 'Pendente'}
                     </span>
                   )}

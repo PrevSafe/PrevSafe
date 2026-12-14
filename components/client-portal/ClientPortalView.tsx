@@ -309,7 +309,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
             <Clock className="w-4 h-4 text-destaque" />
           </div>
           <div className="text-2xl font-bold text-tinta mt-1 font-mono">{clientOS.length}</div>
-          <div className="text-[10px] text-tinta-2 mt-0.5">
+          <div className="text-[11px] text-tinta-2 mt-0.5">
             {clientOS.filter(o => o.status === 'WAITING_ACCEPTANCE').length} aguardando aceite
           </div>
         </div>
@@ -325,7 +325,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
             <FileText className="w-4 h-4 text-destaque" />
           </div>
           <div className="text-2xl font-bold text-tinta mt-1 font-mono">{clientDocs.length}</div>
-          <div className="text-[10px] text-tinta-2 mt-0.5">Com ART & Liberação</div>
+          <div className="text-[11px] text-tinta-2 mt-0.5">Com ART & Liberação</div>
         </div>
 
         <div 
@@ -339,7 +339,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
             <ShieldCheck className="w-4 h-4 text-teal-700" />
           </div>
           <div className="text-2xl font-bold text-teal-700 mt-1 font-mono">{clientSignatures.length}</div>
-          <div className="text-[10px] text-tinta-2 mt-0.5">
+          <div className="text-[11px] text-tinta-2 mt-0.5">
             {clientSignatures.filter(s => s.status === 'PENDING' || s.status === 'PARTIALLY_SIGNED').length} pendente(s) de aceite
           </div>
         </div>
@@ -355,7 +355,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
             <AlertCircle className="w-4 h-4 text-amber-700" />
           </div>
           <div className="text-2xl font-bold text-tinta mt-1 font-mono">{openRequestsCount}</div>
-          <div className="text-[10px] text-tinta-2 mt-0.5">
+          <div className="text-[11px] text-tinta-2 mt-0.5">
             {openRequestsCount > 0 ? 'Ação necessária' : 'Tudo em dia'}
           </div>
         </div>
@@ -373,7 +373,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
           <div className="text-2xl font-bold text-tinta mt-1 font-mono">
             {clientEvals.length > 0 ? (clientEvals.reduce((acc, curr) => acc + curr.nps_score, 0) / clientEvals.length).toFixed(1) : '10.0'}
           </div>
-          <div className="text-[10px] text-tinta-2 mt-0.5">{clientEvals.length} avaliação(ões)</div>
+          <div className="text-[11px] text-tinta-2 mt-0.5">{clientEvals.length} avaliação(ões)</div>
         </div>
       </div>
 
@@ -408,7 +408,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
           <ShieldCheck className="w-4 h-4" />
           <span>Assinaturas Digitais ({clientSignatures.length})</span>
           {clientSignatures.filter(s => s.status === 'PENDING' || s.status === 'PARTIALLY_SIGNED').length > 0 && (
-            <span className="px-1.5 py-0.2 bg-amber-100 text-amber-900 text-[10px] font-black rounded-full animate-pulse border border-amber-200">
+            <span className="px-1.5 py-0.2 bg-amber-100 text-amber-900 text-[11px] font-black rounded-full animate-pulse border border-amber-200">
               {clientSignatures.filter(s => s.status === 'PENDING' || s.status === 'PARTIALLY_SIGNED').length}
             </span>
           )}
@@ -423,7 +423,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
           <AlertCircle className="w-4 h-4" />
           <span>Pendências & Chamados ({clientRequests.length})</span>
           {openRequestsCount > 0 && (
-            <span className="px-1.5 py-0.2 bg-amber-100 text-amber-900 text-[10px] font-black rounded-full border border-amber-200">
+            <span className="px-1.5 py-0.2 bg-amber-100 text-amber-900 text-[11px] font-black rounded-full border border-amber-200">
               {openRequestsCount}
             </span>
           )}
@@ -485,7 +485,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                     <span className="font-mono text-xs font-bold bg-fundo text-teal-700 border border-borda px-2.5 py-0.5 rounded-full">
                       {selectedOS.os_number}
                     </span>
-                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                    <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                       selectedOS.status === 'ACCEPTED' || selectedOS.status === 'COMPLETED' 
                         ? 'bg-marca-suave text-marca-escura border-marca-borda' :
                       selectedOS.status === 'WAITING_ACCEPTANCE' || selectedOS.status === 'DELIVERED' 
@@ -566,7 +566,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                   {selectedOS.stages.map((stage, idx) => (
                     <div key={stage.id} className="p-4 bg-fundo border border-borda rounded-2xl space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono text-tinta-2">Etapa 0{idx + 1}</span>
+                        <span className="text-[11px] font-mono text-tinta-2">Etapa 0{idx + 1}</span>
                         {stage.status === 'COMPLETED' ? (
                           <span className="flex items-center space-x-1 text-marca-escura text-[11px] font-bold">
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -585,7 +585,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                       <p className="text-[11px] text-tinta-2 line-clamp-2">{stage.description}</p>
                       
                       {stage.tasks && stage.tasks.length > 0 && (
-                        <div className="pt-2 border-t border-borda text-[10px] text-tinta-2">
+                        <div className="pt-2 border-t border-borda text-[11px] text-tinta-2">
                           {stage.tasks.filter(t => t.status === 'COMPLETED').length} de {stage.tasks.length} entregáveis concluídos
                         </div>
                       )}
@@ -654,10 +654,10 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                         </div>
                         <div>
                           <div className="flex items-center space-x-2">
-                            <span className="font-mono text-[10px] font-bold text-teal-700 bg-superficie px-2 py-0.5 rounded-full border border-borda">
+                            <span className="font-mono text-[11px] font-bold text-teal-700 bg-superficie px-2 py-0.5 rounded-full border border-borda">
                               {doc.doc_number}
                             </span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
                               {doc.document_type}
                             </span>
                           </div>
@@ -715,7 +715,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
                   <h2 className="text-base font-bold text-tinta">Central de Assinaturas & Aceites Digitais</h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
                     Lei 14.063/2020, art. 4º, I
                   </span>
                 </div>
@@ -796,10 +796,10 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                             </div>
                             <div>
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono text-[10px] font-bold text-teal-700 bg-superficie px-2 py-0.5 rounded-full border border-borda">
+                                <span className="font-mono text-[11px] font-bold text-teal-700 bg-superficie px-2 py-0.5 rounded-full border border-borda">
                                   {env.document_number}
                                 </span>
-                                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                                <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                                   isFullySigned ? 'bg-marca-suave text-marca-escura border-marca-borda' :
                                   isRejected ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' :
                                   'bg-amber-500/10 text-amber-800 border-amber-500/20 animate-pulse'
@@ -853,9 +853,9 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                               <div key={s.id} className="p-2.5 bg-superficie rounded-xl border border-borda flex items-center justify-between">
                                 <div>
                                   <span className="font-bold text-tinta text-[11px] block">{s.name}</span>
-                                  <span className="text-[10px] text-tinta-2 block">{s.role_description || s.role_title}</span>
+                                  <span className="text-[11px] text-tinta-2 block">{s.role_description || s.role_title}</span>
                                 </div>
-                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+                                <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                                   isSg ? 'bg-marca-suave text-marca-escura border border-marca-borda' :
                                   isRj ? 'bg-rose-500/10 text-rose-700 border border-rose-500/20' :
                                   'bg-amber-500/10 text-amber-800 border border-amber-500/20'
@@ -868,7 +868,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                         </div>
 
                         {/* Cryptographic SHA-256 footer */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-tinta-2 bg-superficie p-2 rounded-xl border border-borda font-mono">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-tinta-2 bg-superficie p-2 rounded-xl border border-borda font-mono">
                           <span className="truncate max-w-md">SHA-256: {env.document_sha256}</span>
                           <span className="text-teal-700">Assinatura eletrônica simples (Lei 14.063/2020, art. 4º, I)</span>
                         </div>
@@ -921,17 +921,17 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center space-x-2">
-                        <span className="font-mono text-[10px] font-bold text-tinta bg-superficie px-2 py-0.5 rounded-full border border-borda">
+                        <span className="font-mono text-[11px] font-bold text-tinta bg-superficie px-2 py-0.5 rounded-full border border-borda">
                           {req.req_number}
                         </span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                           req.status === 'OPEN'
                             ? 'bg-amber-500/10 text-amber-800 border-amber-500/20'
                             : 'bg-marca-suave text-marca-escura border-marca-borda'
                         }`}>
                           {req.status === 'OPEN' ? 'PENDENTE / ABERTO' : 'RESOLVIDO'}
                         </span>
-                        <span className="text-[10px] text-tinta-2 font-semibold uppercase">
+                        <span className="text-[11px] text-tinta-2 font-semibold uppercase">
                           {req.type}
                         </span>
                       </div>
@@ -944,7 +944,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                         </div>
                       )}
 
-                      <div className="text-[10px] text-tinta-2 pt-1">
+                      <div className="text-[11px] text-tinta-2 pt-1">
                         Prazo Limite: <span className="font-mono text-tinta-2">{formatDate(req.due_date)}</span>
                       </div>
                     </div>
@@ -1005,7 +1005,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                           <span className="font-mono text-xs font-bold text-teal-700 bg-superficie px-2 py-0.5 rounded-full border border-borda">
                             {contract.contract_number}
                           </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
                             VIGENTE
                           </span>
                         </div>
@@ -1015,7 +1015,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                         <span className="text-marca-escura font-bold font-mono text-sm block">
                           {formatCurrency(contract.total_value)}
                         </span>
-                        <span className="text-[10px] text-tinta-2">{contract.recurrence || 'MENSAL'}</span>
+                        <span className="text-[11px] text-tinta-2">{contract.recurrence || 'MENSAL'}</span>
                       </div>
                     </div>
 
@@ -1084,7 +1084,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
                         <div className="flex items-center space-x-2">
                           <span className="font-bold text-tinta text-xs">{ev.service_title}</span>
                         </div>
-                        <span className="text-[10px] text-tinta-2 mt-0.5 block font-mono">{formatDate(ev.created_at)}</span>
+                        <span className="text-[11px] text-tinta-2 mt-0.5 block font-mono">{formatDate(ev.created_at)}</span>
                       </div>
                       <div className="px-3 py-1 bg-marca-suave border border-marca-borda text-marca-escura font-mono font-black text-sm rounded-xl">
                         NPS {ev.nps_score}/10
@@ -1441,7 +1441,7 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
 
             <form onSubmit={handleResolvePendingRequest} className="space-y-3.5 text-xs">
               <div className="p-3 bg-fundo rounded-2xl border border-borda">
-                <span className="text-[10px] font-mono text-teal-700 font-bold">{selectedRequestToResolve.req_number}</span>
+                <span className="text-[11px] font-mono text-teal-700 font-bold">{selectedRequestToResolve.req_number}</span>
                 <h4 className="font-bold text-tinta mt-1">{selectedRequestToResolve.title}</h4>
                 <p className="text-tinta-2 text-xs mt-1">{selectedRequestToResolve.description}</p>
               </div>
@@ -1523,11 +1523,11 @@ export const ClientPortalView: React.FC<{ onNavigate: (view: string) => void }> 
 
               <div className="grid grid-cols-2 gap-2 text-tinta">
                 <div className="p-3 bg-fundo rounded-xl border border-borda">
-                  <span className="text-tinta-2 block text-[10px] uppercase font-bold">Emitido Por</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-bold">Emitido Por</span>
                   <strong className="text-tinta">{selectedDocPreview.uploaded_by_name}</strong>
                 </div>
                 <div className="p-3 bg-fundo rounded-xl border border-borda">
-                  <span className="text-tinta-2 block text-[10px] uppercase font-bold">Data de Emissão</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-bold">Data de Emissão</span>
                   <strong className="text-tinta font-mono">{formatDate(selectedDocPreview.created_at)}</strong>
                 </div>
               </div>

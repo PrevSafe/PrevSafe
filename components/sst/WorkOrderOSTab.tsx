@@ -700,7 +700,7 @@ export const WorkOrderOSTab: React.FC<WorkOrderOSTabProps> = ({ selectedClientId
                       {viewingOS.risks_detail.map((r, i) => (
                         <div key={i} className="p-3 bg-fundo border border-borda rounded-lg space-y-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${COR_DA_CATEGORIA[r.categoria] || 'bg-superficie-2 text-tinta border-borda'}`}>
+                            <span className={`px-2 py-0.5 rounded border text-[11px] font-bold ${COR_DA_CATEGORIA[r.categoria] || 'bg-superficie-2 text-tinta border-borda'}`}>
                               {r.categoria}
                             </span>
                             <strong className="text-tinta">{r.agente}</strong>
@@ -783,7 +783,7 @@ export const WorkOrderOSTab: React.FC<WorkOrderOSTabProps> = ({ selectedClientId
                         <div key={idx} className="py-2 flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <strong className="text-tinta">{epi.epi_name}</strong>
-                            <span className="ml-2 px-2 py-0.5 bg-teal-500/10 text-teal-800 rounded text-[10px] font-mono">
+                            <span className="ml-2 px-2 py-0.5 bg-teal-500/10 text-teal-800 rounded text-[11px] font-mono">
                               CA {epi.ca_number || 'não informado'}
                             </span>
                           </div>
@@ -853,7 +853,7 @@ export const WorkOrderOSTab: React.FC<WorkOrderOSTabProps> = ({ selectedClientId
                         <CheckCircle2 className="w-4 h-4" />
                         Assinado em {diaDaAssinatura(viewingOS)}
                       </div>
-                      <p className="text-[10px] text-tinta-2 mt-0.5">
+                      <p className="text-[11px] text-tinta-2 mt-0.5">
                         {METODO_DA_ASSINATURA[viewingOS.signature_method] || 'método não registrado'}
                       </p>
                     </>
@@ -864,7 +864,7 @@ export const WorkOrderOSTab: React.FC<WorkOrderOSTabProps> = ({ selectedClientId
                     </div>
                   )}
                   {viewingOS.signature_hash && (
-                    <p className="text-[10px] font-mono text-tinta-2 mt-0.5 truncate max-w-[240px]">
+                    <p className="text-[11px] font-mono text-tinta-2 mt-0.5 truncate max-w-[240px]">
                       Hash: {viewingOS.signature_hash}
                     </p>
                   )}

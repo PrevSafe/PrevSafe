@@ -282,12 +282,12 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
                       {/* Reconciliation Status Badge */}
                       <td className="py-3 px-4 whitespace-nowrap">
                         {isReconciled ? (
-                          <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
+                          <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
                             <CheckCircle2 className="w-3.5 h-3.5 text-marca-escura" />
                             <span>Conciliado</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-800 border border-amber-500/30">
+                          <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-800 border border-amber-500/30">
                             <Clock className="w-3.5 h-3.5 text-amber-700" />
                             <span>Pendente Conciliação</span>
                           </span>
@@ -300,7 +300,7 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
                           {tx.title}
                         </div>
                         <div className="text-[11px] text-tinta-2 flex items-center space-x-2 mt-0.5">
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-superficie-2 text-tinta font-mono">
+                          <span className="text-[11px] px-1.5 py-0.2 rounded bg-superficie-2 text-tinta font-mono">
                             {tx.type === 'RECEIVABLE' ? 'Receita (+)' : 'Despesa (-)'}
                           </span>
                           {tx.document_number && (
@@ -325,7 +325,7 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
                       <td className="py-3 px-4 whitespace-nowrap text-tinta">
                         <div className="font-mono">{formatDate(tx.due_date)}</div>
                         {tx.payment_date && (
-                          <div className="text-[10px] text-marca-escura font-mono">
+                          <div className="text-[11px] text-marca-escura font-mono">
                             Pago: {formatDate(tx.payment_date)}
                           </div>
                         )}
@@ -341,7 +341,7 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
                           <span className="text-tinta-2 italic">Sem NSU</span>
                         )}
                         {tx.reconciled_by && (
-                          <div className="text-[10px] text-tinta-2 truncate max-w-[120px]">
+                          <div className="text-[11px] text-tinta-2 truncate max-w-[120px]">
                             {tx.reconciled_by}
                           </div>
                         )}

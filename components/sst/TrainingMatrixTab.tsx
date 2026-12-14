@@ -322,10 +322,10 @@ export const TrainingMatrixTab: React.FC<TrainingMatrixTabProps> = ({ selectedCl
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-xs font-bold text-tinta">{item.nome}</span>
-                    <span className="text-[10px] font-bold text-teal-700 shrink-0">{item.norma}</span>
+                    <span className="text-[11px] font-bold text-teal-700 shrink-0">{item.norma}</span>
                   </div>
-                  <p className="text-[10px] text-tinta-2 mt-1">{item.fonte}</p>
-                  <div className="flex flex-wrap gap-1.5 mt-1.5 text-[10px]">
+                  <p className="text-[11px] text-tinta-2 mt-1">{item.fonte}</p>
+                  <div className="flex flex-wrap gap-1.5 mt-1.5 text-[11px]">
                     <span className="text-tinta-2">
                       Inicial: <strong className="text-tinta">{cargaDoCatalogo(item) || 'a definir'}</strong>
                     </span>
@@ -342,7 +342,7 @@ export const TrainingMatrixTab: React.FC<TrainingMatrixTabProps> = ({ selectedCl
                     </span>
                   </div>
                   {jaNaMatriz && (
-                    <p className="text-[10px] text-tinta-2 mt-1">Já está na matriz.</p>
+                    <p className="text-[11px] text-tinta-2 mt-1">Já está na matriz.</p>
                   )}
                 </button>
               );
@@ -516,7 +516,7 @@ export const TrainingMatrixTab: React.FC<TrainingMatrixTabProps> = ({ selectedCl
                     onChange={(e) => setForm({ ...form, norm_reference: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     O PGR imprime esta referência ao lado do treinamento. É o que o auditor confere.
                   </p>
                 </div>
@@ -528,7 +528,7 @@ export const TrainingMatrixTab: React.FC<TrainingMatrixTabProps> = ({ selectedCl
                   <label className="block text-tinta font-bold">
                     Carga horária e periodicidade: quem as define?
                   </label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     Subitem 1.7.1.2.2 da NR-01. Marcar &quot;fixada na NR&quot; num treinamento cuja
                     norma não fixa carga faz o PGR atribuir à norma um número que ela não tem.
                   </p>
@@ -544,7 +544,7 @@ export const TrainingMatrixTab: React.FC<TrainingMatrixTabProps> = ({ selectedCl
                     />
                     <span>
                       <span className="text-tinta font-semibold">{b.rotulo}</span>
-                      <span className="block text-[10px] text-tinta-2">{b.detalhe}</span>
+                      <span className="block text-[11px] text-tinta-2">{b.detalhe}</span>
                     </span>
                   </label>
                 ))}
@@ -587,7 +587,7 @@ export const TrainingMatrixTab: React.FC<TrainingMatrixTabProps> = ({ selectedCl
               <div className="p-3 bg-fundo rounded-xl border border-borda space-y-3">
                 <div>
                   <label className="block text-tinta font-bold">A quem se aplica</label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     A matriz da seção 9.7 é por função. Marque os cargos, os GHE, ou descreva o
                     público quando ele não corresponde à hierarquia cadastrada.
                   </p>

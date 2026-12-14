@@ -161,7 +161,7 @@ export const DueSoonAlertsTab: React.FC<DueSoonAlertsTabProps> = ({
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>Em Atraso (Vencidos)</span>
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-800">
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-800">
               {categorized.overdue.length} títulos
             </span>
           </div>
@@ -183,7 +183,7 @@ export const DueSoonAlertsTab: React.FC<DueSoonAlertsTabProps> = ({
               <Clock className="w-3.5 h-3.5" />
               <span>Vencendo Hoje</span>
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-800">
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-800">
               {categorized.dueToday.length} títulos
             </span>
           </div>
@@ -205,7 +205,7 @@ export const DueSoonAlertsTab: React.FC<DueSoonAlertsTabProps> = ({
               <Calendar className="w-3.5 h-3.5" />
               <span>Próximos 5 Dias</span>
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/20 text-teal-800">
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/20 text-teal-800">
               {categorized.dueSoon.length} títulos
             </span>
           </div>
@@ -296,7 +296,7 @@ export const DueSoonAlertsTab: React.FC<DueSoonAlertsTabProps> = ({
 
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                         isOverdue
                           ? 'bg-rose-500/20 text-rose-800'
                           : isToday
@@ -309,7 +309,7 @@ export const DueSoonAlertsTab: React.FC<DueSoonAlertsTabProps> = ({
                           ? 'Vence Hoje!'
                           : `Vence em ${item.diffDays} dia(s)`}
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-superficie-2 text-tinta font-mono">
+                      <span className="text-[11px] px-1.5 py-0.2 rounded bg-superficie-2 text-tinta font-mono">
                         {item.type === 'RECEIVABLE' ? 'Receita a Receber' : 'Despesa a Pagar'}
                       </span>
                     </div>
@@ -345,7 +345,7 @@ export const DueSoonAlertsTab: React.FC<DueSoonAlertsTabProps> = ({
                     }`}>
                       {item.type === 'RECEIVABLE' ? '+' : '-'} {formatCurrency(item.final_amount)}
                     </div>
-                    <div className="text-[10px] text-tinta-2">
+                    <div className="text-[11px] text-tinta-2">
                       {item.category_name}
                     </div>
                   </div>

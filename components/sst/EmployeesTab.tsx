@@ -1022,7 +1022,7 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
                   <Printer className="w-4 h-4" />
                   <span>Imprimir Ordem de Serviço (NR-01 & CLT Art. 157)</span>
                 </div>
-                <span className="text-[10px] bg-teal-700 px-2 py-0.5 rounded">PDF</span>
+                <span className="text-[11px] bg-teal-700 px-2 py-0.5 rounded">PDF</span>
               </button>
 
               <button
@@ -1035,7 +1035,7 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
                   <HardHat className="w-4 h-4" />
                   <span>Imprimir Ficha de Entrega de EPI (NR-06)</span>
                 </div>
-                <span className="text-[10px] bg-amber-700/50 text-slate-950 px-2 py-0.5 rounded font-bold">PDF</span>
+                <span className="text-[11px] bg-amber-700/50 text-slate-950 px-2 py-0.5 rounded font-bold">PDF</span>
               </button>
 
               <button
@@ -1048,7 +1048,7 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
                   <CheckCheck className="w-4 h-4" />
                   <span>Imprimir Kit Completo de Admissão (OS + Ficha EPI + Treinamento NR-01)</span>
                 </div>
-                <span className="bg-marca-escura text-white text-[10px] px-2 py-0.5 rounded font-bold">PDF Completo</span>
+                <span className="bg-marca-escura text-white text-[11px] px-2 py-0.5 rounded font-bold">PDF Completo</span>
               </button>
             </div>
 

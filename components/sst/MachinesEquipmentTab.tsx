@@ -517,7 +517,7 @@ export const MachinesEquipmentTab: React.FC<MachinesEquipmentTabProps> = ({ sele
               <div className="p-3 bg-fundo rounded-xl border border-borda space-y-2">
                 <div>
                   <label className="block text-tinta font-bold">Normas aplicáveis</label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     Nada vem marcado: marcar NR-12 em tudo enche o PGR de exigência que não se
                     aplica, e não marcar nada esconde a caldeira.
                   </p>
@@ -532,7 +532,7 @@ export const MachinesEquipmentTab: React.FC<MachinesEquipmentTabProps> = ({ sele
                     />
                     <span>
                       <span className="text-tinta font-semibold">{n.rotulo}</span>
-                      <span className="block text-[10px] text-tinta-2">{n.detalhe}</span>
+                      <span className="block text-[11px] text-tinta-2">{n.detalhe}</span>
                     </span>
                   </label>
                 ))}
@@ -547,7 +547,7 @@ export const MachinesEquipmentTab: React.FC<MachinesEquipmentTabProps> = ({ sele
                   />
                 </div>
                 {form.applicable_norms.length === 0 && !form.other_requirements.trim() && (
-                  <p className="text-[10px] text-amber-700 flex items-start gap-1.5">
+                  <p className="text-[11px] text-amber-700 flex items-start gap-1.5">
                     <Info className="w-3 h-3 mt-0.5 shrink-0" />
                     Sem classificação, a máquina sai como pendência na seção 6.5.
                   </p>
@@ -568,7 +568,7 @@ export const MachinesEquipmentTab: React.FC<MachinesEquipmentTabProps> = ({ sele
                         onChange={(e) => setForm({ ...form, risk_appraisal_date: e.target.value })}
                         className="bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                       />
-                      <p className="text-[10px] text-tinta-2 mt-1">Subitem 12.1.9.</p>
+                      <p className="text-[11px] text-tinta-2 mt-1">Subitem 12.1.9.</p>
                     </div>
                     <div>
                       <label className="block text-tinta-2 font-semibold mb-1">Quem a elaborou</label>
@@ -604,7 +604,7 @@ export const MachinesEquipmentTab: React.FC<MachinesEquipmentTabProps> = ({ sele
                       onChange={(e) => setForm({ ...form, maintenance_record: e.target.value })}
                       className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Subitem 12.11.2: livro, ficha ou sistema, com as intervenções, as peças
                       substituídas, o responsável e a indicação conclusiva quanto às condições de
                       segurança.
@@ -617,7 +617,7 @@ export const MachinesEquipmentTab: React.FC<MachinesEquipmentTabProps> = ({ sele
                 <div className="p-3 bg-fundo rounded-xl border border-borda space-y-3">
                   <div>
                     <label className="block text-tinta font-bold">NR-13</label>
-                    <p className="text-[10px] text-tinta-2 mt-0.5">
+                    <p className="text-[11px] text-tinta-2 mt-0.5">
                       As datas são as do relatório do Profissional Habilitado. O sistema não
                       calcula o prazo: os máximos do item 13.4.4 variam com a categoria, com a
                       existência de SPIE e com sistema instrumentado de segurança, de 12 a 48
@@ -678,7 +678,7 @@ export const MachinesEquipmentTab: React.FC<MachinesEquipmentTabProps> = ({ sele
                       />
                       {form.nr13_next_inspection_date
                         && form.nr13_next_inspection_date < hoje && (
-                        <p className="text-[10px] text-rose-700 mt-1 flex items-start gap-1.5">
+                        <p className="text-[11px] text-rose-700 mt-1 flex items-start gap-1.5">
                           <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
                           Inspeção vencida. Sai como pendência na seção 6.5 do PGR.
                         </p>

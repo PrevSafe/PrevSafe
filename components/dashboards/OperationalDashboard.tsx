@@ -179,12 +179,12 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
                 >
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
-                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20">
+                      <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20">
                         {item.os.os_number}
                       </span>
                       <span className="text-xs font-bold text-tinta">{item.task.name}</span>
                       {item.task.is_mandatory && (
-                        <span className="text-[9px] uppercase font-bold bg-rose-500/10 text-rose-700 px-1.5 py-0.2 rounded border border-rose-500/20">
+                        <span className="text-[11px] uppercase font-bold bg-rose-500/10 text-rose-700 px-1.5 py-0.2 rounded border border-rose-500/20">
                           Obrigatória
                         </span>
                       )}
@@ -238,7 +238,7 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
                     </div>
                     <div>
                       <div className="text-xs font-bold text-tinta">{tw.tech.full_name}</div>
-                      <div className="text-[10px] text-tinta-2 font-mono">{tw.tech.role}</div>
+                      <div className="text-[11px] text-tinta-2 font-mono">{tw.tech.role}</div>
                     </div>
                   </div>
                   <span className="text-xs font-bold text-tinta bg-superficie px-2.5 py-0.5 rounded-full border border-borda">
@@ -263,7 +263,7 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
                 </div>
 
                 {tw.delayed > 0 && (
-                  <div className="text-[10px] text-rose-700 font-medium flex items-center pt-1">
+                  <div className="text-[11px] text-rose-700 font-medium flex items-center pt-1">
                     <AlertTriangle className="w-3 h-3 mr-1" /> {tw.delayed} tarefa(s) atrasada(s)
                   </div>
                 )}

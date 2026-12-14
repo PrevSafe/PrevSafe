@@ -212,7 +212,7 @@ export default function ValidarPage() {
                         )}
                       </div>
                       <span
-                        className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                        className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold ${
                           s.signature_status === 'SIGNED'
                             ? 'bg-marca-suave text-marca-escura border border-marca-borda'
                             : s.signature_status === 'REJECTED'

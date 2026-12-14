@@ -312,20 +312,20 @@ export const AepPhotoEvidenceModal: React.FC<AepPhotoEvidenceModalProps> = ({ ae
                   )}
                 </div>
                 <div className="p-3 space-y-1">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-teal-700">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-teal-700">
                     {rotuloDoMomento(e.momento)} · {rotuloDoAspecto(e.aspecto)}
                   </p>
                   <p className="text-xs text-tinta">{e.legenda}</p>
-                  <p className="text-[10px] text-tinta-2">
+                  <p className="text-[11px] text-tinta-2">
                     Registrada em {new Date(e.registrada_em).toLocaleString('pt-BR')} por {e.registrada_por_nome || '—'}
                   </p>
                   {e.local_do_registro && (
-                    <p className="text-[10px] text-tinta-2 flex items-center gap-1">
+                    <p className="text-[11px] text-tinta-2 flex items-center gap-1">
                       <MapPin className="w-3 h-3" />
                       Aparelho no registro: ± {Math.round(e.local_do_registro.precisao_metros)} m
                     </p>
                   )}
-                  <p className="text-[10px] text-tinta-2 font-mono flex items-center gap-1" title={e.sha256}>
+                  <p className="text-[11px] text-tinta-2 font-mono flex items-center gap-1" title={e.sha256}>
                     <Fingerprint className="w-3 h-3" />
                     {e.sha256.slice(0, 24)}…
                   </p>
@@ -408,7 +408,7 @@ export const AepPhotoEvidenceModal: React.FC<AepPhotoEvidenceModalProps> = ({ ae
               onChange={(e) => setArquivo(e.target.files?.[0] || null)}
               className="block w-full text-tinta file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-superficie-2 file:text-tinta file:font-bold"
             />
-            <p className="text-[10px] text-tinta-2 mt-1">
+            <p className="text-[11px] text-tinta-2 mt-1">
               JPEG ou PNG, até 10 MB. O arquivo sobe como está: o hash é calculado sobre ele.
             </p>
           </div>
@@ -428,7 +428,7 @@ export const AepPhotoEvidenceModal: React.FC<AepPhotoEvidenceModalProps> = ({ ae
                     />
                     <span>
                       <span className="text-tinta font-semibold">{m.rotulo}</span>
-                      <span className="block text-[10px] text-tinta-2">{m.ajuda}</span>
+                      <span className="block text-[11px] text-tinta-2">{m.ajuda}</span>
                     </span>
                   </label>
                 ))}
@@ -446,7 +446,7 @@ export const AepPhotoEvidenceModal: React.FC<AepPhotoEvidenceModalProps> = ({ ae
                   <option key={a.chave} value={a.chave}>{a.rotulo} ({a.fonte})</option>
                 ))}
               </select>
-              <p className="text-[10px] text-tinta-2 mt-1">
+              <p className="text-[11px] text-tinta-2 mt-1">
                 É o aspecto que liga a foto do problema à foto da correção.
               </p>
             </div>
@@ -461,7 +461,7 @@ export const AepPhotoEvidenceModal: React.FC<AepPhotoEvidenceModalProps> = ({ ae
               onChange={(e) => setLegenda(e.target.value)}
               className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
             />
-            <p className="text-[10px] text-tinta-2 mt-1">
+            <p className="text-[11px] text-tinta-2 mt-1">
               Descreva o posto e a tarefa, não a pessoa. Nome de trabalhador na legenda é recusado.
             </p>
           </div>
@@ -475,7 +475,7 @@ export const AepPhotoEvidenceModal: React.FC<AepPhotoEvidenceModalProps> = ({ ae
                 onChange={(e) => setMotivoDaTroca(e.target.value)}
                 className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
               />
-              <p className="text-[10px] text-tinta-2 mt-1">
+              <p className="text-[11px] text-tinta-2 mt-1">
                 A foto anterior continua guardada, marcada como substituída.
               </p>
             </div>
@@ -490,7 +490,7 @@ export const AepPhotoEvidenceModal: React.FC<AepPhotoEvidenceModalProps> = ({ ae
             />
             <span className="text-tinta">
               Ninguém é identificável pelo rosto nesta imagem.
-              <span className="block text-[10px] text-tinta-2">
+              <span className="block text-[11px] text-tinta-2">
                 Fotografe o posto, não a pessoa. Se a postura exigir o trabalhador na foto, deixe o rosto
                 fora do enquadramento ou desfocado — e avise o trabalhador (item 17.3.8).
               </span>
@@ -506,7 +506,7 @@ export const AepPhotoEvidenceModal: React.FC<AepPhotoEvidenceModalProps> = ({ ae
             />
             <span className="text-tinta">
               Estou no posto de trabalho agora — registrar a posição do aparelho
-              <span className="block text-[10px] text-tinta-2">
+              <span className="block text-[11px] text-tinta-2">
                 É a posição do aparelho no momento do registro, não a de quando a foto foi tirada. Não
                 marque se estiver enviando do escritório.
               </span>
@@ -562,11 +562,11 @@ export const AepPhotoEvidenceModal: React.FC<AepPhotoEvidenceModalProps> = ({ ae
                     {' '}em {e.encerrada_em ? new Date(e.encerrada_em).toLocaleString('pt-BR') : '—'}
                     {' '}por {e.encerrada_por_nome || '—'}: {e.motivo_encerramento || '—'}
                   </p>
-                  <p className="text-[10px] text-tinta-2">
+                  <p className="text-[11px] text-tinta-2">
                     {rotuloDoMomento(e.momento)} · {e.legenda} · registrada em{' '}
                     {new Date(e.registrada_em).toLocaleString('pt-BR')} por {e.registrada_por_nome || '—'}
                   </p>
-                  <p className="text-[10px] text-tinta-2 font-mono break-all">SHA-256 {e.sha256}</p>
+                  <p className="text-[11px] text-tinta-2 font-mono break-all">SHA-256 {e.sha256}</p>
                 </li>
               ))}
             </ul>

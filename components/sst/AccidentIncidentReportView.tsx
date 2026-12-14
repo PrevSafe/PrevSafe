@@ -623,7 +623,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                 <Activity className="w-4 h-4 text-teal-700" />
               </div>
               <div className="text-2xl font-black text-teal-700 mt-2">{stats.frequencyRate}</div>
-              <div className="text-[10px] text-tinta-2 mt-0.5 font-mono">NBR 14280 / 1M HHT</div>
+              <div className="text-[11px] text-tinta-2 mt-0.5 font-mono">NBR 14280 / 1M HHT</div>
             </div>
 
             {/* NBR 14280: TG */}
@@ -633,7 +633,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                 <Award className="w-4 h-4 text-teal-700" />
               </div>
               <div className="text-2xl font-black text-teal-700 mt-2">{stats.severityRate}</div>
-              <div className="text-[10px] text-tinta-2 mt-0.5 font-mono">NBR 14280 / 1M HHT</div>
+              <div className="text-[11px] text-tinta-2 mt-0.5 font-mono">NBR 14280 / 1M HHT</div>
             </div>
           </div>
 
@@ -898,7 +898,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                             {record.occurrence_type === 'HAZARDOUS_CONDITION' && 'Condição Perigosa'}
                           </span>
 
-                          <span className={`px-2 py-0.5 text-[10px] font-bold rounded ${
+                          <span className={`px-2 py-0.5 text-[11px] font-bold rounded ${
                             record.investigation_status === 'COMPLETED' ? 'bg-marca-suave text-marca-escura' :
                             record.investigation_status === 'ACTION_PLAN' ? 'bg-teal-500/20 text-teal-800' :
                             record.investigation_status === 'INVESTIGATING' ? 'bg-amber-500/20 text-amber-800' :
@@ -910,7 +910,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                           </span>
 
                           {hasCat && (
-                            <span className="px-2 py-0.5 bg-teal-500/20 text-teal-800 text-[10px] font-semibold rounded flex items-center gap-1 border border-teal-500/30">
+                            <span className="px-2 py-0.5 bg-teal-500/20 text-teal-800 text-[11px] font-semibold rounded flex items-center gap-1 border border-teal-500/30">
                               <FileCheck2 className="w-3 h-3" /> CAT S-2210 Vinculada
                             </span>
                           )}
@@ -1314,7 +1314,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-tinta">{idx + 1}. {w.witness_name}</span>
-                        <span className="px-2 py-0.5 bg-superficie-2 text-teal-700 text-[10px] rounded font-semibold">
+                        <span className="px-2 py-0.5 bg-superficie-2 text-teal-700 text-[11px] rounded font-semibold">
                           {w.is_company_employee ? 'Funcionário da Empresa' : 'Terceiro / Externo'}
                         </span>
                         {w.witness_job_title && (
@@ -1488,7 +1488,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                   {att.file_type === 'IMAGE' ? (
                     <div className="h-28 bg-superficie rounded-lg overflow-hidden border border-borda relative">
                       <img src={att.file_url} alt={att.title} className="w-full h-full object-cover" />
-                      <span className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-black/70 text-[10px] text-white font-mono rounded">
+                      <span className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-black/70 text-[11px] text-white font-mono rounded">
                         FOTO
                       </span>
                     </div>
@@ -1496,7 +1496,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                     <div className="h-28 bg-superficie rounded-lg border border-borda flex flex-col items-center justify-center p-3 text-center space-y-1">
                       <FileCode className="w-8 h-8 text-rose-700" />
                       <span className="text-[11px] text-tinta font-mono truncate max-w-full">{att.file_name}</span>
-                      <span className="px-2 py-0.5 bg-rose-500/20 text-rose-800 text-[10px] rounded font-bold">
+                      <span className="px-2 py-0.5 bg-rose-500/20 text-rose-800 text-[11px] rounded font-bold">
                         DOCUMENTO PDF
                       </span>
                     </div>
@@ -1980,19 +1980,19 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                 </div>
                 <div className="p-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <span className="text-tinta-2 font-semibold block text-[10px]">Empresa Empregadora:</span>
+                    <span className="text-tinta-2 font-semibold block text-[11px]">Empresa Empregadora:</span>
                     <strong className="text-slate-900">{selectedIncidentForPrint.client_name}</strong>
                   </div>
                   <div>
-                    <span className="text-tinta-2 font-semibold block text-[10px]">Trabalhador Envolvido:</span>
+                    <span className="text-tinta-2 font-semibold block text-[11px]">Trabalhador Envolvido:</span>
                     <strong className="text-slate-900">{selectedIncidentForPrint.employee_name || 'N/A'}</strong>
                   </div>
                   <div>
-                    <span className="text-tinta-2 font-semibold block text-[10px]">Cargo / CBO & Setor:</span>
+                    <span className="text-tinta-2 font-semibold block text-[11px]">Cargo / CBO & Setor:</span>
                     <span>{selectedIncidentForPrint.employee_job_title} ({selectedIncidentForPrint.employee_sector})</span>
                   </div>
                   <div>
-                    <span className="text-tinta-2 font-semibold block text-[10px]">CAT Vinculada:</span>
+                    <span className="text-tinta-2 font-semibold block text-[11px]">CAT Vinculada:</span>
                     <span>{selectedIncidentForPrint.linked_cat_number || 'Não vinculada'}</span>
                   </div>
                 </div>
@@ -2005,24 +2005,24 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                 </div>
                 <div className="p-3 grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-slate-200">
                   <div>
-                    <span className="text-tinta-2 font-semibold block text-[10px]">Data e Hora:</span>
+                    <span className="text-tinta-2 font-semibold block text-[11px]">Data e Hora:</span>
                     <strong>{selectedIncidentForPrint.occurrence_date} às {selectedIncidentForPrint.occurrence_time}</strong>
                   </div>
                   <div>
-                    <span className="text-tinta-2 font-semibold block text-[10px]">Classificação:</span>
+                    <span className="text-tinta-2 font-semibold block text-[11px]">Classificação:</span>
                     <strong>{selectedIncidentForPrint.classification === 'ACCIDENT_WITH_ABSENCE' ? 'Com Afastamento' : 'Sem Afastamento'}</strong>
                   </div>
                   <div>
-                    <span className="text-tinta-2 font-semibold block text-[10px]">Parte do Corpo Atingida:</span>
+                    <span className="text-tinta-2 font-semibold block text-[11px]">Parte do Corpo Atingida:</span>
                     <strong>{selectedIncidentForPrint.body_part_affected}</strong>
                   </div>
                   <div>
-                    <span className="text-tinta-2 font-semibold block text-[10px]">Dias Perdidos / Debitados:</span>
+                    <span className="text-tinta-2 font-semibold block text-[11px]">Dias Perdidos / Debitados:</span>
                     <span>{selectedIncidentForPrint.days_absent} perdidos / {selectedIncidentForPrint.days_debited} debitados</span>
                   </div>
                 </div>
                 <div className="p-3 bg-slate-50">
-                  <span className="text-tinta-2 font-semibold block text-[10px] mb-1">Descrição do Acidente:</span>
+                  <span className="text-tinta-2 font-semibold block text-[11px] mb-1">Descrição do Acidente:</span>
                   <p className="text-xs text-slate-800">{selectedIncidentForPrint.detailed_description}</p>
                 </div>
               </div>
@@ -2059,7 +2059,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
                 </div>
                 {selectedIncidentForPrint.five_whys?.why_5 && (
                   <div className="p-3 bg-rose-50">
-                    <span className="text-[10px] text-rose-800 font-bold uppercase block">Causa Fundamental Identificada:</span>
+                    <span className="text-[11px] text-rose-800 font-bold uppercase block">Causa Fundamental Identificada:</span>
                     <strong className="text-xs text-rose-900">{selectedIncidentForPrint.five_whys.why_5}</strong>
                   </div>
                 )}
