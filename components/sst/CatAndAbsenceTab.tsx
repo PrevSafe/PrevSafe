@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDaCAT, estadoDoAfastamento } from '@/components/ui/estados';
 import { SSTCATRecord, SSTWorkAbsence } from '@/types';
 import { dataDeHoje, dataEmDias } from '@/lib/datas';
 import { 
@@ -373,13 +375,7 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                   </div>
 
                   <div className="text-right">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                      cat.status === 'TRANSMITTED'
-                        ? 'bg-marca-suave text-marca-escura border border-marca-borda'
-                        : 'bg-amber-500/10 text-amber-800 border border-amber-500/30'
-                    }`}>
-                      {cat.status}
-                    </span>
+                    <EstadoDaCAT cat={cat} />
                     {cat.receipt_number && (
                       <p className="text-[10px] text-tinta-2 font-mono mt-1">Rec: {cat.receipt_number}</p>
                     )}
@@ -473,9 +469,7 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                         {abs.physician_name} (CRM {abs.physician_crm}/{abs.physician_uf})
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
-                          {abs.status}
-                        </span>
+                        <Estado tom={estadoDoAfastamento(abs).tom}>{estadoDoAfastamento(abs).rotulo}</Estado>
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button
@@ -825,3 +819,9 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
     </div>
   );
 };
+
+/** Etiqueta da CAT, pelo vocabulario unico de estado. */
+function EstadoDaCAT({ cat }: { cat: { status?: string } }) {
+  const e = estadoDaCAT(cat);
+  return <Estado tom={e.tom}>{e.rotulo}</Estado>;
+}

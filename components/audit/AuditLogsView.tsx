@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { AuditLog } from '@/types';
 import { formatDateTime } from '@/lib/utils';
 import { 
@@ -50,18 +51,11 @@ export const AuditLogsView: React.FC<{ onNavigate: (view: string) => void }> = (
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <History className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Trilha de Auditoria Geral (Audit Logs)</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Registro imutável de todas as ações de usuários, alterações de status de OS, assinaturas de contratos e acessos.</p>
-          </div>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Governança"
+        titulo="Auditoria"
+        subtitulo="Registro de quem fez o quê e quando: alterações em ordens de serviço, assinatura de contrato e acesso ao sistema."
+      />
 
       {/* Filter Bento Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-superficie p-4 rounded-3xl border border-borda shadow-sm">
@@ -261,18 +255,11 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <Sliders className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Configurações Gerais & Banco de Dados</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Parâmetros da consultoria de SST, migrations do Supabase e eSocial.</p>
-          </div>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Governança"
+        titulo="Configurações"
+        subtitulo="Parâmetros da consultoria, banco de dados e eSocial."
+      />
 
       {/* Supabase Prev Workflow Card */}
       <div className="bg-superficie p-6 rounded-3xl border border-borda shadow-sm space-y-5">

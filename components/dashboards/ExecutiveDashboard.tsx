@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDaOrdemDeServico } from '@/components/ui/estados';
 import { formatDate } from '@/lib/utils';
 import { CartaoMetrica } from './CartaoMetrica';
 import { AcessoRapido } from './AcessoRapido';
@@ -575,15 +577,7 @@ export const ExecutiveDashboard: React.FC<{ onNavigate: (view: string) => void }
                       </td>
                       <td className="py-3.5 px-3 text-tinta">{os.technical_responsible_name}</td>
                       <td className="py-3.5 px-3">
-                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
-                          os.status === 'IN_PROGRESS' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
-                          os.status === 'WAITING_ACCEPTANCE' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
-                          os.status === 'ACCEPTED' ? 'bg-marca-suave text-marca-escura border-marca-borda' :
-                          os.status === 'WAITING_CLIENT' ? 'bg-amber-500/10 text-amber-800 border-amber-500/20' :
-                          os.status === 'REWORK' ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' : 'bg-superficie-2 text-tinta border-borda'
-                        }`}>
-                          {os.status}
-                        </span>
+                        <Estado tom={estadoDaOrdemDeServico(os).tom}>{estadoDaOrdemDeServico(os).rotulo}</Estado>
                       </td>
                       <td className="py-3.5 px-3">
                         <div className="flex items-center space-x-2">

@@ -315,3 +315,113 @@ export function estadoDoDocumento(d: { status?: string; is_client_released?: boo
       return { rotulo: d.status || '—', tom: 'neutro' };
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Contrato comercial
+ * ------------------------------------------------------------------------- */
+export function estadoDoContrato(c: { status?: string; end_date?: string }): EstadoDeTela {
+  switch (c.status) {
+    case 'ACTIVE':
+      return { rotulo: 'Ativo', tom: 'ok' };
+    case 'SIGNED':
+      return { rotulo: 'Assinado', tom: 'ok' };
+    case 'SIGNING':
+      return { rotulo: 'Em assinatura', tom: 'info' };
+    case 'SENT':
+      return { rotulo: 'Enviado', tom: 'info' };
+    case 'VIEWED':
+      return { rotulo: 'Visto pelo cliente', tom: 'info' };
+    case 'REVIEW':
+      return { rotulo: 'Em revisão', tom: 'atencao' };
+    case 'DRAFT':
+      return { rotulo: 'Rascunho', tom: 'neutro' };
+    case 'EXPIRED':
+      return { rotulo: 'Vencido', tom: 'atraso' };
+    case 'TERMINATED':
+      return { rotulo: 'Encerrado', tom: 'neutro' };
+    default:
+      return { rotulo: c.status || '—', tom: 'neutro' };
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * CAT (comunicacao de acidente) e afastamento
+ * ------------------------------------------------------------------------- */
+export function estadoDaCAT(c: { status?: string }): EstadoDeTela {
+  switch (c.status) {
+    case 'SENT':
+      return { rotulo: 'Transmitida', tom: 'ok' };
+    case 'APPROVED':
+      return { rotulo: 'Aceita', tom: 'ok' };
+    case 'PENDING':
+      return { rotulo: 'Pendente de envio', tom: 'atencao' };
+    case 'DRAFT':
+      return { rotulo: 'Rascunho', tom: 'neutro' };
+    case 'REJECTED':
+      return { rotulo: 'Rejeitada', tom: 'atraso' };
+    case 'CANCELLED':
+      return { rotulo: 'Cancelada', tom: 'neutro' };
+    default:
+      return { rotulo: c.status || '—', tom: 'neutro' };
+  }
+}
+
+export function estadoDoAfastamento(a: { status?: string; end_date?: string }): EstadoDeTela {
+  if (a.status === 'FINISHED' || a.status === 'RETURNED')
+    return { rotulo: 'Encerrado', tom: 'ok' };
+  if (a.status === 'CANCELLED') return { rotulo: 'Cancelado', tom: 'neutro' };
+  const d = diasAteA(a.end_date);
+  if (d !== null && d < 0)
+    return { rotulo: 'Prazo vencido', tom: 'atraso', detalhe: `Término era ${prazoEmTexto(a.end_date)}` };
+  if (a.status === 'ACTIVE' || a.status === 'ONGOING')
+    return { rotulo: 'Em curso', tom: 'atencao', detalhe: a.end_date ? `Retorno ${prazoEmTexto(a.end_date)}` : undefined };
+  return { rotulo: a.status || '—', tom: 'neutro' };
+}
+
+/* ---------------------------------------------------------------------------
+ * Envelope de assinatura eletronica
+ * ------------------------------------------------------------------------- */
+export function estadoDaAssinatura(e: { status?: string }): EstadoDeTela {
+  switch (e.status) {
+    case 'COMPLETED':
+    case 'SIGNED':
+      return { rotulo: 'Assinado', tom: 'ok' };
+    case 'PARTIALLY_SIGNED':
+      return { rotulo: 'Assinatura parcial', tom: 'info' };
+    case 'PENDING':
+      return { rotulo: 'Aguardando assinatura', tom: 'atencao' };
+    case 'EXPIRED':
+      return { rotulo: 'Expirado', tom: 'atraso' };
+    case 'CANCELLED':
+      return { rotulo: 'Cancelado', tom: 'neutro' };
+    case 'DRAFT':
+      return { rotulo: 'Rascunho', tom: 'neutro' };
+    default:
+      return { rotulo: e.status || '—', tom: 'neutro' };
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Lead / oportunidade comercial
+ * ------------------------------------------------------------------------- */
+export function estadoDoLead(l: { status?: string }): EstadoDeTela {
+  switch (l.status) {
+    case 'NEW':
+      return { rotulo: 'Novo', tom: 'info' };
+    case 'CONTACTED':
+      return { rotulo: 'Contatado', tom: 'info' };
+    case 'QUALIFIED':
+      return { rotulo: 'Qualificado', tom: 'atencao' };
+    case 'NEGOTIATION':
+      return { rotulo: 'Em negociação', tom: 'atencao' };
+    case 'CONVERTED':
+    case 'WON':
+      return { rotulo: 'Convertido', tom: 'ok' };
+    case 'LOST':
+      return { rotulo: 'Perdido', tom: 'neutro' };
+    case 'DISQUALIFIED':
+      return { rotulo: 'Desqualificado', tom: 'neutro' };
+    default:
+      return { rotulo: l.status || '—', tom: 'neutro' };
+  }
+}

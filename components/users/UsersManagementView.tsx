@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { Profile, RoleType, PermissionModule, PermissionDefinition } from '@/types';
 import { formatDateTime } from '@/lib/utils';
 import { getSupabaseClient } from '@/lib/supabase';
@@ -785,49 +786,25 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
         </div>
       )}
 
-      {/* Header Bento Card */}
-      <div className="bg-superficie border border-borda rounded-3xl p-6 shadow-sm relative overflow-hidden">
-        
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-          <div className="flex items-start sm:items-center space-x-4">
-            <div className="bg-teal-700 w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-sm flex-shrink-0">
-              <Users className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2.5">
-                <h1 className="text-2xl font-bold tracking-tight text-tinta">Central de Usuários & Gestão de Acessos</h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
-                  RBAC V1.0
-                </span>
-              </div>
-              <p className="text-xs text-tinta-2 mt-1 max-w-2xl">
-                Controle unificado de contas de colaboradores internos, técnicos de campo, executivos comerciais e acessos externos do Portal do Cliente com isolamento de dados (RLS).
-              </p>
-            </div>
-          </div>
+      <CabecalhoDePagina
+        eyebrow="Governança"
+        titulo="Usuários e acessos"
+        subtitulo="Quem entra no sistema, com qual papel, e o que cada um vê. O acesso do cliente ao portal é isolado por empresa."
+        acoes={
+          <>
+            <Botao icone={UserPlus} variante="primario" onClick={handleOpenCreateModal}>
+              Novo usuário
+            </Botao>
+            <Botao icone={Download} onClick={exportUsersCSV} title="Exportar a base de usuários em CSV">
+              Exportar CSV
+            </Botao>
+          </>
+        }
+      />
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              onClick={exportUsersCSV}
-              className="flex items-center space-x-2 px-3.5 py-2.5 rounded-xl bg-superficie-2 hover:bg-superficie-3 text-tinta hover:text-tinta border border-borda text-xs font-semibold transition shadow-sm"
-              title="Exportar base de usuários em CSV"
-            >
-              <Download className="w-4 h-4 text-tinta-2" />
-              <span>Exportar CSV</span>
-            </button>
-
-            <button
-              onClick={handleOpenCreateModal}
-              className="bg-marca-escura text-white flex items-center space-x-2 px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm transition hover:opacity-90 active:scale-95"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>Novo Usuário / Convidar</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Quick KPI Stat Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-6 pt-6 border-t border-borda">
+      {/* Quick KPI Stat Strip */}
+      <div className="bg-superficie border border-borda rounded-2xl p-4 shadow-sm">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <div className="p-3.5 rounded-2xl bg-fundo border border-borda flex items-center space-x-3">
             <div className="w-9 h-9 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-800">
               <Users className="w-4 h-4" />

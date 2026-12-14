@@ -1,4 +1,5 @@
 'use client';
+import { estadoDoEventoESocial } from '@/components/ui/estados';
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -227,7 +228,7 @@ export const ESocialPdfReportModal: React.FC<ESocialPdfReportModalProps> = ({
                 >
                   {esocialEvents.map(evt => (
                     <option key={evt.id} value={evt.id}>
-                      [{evt.event_type}] {evt.event_number} - {evt.worker_name} ({evt.status})
+                      [{evt.event_type}] {evt.event_number} - {evt.worker_name} ({estadoDoEventoESocial(evt).rotulo})
                     </option>
                   ))}
                 </select>
@@ -327,7 +328,7 @@ export const ESocialPdfReportModal: React.FC<ESocialPdfReportModalProps> = ({
                             evt.status === 'SUCCESS' ? 'bg-marca-suave text-marca-escura' :
                             evt.status === 'REJECTED' ? 'bg-rose-500/20 text-rose-800' : 'bg-superficie-2 text-tinta'
                           }`}>
-                            {evt.status}
+                            {estadoDoEventoESocial(evt).rotulo}
                           </span>
                         </label>
                       );

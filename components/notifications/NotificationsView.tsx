@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { Notification } from '@/types';
 import { formatDate, formatDateTime } from '@/lib/utils';
 import { 
@@ -77,27 +78,16 @@ export const NotificationsView: React.FC<{ onNavigate: (view: string) => void }>
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <BellRing className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Central Multicanal de Notificações</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Disparos transacionais de WhatsApp, E-mail e SMS, automações de SLA e lembretes aos clientes.</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => setShowSimulateSend(true)}
-            className="bg-marca-escura px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-          >
-            <Send className="w-4 h-4" />
-            <span>Novo Disparo Manual</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Comunicação"
+        titulo="Notificações"
+        subtitulo="WhatsApp, e-mail e SMS para o cliente: lembretes de prazo, cobrança de pendência e aviso de entrega."
+        acoes={
+          <Botao variante="primario" icone={Send} onClick={() => setShowSimulateSend(true)}>
+            Novo disparo
+          </Botao>
+        }
+      />
 
       {/* Filter and Job Runner Bento Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-superficie p-4 rounded-3xl border border-borda shadow-sm">
@@ -276,18 +266,11 @@ export const EvaluationsView: React.FC<{ onNavigate: (view: string) => void }> =
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center text-amber-800">
-            <Star className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Avaliações de Clientes & NPS</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Pesquisas de satisfação pós-entrega de laudos, critérios de 1 a 5 e oportunidades de renovação contratual.</p>
-          </div>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Comunicação"
+        titulo="Avaliações e NPS"
+        subtitulo="O que o cliente achou depois da entrega. Nota baixa é oportunidade de conversa antes da renovação."
+      />
 
       {/* Grid of Evaluations in Bento Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

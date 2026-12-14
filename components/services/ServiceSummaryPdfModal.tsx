@@ -1,4 +1,14 @@
 'use client';
+import { estadoDaOrdemDeServico } from '@/components/ui/estados';
+
+/** Cores do estado no papel: o PDF e impresso em preto e branco ou colorido, entao o tom aqui e o de borda/fundo leve. */
+const TOM_PDF: Record<string, string> = {
+  ok: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+  info: 'bg-sky-50 border-sky-300 text-sky-900',
+  atencao: 'bg-amber-50 border-amber-300 text-amber-900',
+  atraso: 'bg-rose-50 border-rose-300 text-rose-900',
+  neutro: 'bg-neutral-100 border-neutral-300 text-neutral-800',
+};
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -206,7 +216,7 @@ export const ServiceSummaryPdfModal: React.FC<ServiceSummaryPdfModalProps> = ({
                   const client = clients.find(c => c.id === os.client_id);
                   return (
                     <option key={os.id} value={os.id}>
-                      {os.os_number || 'OS'} - {os.title} ({client?.trade_name || 'Cliente'}) - {os.status}
+                      {os.os_number || 'OS'} - {os.title} ({client?.trade_name || 'Cliente'}) - {estadoDaOrdemDeServico(os).rotulo}
                     </option>
                   );
                 })}
@@ -221,7 +231,7 @@ export const ServiceSummaryPdfModal: React.FC<ServiceSummaryPdfModalProps> = ({
                   <div className="mt-3 p-4 bg-superficie rounded-xl border border-borda space-y-2 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-marca-escura">{sel.os_number}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-superficie-2 text-tinta font-mono text-[10px]">{sel.status}</span>
+                      <span className={`px-2 py-0.5 rounded-full border text-[10px] ${TOM_PDF[estadoDaOrdemDeServico(sel).tom]}`}>{estadoDaOrdemDeServico(sel).rotulo}</span>
                     </div>
                     <div className="text-tinta font-medium">{sel.title}</div>
                     <div className="text-tinta-2 flex flex-wrap gap-4 pt-1">
@@ -325,7 +335,7 @@ export const ServiceSummaryPdfModal: React.FC<ServiceSummaryPdfModalProps> = ({
                         <span className="text-tinta-2">({client?.trade_name})</span>
                       </div>
                       <span className="text-[10px] px-2 py-0.5 rounded font-mono bg-superficie-2 text-tinta">
-                        {os.status}
+                        {estadoDaOrdemDeServico(os).rotulo}
                       </span>
                     </label>
                   );

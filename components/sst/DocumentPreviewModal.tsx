@@ -1,4 +1,5 @@
 'use client';
+import { estadoDaTarefa } from '@/components/ui/estados';
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -653,7 +654,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                               </td>
                               <td className="p-2.5 border-r border-slate-200">{a.responsavel || 'a definir'}</td>
                               <td className="p-2.5 border-r border-slate-200 whitespace-nowrap">{a.prazo ? dataBR(a.prazo) : 'a definir'}</td>
-                              <td className="p-2.5">{a.status}</td>
+                              <td className="p-2.5">{estadoDaTarefa(a).rotulo}</td>
                             </tr>
                           ))}
                         </tbody>

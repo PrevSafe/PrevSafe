@@ -1,4 +1,5 @@
 'use client';
+import { estadoDaOrdemDeServico, prioridadeEmTexto } from '@/components/ui/estados';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -337,7 +338,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
       return {
         id: `os-${os.id}`,
         title: `${os.os_number || 'OS'}: ${os.title}`,
-        subtitle: `Cliente: ${client?.trade_name || client?.legal_name || 'Empresa'} • Status: ${os.status} • Prioridade: ${os.priority}`,
+        subtitle: `Cliente: ${client?.trade_name || client?.legal_name || 'Empresa'} • ${estadoDaOrdemDeServico(os).rotulo} • Prioridade ${prioridadeEmTexto(os.priority).rotulo.toLowerCase()}`,
         category: 'SERVICE_ORDERS' as const,
         icon: Briefcase,
         badge: os.priority,
