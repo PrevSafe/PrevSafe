@@ -599,12 +599,9 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
-                  <span className={`text-xs font-bold px-3 py-1 rounded-full border ${
-                    selectedProposal.status === 'APPROVED' ? 'bg-marca-suave text-marca-escura border-marca-borda' :
-                    selectedProposal.status === 'SENT' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' : 'bg-superficie-2 text-tinta border-borda'
-                  }`}>
-                    {selectedProposal.status}
-                  </span>
+                  <Estado tom={estadoDaProposta(selectedProposal).tom}>
+                    {estadoDaProposta(selectedProposal).rotulo}
+                  </Estado>
                 </div>
               </div>
 

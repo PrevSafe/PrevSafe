@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
-import { diasAteA, estadoDaPendencia, prazoEmTexto } from '@/components/ui/estados';
+import { diasAteA, estadoDaPendencia, prazoEmTexto, prioridadeEmTexto } from '@/components/ui/estados';
 import { RequestItem, ServiceTemplate } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { 
@@ -247,7 +247,7 @@ export const RequestsView: React.FC<{ onNavigate: (view: string) => void }> = ({
                         ? 'text-rose-700 bg-rose-500/10 border-rose-500/20' 
                         : 'text-tinta-2 bg-superficie-2 border-borda'
                     }`}>
-                      {{ HIGH: 'Alta', URGENT: 'Urgente', MEDIUM: 'Média', LOW: 'Baixa' }[req.priority as string] || req.priority}
+                      {prioridadeEmTexto(req.priority).rotulo.toUpperCase()}
                     </span>
                     <button
                       onClick={() => handleOpenEditRequest(req)}

@@ -292,3 +292,26 @@ export function estadoDaTarefa(t: { status?: string }): EstadoDeTela {
       return { rotulo: 'A fazer', tom: 'neutro' };
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Documento / laudo (colecao documents)
+ * ------------------------------------------------------------------------- */
+export function estadoDoDocumento(d: { status?: string; is_client_released?: boolean }): EstadoDeTela {
+  if (d.is_client_released) return { rotulo: 'Liberado ao cliente', tom: 'ok' };
+  switch (d.status) {
+    case 'FINAL':
+      return { rotulo: 'Final', tom: 'ok' };
+    case 'APPROVED':
+      return { rotulo: 'Aprovado', tom: 'ok' };
+    case 'IN_REVIEW':
+      return { rotulo: 'Em revisão', tom: 'info' };
+    case 'REJECTED':
+      return { rotulo: 'Rejeitado', tom: 'atraso' };
+    case 'SUPERSEDED':
+      return { rotulo: 'Substituído', tom: 'neutro' };
+    case 'DRAFT':
+      return { rotulo: 'Rascunho', tom: 'neutro' };
+    default:
+      return { rotulo: d.status || '—', tom: 'neutro' };
+  }
+}

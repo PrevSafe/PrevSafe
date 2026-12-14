@@ -2,7 +2,8 @@
 
 import React, { useState, useTransition } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
-import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDaOrdemDeServico } from '@/components/ui/estados';
 import { Client, ClientContact, ClientUnit, DocumentType } from '@/types';
 import { lookupRiskDegreeByCnae, calculateSesmtDimensioning } from '@/lib/nr4';
 import { lookupCompanyData, formatDocumentNumber, CompanyLookupResult } from '@/lib/companyLookup';
@@ -866,9 +867,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                           <div className="font-medium text-tinta mt-0.5">{os.service_name}</div>
                         </div>
                         <div className="text-right">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20">
-                            {os.status}
-                          </span>
+                          <Estado tom={estadoDaOrdemDeServico(os).tom}>{estadoDaOrdemDeServico(os).rotulo}</Estado>
                           <div className="text-[11px] text-tinta-2 font-mono mt-1">{os.progress}% Concluído</div>
                         </div>
                       </div>

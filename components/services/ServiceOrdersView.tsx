@@ -7,6 +7,7 @@ import {
   estadoDaEtapa,
   estadoDaOrdemDeServico,
   estadoDaTarefa,
+  estadoDoDocumento,
   ordemDeServicoAberta,
   prioridadeEmTexto,
 } from '@/components/ui/estados';
@@ -953,7 +954,10 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
                             <div>
                               <div className="font-bold text-tinta text-sm">{doc.name}</div>
                               <div className="text-tinta-2">{doc.document_type} • Versão {doc.current_version}.0 • {doc.doc_number}</div>
-                              <div className="text-[10px] text-tinta-2 font-mono mt-1">Status: {doc.status} • {doc.is_client_released ? 'Liberado para o Cliente' : 'Interno'}</div>
+                              <div className="text-[10px] text-tinta-2 mt-1 flex items-center gap-1.5">
+                                <Estado tom={estadoDoDocumento(doc).tom}>{estadoDoDocumento(doc).rotulo}</Estado>
+                                <span>{doc.is_client_released ? 'visível ao cliente' : 'uso interno'}</span>
+                              </div>
                             </div>
                           </div>
 
