@@ -448,7 +448,9 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
             S-2210 (CAT), S-2220 (ASO), S-2230 (afastamentos) e S-2240 (condições ambientais). O
             sistema prepara o XML e confere os campos; assinatura ICP-Brasil e envio ao Serpro
             ainda são simulados.
-            {`  ${(esocialEvents || []).length} evento${(esocialEvents || []).length === 1 ? '' : 's'} no lote.`}
+            {esocialEvents.length === 0
+              ? '  Nenhum evento no lote ainda.'
+              : `  ${esocialEvents.length} evento${esocialEvents.length === 1 ? '' : 's'} no lote.`}
           </>
         }
         acoes={

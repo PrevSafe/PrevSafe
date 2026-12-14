@@ -334,7 +334,9 @@ export const ServiceOrdersView: React.FC<{ onNavigate: (view: string) => void }>
             Execução técnica, etapas sequenciais, SLA pausável e entrega com aceite formal.
             {/* O recorte do que a tela mostra, que antes so aparecia contando
                 as OS na barra de números logo abaixo. */}
-            {`  ${totalCount} no total · ${inProgressCount} em execução · ${delayedCount} vencida${delayedCount === 1 ? '' : 's'}.`}
+            {totalCount === 0
+              ? '  Nenhuma ordem de serviço cadastrada ainda.'
+              : `  ${totalCount} no total · ${inProgressCount} em execução · ${delayedCount} vencida${delayedCount === 1 ? '' : 's'}.`}
           </>
         }
         acoes={

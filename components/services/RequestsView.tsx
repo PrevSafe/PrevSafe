@@ -152,7 +152,9 @@ export const RequestsView: React.FC<{ onNavigate: (view: string) => void }> = ({
           <>
             Insumos, organogramas e listas que dependem do cliente. Enquanto ele não responde, o
             prazo da consultoria fica pausado.
-            {`  ${requests.filter((r) => r.status !== 'RESOLVED').length} em aberto.`}
+            {requests.filter((r) => r.status !== 'RESOLVED').length === 0
+              ? '  Nenhuma em aberto.'
+              : `  ${requests.filter((r) => r.status !== 'RESOLVED').length} em aberto.`}
           </>
         }
         acoes={

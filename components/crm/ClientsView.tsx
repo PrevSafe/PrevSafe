@@ -444,7 +444,9 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
           <>
             Empresas, produtores rurais (CAEPF) e canteiros de obra (CNO), com grau de risco
             calculado pela NR-04.
-            {`  ${clients.length} cliente${clients.length === 1 ? '' : 's'} · ${units.length} unidade${units.length === 1 ? '' : 's'}.`}
+            {clients.length === 0
+              ? '  Nenhum cliente cadastrado ainda.'
+              : `  ${clients.length} cliente${clients.length === 1 ? '' : 's'} · ${units.length} unidade${units.length === 1 ? '' : 's'}.`}
           </>
         }
         acoes={
