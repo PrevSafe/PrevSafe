@@ -61,7 +61,7 @@ export const PERMISSIONS_CATALOG: PermissionDefinition[] = [
     module: 'DASHBOARDS',
     code: 'VIEW_EXECUTIVE_DASHBOARD',
     name: 'Visualizar Dashboard Executivo',
-    description: 'Acesso a métricas de receita, margem, SLA RN004 e saúde do negócio.',
+    description: 'Acesso a métricas de receita, margem, prazo e saúde do negócio.',
     default_roles: ['ADMIN', 'GESTOR', 'FINANCEIRO']
   },
   {
@@ -120,7 +120,7 @@ export const PERMISSIONS_CATALOG: PermissionDefinition[] = [
     id: 'perm-os-sla-pause',
     module: 'SERVICE_ORDERS',
     code: 'PAUSE_SLA_JUSTIFIED',
-    name: 'Pausar Cronômetro de SLA (RN004)',
+    name: 'Pausar o prazo',
     description: 'Suspender temporariamente o SLA por pendência de documentos do cliente.',
     default_roles: ['ADMIN', 'GESTOR']
   },
@@ -265,7 +265,7 @@ export const ROLE_INFO: Record<RoleType, {
     badgeColor: 'text-teal-700',
     bgBadge: 'bg-teal-500/10',
     borderBadge: 'border-teal-500/20',
-    description: 'Coordenação de equipes de campo, controle de SLA RN004, validação de laudos e eSocial. Vê tipo, data, validade e apto/inapto do ASO; o resultado de exame é do papel Saúde.',
+    description: 'Coordenação de equipes de campo, controle de prazo, validação de laudos e eSocial. Vê tipo, data, validade e apto/inapto do ASO; o resultado de exame é do papel Saúde.',
     targetAudience: 'Coordenadores de SST e Engenheiros Chefes'
   },
   COMERCIAL: {

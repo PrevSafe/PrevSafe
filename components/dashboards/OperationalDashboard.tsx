@@ -138,7 +138,7 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
           </div>
           <div>
             <div className="text-3xl font-extrabold text-amber-700 mt-3">{waitingClientStages.length}</div>
-            <div className="text-[11px] text-amber-700 mt-1">SLA Interno Pausado (RN006)</div>
+            <div className="text-[11px] text-amber-700 mt-1">Prazo interno pausado</div>
           </div>
         </div>
 
@@ -274,7 +274,7 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
           {/* SLA Pause Rules reminder */}
           <div className="p-4 bg-amber-500/10 rounded-2xl border border-amber-500/20 text-xs text-amber-800 space-y-1">
             <div className="font-bold flex items-center text-amber-700">
-              <ShieldAlert className="w-4 h-4 mr-1.5 text-amber-700" /> Regra de SLA (RN006)
+              <ShieldAlert className="w-4 h-4 mr-1.5 text-amber-700" /> Prazo interno
             </div>
             <p className="text-[11px] text-amber-700 leading-relaxed">
               Ao colocar uma etapa em <strong>WAITING_CLIENT</strong>, o relógio de SLA interno é pausado para não penalizar o prazo da consultoria enquanto o cliente não envia dados.

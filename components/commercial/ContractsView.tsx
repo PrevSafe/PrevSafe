@@ -249,7 +249,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
         : (planoInformado(selectedContract.payment_plan)
           ? ''
           : '⚠️ O contrato não tem plano de pagamento: nenhuma parcela foi lançada no Financeiro.\n\n')) +
-      `📋 Ordem de Serviço gerada automaticamente com 15 etapas e tarefas técnicas (RN002)!`
+      `📋 Ordem de serviço criada com 15 etapas e as tarefas técnicas.`
     );
     onNavigate('service-orders');
   };
@@ -547,7 +547,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                   className="bg-teal-700 px-4 py-2.5 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center space-x-1.5"
                 >
                   <FileSignature className="w-4 h-4" />
-                  <span>Assinar Digitalmente (Disparar OS - RN002)</span>
+                  <span>Assinar e criar a OS</span>
                 </button>
               ) : (
                 <button
@@ -778,7 +778,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
             <div className="flex items-center justify-between border-b border-borda pb-3 mb-3">
               <div className="flex items-center space-x-2">
                 <ShieldCheck className="w-5 h-5 text-marca-escura" />
-                <h3 className="text-sm font-bold text-tinta">Assinar Contrato Digitalmente (RN002)</h3>
+                <h3 className="text-sm font-bold text-tinta">Assinar o contrato</h3>
               </div>
               <button onClick={() => setShowSignModal(false)} className="text-tinta-2 hover:text-tinta">✕</button>
             </div>
