@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { getSupabaseClient } from '@/lib/supabase';
 import { INATIVIDADE_MINUTOS } from '@/lib/sessaoInativa';
 import {
+  ArrowLeft,
   ShieldCheck,
   Lock,
   Mail,
@@ -83,6 +85,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
     campoEmail.current?.focus();
   }, []);
 
+  const fecharRecuperacao = () => {
+    setShowRecoveryModal(false);
+    setRecoveryError(null);
+    setRecoverySent(false);
+    setIsSendingRecovery(false);
+  };
+
   // Escape fecha a recuperacao de senha, como qualquer dialogo.
   useEffect(() => {
     if (!showRecoveryModal) return;
@@ -92,13 +101,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
     window.addEventListener('keydown', aoTeclar);
     return () => window.removeEventListener('keydown', aoTeclar);
   }, [showRecoveryModal]);
-
-  const fecharRecuperacao = () => {
-    setShowRecoveryModal(false);
-    setRecoveryError(null);
-    setRecoverySent(false);
-    setIsSendingRecovery(false);
-  };
 
   const abrirRecuperacao = () => {
     // Aproveita o e-mail ja digitado: quem errou a senha normalmente ja
@@ -196,6 +198,17 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
           />
 
           <div className="relative">
+            {/* Quem chega aqui pelo site precisa de um caminho de volta. Antes
+                nao havia nenhum: a unica saida era o botao de voltar do
+                navegador, ou digitar o endereco de novo. */}
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 -ml-2 mb-8 px-2 py-3 rounded-lg text-[13px] font-semibold text-[#BCD3D8] hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Voltar ao site
+            </Link>
+
             <div className="flex items-center gap-3">
               <span className="w-11 h-11 rounded-xl bg-white/10 border border-white/20 grid place-items-center">
                 <ShieldCheck className="w-6 h-6 text-marca-clara" />
@@ -269,6 +282,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
             Formulario */}
         <main className="flex items-center justify-center p-5 sm:p-8 lg:p-12">
           <div className="w-full max-w-[412px]">
+            {/* No celular a coluna da esquerda nao existe, entao o caminho de
+                volta precisa aparecer aqui. */}
+            <Link
+              href="/"
+              className="lg:hidden inline-flex items-center gap-2 -ml-2 mb-5 px-2 py-3 rounded-lg text-[13px] font-semibold text-tinta-2 hover:text-tinta hover:bg-fundo transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Voltar ao site
+            </Link>
+
             {/* No celular a marca aparece em uma linha, no lugar da coluna. */}
             <div className="lg:hidden flex items-center gap-2.5 mb-7">
               <span className="w-10 h-10 rounded-xl bg-petroleo grid place-items-center">
