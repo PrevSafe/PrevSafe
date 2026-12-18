@@ -134,7 +134,7 @@ export function ListaB<T>({
               <dl className="flex flex-wrap gap-x-10 gap-y-3 mt-4">
                 {visiveis.map((c) => (
                   <div key={c.rotulo} className={c.largo ? 'w-full' : 'min-w-[8rem] max-w-full'}>
-                    <dt className="text-[9.5px] font-bold uppercase tracking-wider text-tinta-3">
+                    <dt className="text-[11px] font-bold uppercase tracking-wider text-tinta-3">
                       {c.rotulo}
                     </dt>
                     <dd className="text-[13.5px] text-tinta mt-0.5 leading-snug">{c.conteudo}</dd>
