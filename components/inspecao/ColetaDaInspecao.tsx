@@ -119,7 +119,14 @@ export function ColetaDaInspecao({
   const [aba, setAba] = useState<Aba>('CHECKLIST');
   const [areaId, setAreaId] = useState<string>(inspecao.areas[0]?.id || '');
   const [aberto, setAberto] = useState<string | null>(null);
-  const [fotoAmpliada, setFotoAmpliada] = useState<string | null>(null);
+  // A foto ampliada carrega o contexto todo, nao so a url, porque e dali que
+  // ela e excluida agora. Antes o excluir era um X de 20px no canto da
+  // miniatura de 80px: pequeno demais para o dedo e, se aumentado, grande
+  // demais para nao ser tocado sem querer. Aqui o alvo cabe e o toque
+  // acidental some, porque e preciso abrir a foto primeiro.
+  const [fotoAmpliada, setFotoAmpliada] = useState<
+    { url: string; areaId: string; itemId: string; foto: FotoDaInspecao } | null
+  >(null);
   const [novoAvulso, setNovoAvulso] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -544,17 +551,12 @@ export function ColetaDaInspecao({
                       <div className="flex gap-2 flex-wrap">
                         {it.fotos.map((f) => (
                           <div key={f.id} className="relative">
-                            <FotoMiniatura foto={f} aoClicar={setFotoAmpliada} />
-                            {!bloqueada && (
-                              <button
-                                type="button"
-                                onClick={() => removerFoto(area.id, it.id, f)}
-                                className="absolute -top-1.5 -right-1.5 bg-superficie border border-borda rounded-full p-1 text-red-700"
-                                aria-label="Excluir foto"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            )}
+                            <FotoMiniatura
+                              foto={f}
+                              aoClicar={(url) =>
+                                setFotoAmpliada({ url, areaId: area.id, itemId: it.id, foto: f })
+                              }
+                            />
                             {f.pendente_envio && (
                               <span className="absolute bottom-1 left-1 text-[11px] font-bold bg-amber-700 text-white rounded px-1">pendente</span>
                             )}
@@ -874,8 +876,26 @@ export function ColetaDaInspecao({
 
       {fotoAmpliada && (
         <Modal titulo="Foto" aoFechar={() => setFotoAmpliada(null)} largura="60rem">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fotoAmpliada} alt="Foto ampliada" className="w-full h-auto rounded-lg" />
+          <div className="space-y-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={fotoAmpliada.url} alt="Foto ampliada" className="w-full h-auto rounded-lg" />
+            {!bloqueada && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const alvo = fotoAmpliada;
+                    setFotoAmpliada(null);
+                    await removerFoto(alvo.areaId, alvo.itemId, alvo.foto);
+                  }}
+                  className="flex items-center gap-2 px-4 py-3 rounded-lg border-2 border-rose-200 text-rose-700 text-[13px] font-bold hover:bg-rose-50 hover:border-rose-300 transition-colors"
+                >
+                  <Trash2 className="w-5 h-5" />
+                  Excluir esta foto
+                </button>
+              </div>
+            )}
+          </div>
         </Modal>
       )}
 
