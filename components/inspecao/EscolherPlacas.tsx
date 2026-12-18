@@ -50,7 +50,7 @@ export function EscolherPlacasModal({
                             {ativa ? '✓ ' : ''}
                             {p.codigo}
                           </span>
-                          <span className="block text-[10px] text-tinta-2 leading-tight line-clamp-2">{p.titulo}</span>
+                          <span className="block text-[11px] text-tinta-2 leading-tight line-clamp-2">{p.titulo}</span>
                         </span>
                       </button>
                     );

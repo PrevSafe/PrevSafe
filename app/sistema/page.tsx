@@ -5,6 +5,7 @@ import { usePrevSafe } from '@/context/PrevSafeContext';
 import { Navbar } from '@/components/layout/Navbar';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { ExecutiveDashboard } from '@/components/dashboards/ExecutiveDashboard';
+import { PainelPrincipal } from '@/components/dashboards/PainelPrincipal';
 import { OperationalDashboard } from '@/components/dashboards/OperationalDashboard';
 import { CommercialDashboard, QualityDashboard } from '@/components/dashboards/CommercialDashboard';
 import { ClientsView } from '@/components/crm/ClientsView';
@@ -253,6 +254,10 @@ export default function Home() {
       case 'login':
         return <LoginView onSuccess={handleLoginSuccess} onNavigateHelp={() => setActiveView('help-center')} />;
       case 'dashboard-exec':
+        // O Painel do dia e a tela de entrada. "Analises" (020), no menu,
+        // leva ao antigo executivo, que ficou so com os graficos.
+        return <PainelPrincipal onNavigate={setActiveView} />;
+      case 'dashboard-analise':
         return <ExecutiveDashboard onNavigate={setActiveView} />;
       case 'dashboard-oper':
         return <OperationalDashboard onNavigate={setActiveView} />;
@@ -359,6 +364,7 @@ export default function Home() {
           setIsOpen={setIsSidebarOpen}
           isMobileOpen={isSidebarOpen}
           setIsMobileOpen={setIsSidebarOpen}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         />
 
         {/* Main Content Pane with Bento Frame */}
@@ -388,7 +394,7 @@ export default function Home() {
           }`}
         >
           <BarChart3 className="w-5 h-5 mb-0.5" />
-          <span className="text-[10px] tracking-tight">Painel</span>
+          <span className="text-[11px] tracking-tight">Painel</span>
         </button>
 
         <button
@@ -401,9 +407,9 @@ export default function Home() {
           }`}
         >
           <Briefcase className="w-5 h-5 mb-0.5" />
-          <span className="text-[10px] tracking-tight">OS</span>
+          <span className="text-[11px] tracking-tight">OS</span>
           {activeOSCount > 0 && (
-            <span className="absolute top-0.5 right-2 w-4 h-4 bg-teal-700 text-white rounded-full text-[9px] font-bold flex items-center justify-center">
+            <span className="absolute top-0.5 right-2 w-4 h-4 bg-teal-700 text-white rounded-full text-[11px] font-bold flex items-center justify-center">
               {activeOSCount}
             </span>
           )}
@@ -419,9 +425,9 @@ export default function Home() {
           }`}
         >
           <ShieldCheck className="w-5 h-5 mb-0.5" />
-          <span className="text-[10px] tracking-tight">eSocial</span>
+          <span className="text-[11px] tracking-tight">eSocial</span>
           {esocialEvents.length > 0 && (
-            <span className="absolute top-0.5 right-1.5 w-4 h-4 bg-marca-escura text-white rounded-full text-[9px] font-bold flex items-center justify-center">
+            <span className="absolute top-0.5 right-1.5 w-4 h-4 bg-marca-escura text-white rounded-full text-[11px] font-bold flex items-center justify-center">
               {esocialEvents.length}
             </span>
           )}
@@ -437,7 +443,7 @@ export default function Home() {
           }`}
         >
           <Smartphone className="w-5 h-5 mb-0.5" />
-          <span className="text-[10px] tracking-tight">PWA Campo</span>
+          <span className="text-[11px] tracking-tight">PWA Campo</span>
         </button>
 
         <button
@@ -448,7 +454,7 @@ export default function Home() {
           aria-label="Abrir menu completo"
         >
           <Menu className="w-5 h-5 mb-0.5" />
-          <span className="text-[10px] tracking-tight">Mais</span>
+          <span className="text-[11px] tracking-tight">Mais</span>
         </button>
       </nav>
 

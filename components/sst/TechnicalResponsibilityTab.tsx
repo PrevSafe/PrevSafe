@@ -297,7 +297,7 @@ export const TechnicalResponsibilityTab: React.FC<TechnicalResponsibilityTabProp
                 <div className="flex-1 min-w-[16rem]">
                   <p className="text-sm font-semibold text-tinta">{papel.nome}</p>
                   <p className="text-[11px] text-tinta-2 mt-0.5">{papel.descricao}</p>
-                  <p className="text-[10px] text-tinta-2 mt-1">{papel.baseLegal}</p>
+                  <p className="text-[11px] text-tinta-2 mt-1">{papel.baseLegal}</p>
                 </div>
 
                 <div className="min-w-[18rem] flex-1">
@@ -318,7 +318,7 @@ export const TechnicalResponsibilityTab: React.FC<TechnicalResponsibilityTabProp
                           <span className="font-semibold text-tinta">{t.full_name}</span>
                           <span className="text-tinta-2"> · {registroDoProfissional(t)}</span>
                           {!habilitacaoParaPapel(t, papel.codigo).apto && (
-                            <span className="ml-2 text-[10px] font-bold text-red-700 bg-red-500/10 border border-red-500/30 rounded px-1.5 py-0.5">
+                            <span className="ml-2 text-[11px] font-bold text-red-700 bg-red-500/10 border border-red-500/30 rounded px-1.5 py-0.5">
                               registro incompatível
                             </span>
                           )}
@@ -375,7 +375,7 @@ export const TechnicalResponsibilityTab: React.FC<TechnicalResponsibilityTabProp
                       </td>
                       <td className="px-3 py-2.5 text-tinta">
                         {p?.full_name || 'Profissional removido'}
-                        <span className="block text-[10px] text-tinta-2">
+                        <span className="block text-[11px] text-tinta-2">
                           {p ? registroDoProfissional(p) : ''}
                         </span>
                       </td>
@@ -457,7 +457,7 @@ export const TechnicalResponsibilityTab: React.FC<TechnicalResponsibilityTabProp
                       <td className="px-5 py-2.5 text-tinta font-semibold">
                         {p.full_name}
                         {p.status === 'INACTIVE' && (
-                          <span className="ml-2 text-[10px] text-tinta-2">(inativo)</span>
+                          <span className="ml-2 text-[11px] text-tinta-2">(inativo)</span>
                         )}
                       </td>
                       <td className="px-3 py-2.5 text-tinta font-mono">
@@ -544,7 +544,7 @@ export const TechnicalResponsibilityTab: React.FC<TechnicalResponsibilityTabProp
                     onChange={(e) => setForm({ ...form, cpf: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta font-mono"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     É o campo do grupo [respReg] do S-2240 e identifica o médico no [respMonit] do S-2220.
                   </p>
                 </div>
@@ -619,7 +619,7 @@ export const TechnicalResponsibilityTab: React.FC<TechnicalResponsibilityTabProp
                     onChange={(e) => setForm({ ...form, rqe: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta font-mono"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     Registro de Qualificação de Especialista. Sai na assinatura quando preenchido.
                   </p>
                 </div>
@@ -759,7 +759,7 @@ export const TechnicalResponsibilityTab: React.FC<TechnicalResponsibilityTabProp
                 <label className="block text-tinta-2 font-semibold mb-1">
                   Clientes em que este profissional responde por este papel
                 </label>
-                <p className="text-[10px] text-tinta-2 mb-2">
+                <p className="text-[11px] text-tinta-2 mb-2">
                   Marcar vários cria um registro por cliente. É o contrário de um responsável
                   padrão: cada vínculo fica explícito e datado.
                 </p>
@@ -782,7 +782,7 @@ export const TechnicalResponsibilityTab: React.FC<TechnicalResponsibilityTabProp
                       <span className="text-xs text-tinta">
                         {c.trade_name || c.legal_name}
                         {c.id === selectedClientId && (
-                          <span className="ml-2 text-[10px] text-teal-700 font-bold">atual</span>
+                          <span className="ml-2 text-[11px] text-teal-700 font-bold">atual</span>
                         )}
                       </span>
                     </label>

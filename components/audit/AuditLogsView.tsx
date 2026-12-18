@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { AuditLog } from '@/types';
 import { formatDateTime } from '@/lib/utils';
 import { 
@@ -50,18 +51,11 @@ export const AuditLogsView: React.FC<{ onNavigate: (view: string) => void }> = (
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <History className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Trilha de Auditoria Geral (Audit Logs)</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Registro imutável de todas as ações de usuários, alterações de status de OS, assinaturas de contratos e acessos.</p>
-          </div>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Governança"
+        titulo="Auditoria"
+        subtitulo="Registro de quem fez o quê e quando: alterações em ordens de serviço, assinatura de contrato e acesso ao sistema."
+      />
 
       {/* Filter Bento Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-superficie p-4 rounded-3xl border border-borda shadow-sm">
@@ -115,13 +109,13 @@ export const AuditLogsView: React.FC<{ onNavigate: (view: string) => void }> = (
                     {formatDateTime(log.created_at)}
                   </td>
                   <td className="py-3.5 px-5 font-sans font-medium text-tinta">
-                    {log.user_name} <span className="text-[10px] text-tinta-2">({log.user_role})</span>
+                    {log.user_name} <span className="text-[11px] text-tinta-2">({log.user_role})</span>
                   </td>
                   <td className="py-3.5 px-5 font-bold text-marca-escura">
                     {log.action}
                   </td>
                   <td className="py-3.5 px-5">
-                    <span className="bg-fundo text-teal-700 border border-borda px-2 py-0.5 rounded-full text-[10px] mr-2">
+                    <span className="bg-fundo text-teal-700 border border-borda px-2 py-0.5 rounded-full text-[11px] mr-2">
                       {log.entity_type}
                     </span>
                     <span className="text-tinta font-bold">{log.entity_number || log.entity_id}</span>
@@ -261,18 +255,11 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <Sliders className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Configurações Gerais & Banco de Dados</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Parâmetros da consultoria de SST, migrations do Supabase e eSocial.</p>
-          </div>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Governança"
+        titulo="Configurações"
+        subtitulo="Parâmetros da consultoria, banco de dados e eSocial."
+      />
 
       {/* Supabase Prev Workflow Card */}
       <div className="bg-superficie p-6 rounded-3xl border border-borda shadow-sm space-y-5">
@@ -284,7 +271,7 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold text-tinta">Banco de Dados Supabase (PostgreSQL)</h2>
-                <span className="text-[10px] font-bold bg-marca-suave text-marca-escura border border-marca-borda px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-bold bg-marca-suave text-marca-escura border border-marca-borda px-2 py-0.5 rounded-full">
                   Prev Workflow
                 </span>
               </div>
@@ -337,17 +324,17 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
         {/* Project Technical Details Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
           <div className="p-3.5 bg-fundo border border-borda rounded-2xl space-y-1">
-            <span className="text-[10px] text-tinta-2 font-semibold uppercase block">Project Name</span>
+            <span className="text-[11px] text-tinta-2 font-semibold uppercase block">Project Name</span>
             <span className="font-bold text-tinta">{SUPABASE_PROJECT_NAME}</span>
           </div>
 
           <div className="p-3.5 bg-fundo border border-borda rounded-2xl space-y-1">
-            <span className="text-[10px] text-tinta-2 font-semibold uppercase block">Project Reference</span>
+            <span className="text-[11px] text-tinta-2 font-semibold uppercase block">Project Reference</span>
             <span className="font-mono text-marca-escura font-bold">{SUPABASE_PROJECT_REF}</span>
           </div>
 
           <div className="p-3.5 bg-fundo border border-borda rounded-2xl space-y-1">
-            <span className="text-[10px] text-tinta-2 font-semibold uppercase block">Supabase Endpoint URL</span>
+            <span className="text-[11px] text-tinta-2 font-semibold uppercase block">Supabase Endpoint URL</span>
             <span className="font-mono text-tinta truncate block text-[11px]">{DEFAULT_SUPABASE_URL}</span>
           </div>
         </div>
@@ -373,7 +360,7 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
               <div key={m.version} className="p-3 bg-superficie border border-borda rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-marca-suave text-marca-escura text-[10px] font-bold flex items-center justify-center">
+                    <span className="w-5 h-5 rounded-full bg-marca-suave text-marca-escura text-[11px] font-bold flex items-center justify-center">
                       0{idx + 1}
                     </span>
                     <span className="font-mono text-xs font-bold text-tinta truncate max-w-[200px]">
@@ -382,7 +369,7 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
                   </div>
                   <button
                     onClick={() => copyToClipboard(m.sql, idx)}
-                    className="p-1.5 bg-superficie-2 hover:bg-superficie-3 text-tinta rounded-lg text-[10px] flex items-center gap-1 transition"
+                    className="p-1.5 bg-superficie-2 hover:bg-superficie-3 text-tinta rounded-lg text-[11px] flex items-center gap-1 transition"
                     title="Copiar SQL da migration"
                   >
                     {copiedMigrationIdx === idx ? (
@@ -440,7 +427,7 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
               </p>
             </div>
             {orgSaved && (
-              <span className="text-[10px] bg-marca-suave text-marca-escura border border-marca-borda font-bold px-2.5 py-1 rounded-full whitespace-nowrap">
+              <span className="text-[11px] bg-marca-suave text-marca-escura border border-marca-borda font-bold px-2.5 py-1 rounded-full whitespace-nowrap">
                 SALVO
               </span>
             )}
@@ -495,7 +482,7 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
 
             <div className="sm:col-span-2 pt-2 border-t border-borda">
               <p className="font-bold text-tinta text-[11px] uppercase tracking-wider">Responsabilidade Técnica</p>
-              <p className="text-[10px] text-tinta-2 mt-0.5">
+              <p className="text-[11px] text-tinta-2 mt-0.5">
                 Assina o PGR, o PCMSO e o LTCAT emitidos pelo sistema. Sem isto, os documentos saem marcados como &quot;não informado&quot;.
               </p>
             </div>
@@ -604,7 +591,7 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
                 <div className="font-bold text-tinta">Eventos de SST (S-2210, S-2220, S-2240)</div>
                 <div className="text-tinta-2 text-[11px] mt-0.5">Transmissão direta com Certificado Digital A1</div>
               </div>
-              <span className="text-[10px] bg-marca-suave text-marca-escura border border-marca-borda font-bold px-2.5 py-1 rounded-full">
+              <span className="text-[11px] bg-marca-suave text-marca-escura border border-marca-borda font-bold px-2.5 py-1 rounded-full">
                 ATIVO
               </span>
             </div>
@@ -614,7 +601,7 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
                 <div className="font-bold text-tinta">WhatsApp Business API (Meta Cloud)</div>
                 <div className="text-tinta-2 text-[11px] mt-0.5">Disparo automatizado de avisos de SLA e cobranças D-3/D-1/D0</div>
               </div>
-              <span className="text-[10px] bg-marca-suave text-marca-escura border border-marca-borda font-bold px-2.5 py-1 rounded-full">
+              <span className="text-[11px] bg-marca-suave text-marca-escura border border-marca-borda font-bold px-2.5 py-1 rounded-full">
                 CONECTADO
               </span>
             </div>

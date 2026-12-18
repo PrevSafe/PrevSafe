@@ -68,7 +68,7 @@ export const SSTDeadlineAlertBanner: React.FC<SSTDeadlineAlertBannerProps> = ({ 
               <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
                 Monitor de Prazos SST eSocial (SLA Ativo)
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-800 border border-amber-500/30">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-800 border border-amber-500/30">
                 {totalUrgent} alertas de vencimento
               </span>
             </div>
@@ -117,7 +117,7 @@ export const SSTDeadlineAlertBanner: React.FC<SSTDeadlineAlertBannerProps> = ({ 
                 <Stethoscope className="w-4 h-4 text-amber-700" />
                 <span>Exames ASO a Vencer / Vencidos ({urgentExams.length})</span>
               </span>
-              <span className="text-[10px] font-mono text-tinta-2">Evento S-2220</span>
+              <span className="text-[11px] font-mono text-tinta-2">Evento S-2220</span>
             </div>
 
             <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
@@ -130,15 +130,15 @@ export const SSTDeadlineAlertBanner: React.FC<SSTDeadlineAlertBannerProps> = ({ 
                   <div key={emp.id} className="p-2 bg-superficie rounded-xl border border-borda flex items-center justify-between">
                     <div>
                       <div className="font-semibold text-tinta">{emp.name}</div>
-                      <div className="text-[10px] text-tinta-2">{client?.trade_name || 'Cliente'} • {emp.job_title || emp.role_title}</div>
+                      <div className="text-[11px] text-tinta-2">{client?.trade_name || 'Cliente'} • {emp.job_title || emp.role_title}</div>
                     </div>
                     <div className="text-right">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full font-mono ${
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full font-mono ${
                         isOverdue ? 'bg-rose-500/20 text-rose-800 border border-rose-500/30' : 'bg-amber-500/20 text-amber-800 border border-amber-500/30'
                       }`}>
                         {isOverdue ? 'VENCIDO' : 'VENCE EM BREVE'}
                       </span>
-                      <div className="text-[10px] text-tinta-2 mt-0.5">
+                      <div className="text-[11px] text-tinta-2 mt-0.5">
                         {examDate ? formatDate(examDate) : '-'}
                       </div>
                     </div>
@@ -155,7 +155,7 @@ export const SSTDeadlineAlertBanner: React.FC<SSTDeadlineAlertBannerProps> = ({ 
                 <FileText className="w-4 h-4 text-teal-700" />
                 <span>Laudos e Documentos Técnicos no SLA ({urgentDocs.length})</span>
               </span>
-              <span className="text-[10px] font-mono text-tinta-2">PGR / PCMSO</span>
+              <span className="text-[11px] font-mono text-tinta-2">PGR / PCMSO</span>
             </div>
 
             <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
@@ -167,15 +167,15 @@ export const SSTDeadlineAlertBanner: React.FC<SSTDeadlineAlertBannerProps> = ({ 
                   <div key={os.id} className="p-2 bg-superficie rounded-xl border border-borda flex items-center justify-between">
                     <div>
                       <div className="font-semibold text-tinta font-mono">{os.os_number} - {os.title}</div>
-                      <div className="text-[10px] text-tinta-2">{client?.trade_name || 'Cliente'} • {os.technical_responsible_name}</div>
+                      <div className="text-[11px] text-tinta-2">{client?.trade_name || 'Cliente'} • {os.technical_responsible_name}</div>
                     </div>
                     <div className="text-right">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full font-mono ${
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full font-mono ${
                         isOverdue ? 'bg-rose-500/20 text-rose-800 border border-rose-500/30' : 'bg-teal-500/20 text-teal-800 border border-teal-500/30'
                       }`}>
                         {isOverdue ? 'SLA ESTOURADO' : 'PRÓXIMO DO SLA'}
                       </span>
-                      <div className="text-[10px] text-tinta-2 mt-0.5">{formatDate(os.due_date)}</div>
+                      <div className="text-[11px] text-tinta-2 mt-0.5">{formatDate(os.due_date)}</div>
                     </div>
                   </div>
                 );

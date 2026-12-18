@@ -135,7 +135,7 @@ export const ServiceWorkerManager: React.FC = () => {
       <div className="space-y-1 text-xs">
         <div className="flex items-center space-x-2">
           <span className="font-bold text-tinta">{isOnline ? 'Conectado à Rede' : 'Modo Offline Ativado'}</span>
-          <span className="text-[10px] font-mono bg-superficie-2 px-1.5 py-0.5 rounded text-teal-700 flex items-center gap-1">
+          <span className="text-[11px] font-mono bg-superficie-2 px-1.5 py-0.5 rounded text-teal-700 flex items-center gap-1">
             <Zap className="w-2.5 h-2.5 text-teal-700" />
             {swRegistered ? `Pré-cache Ativo ${latencyMs !== null ? `(${latencyMs}ms)` : ''}` : 'Cache Local'}
           </span>

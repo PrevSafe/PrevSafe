@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { 
   ShieldCheck, 
   Layers, 
@@ -123,37 +124,18 @@ export const SSTUnifiedEngineeringView: React.FC<SSTUnifiedEngineeringViewProps>
           subtitulo e acoes a direita. Antes era um cartao-banner que empilhava
           selo, paragrafo longo, seletor de cliente e seis mini-cartoes cinza
           dentro da mesma moldura -- o titulo da tela ficava no meio do bloco. */}
-      <div className="flex flex-wrap items-end justify-between gap-3.5">
-        <div className="min-w-0">
-          <div className="text-[10.5px] font-bold tracking-[0.11em] text-tinta-3">
-            ENGENHARIA &amp; HIGIENE OCUPACIONAL
-          </div>
-          <h1 className="font-titulo text-[26px] font-bold tracking-[-0.4px] text-tinta mt-1.5 mb-1 text-balance">
-            Engenharia SST &amp; Eventos eSocial
-          </h1>
-          <p className="text-[13px] text-tinta-2 max-w-2xl">
-            {nomeDoCliente} · hierarquia, inventário de riscos, exames, trabalhadores
-            e os XMLs do eSocial (S-2210, S-2220, S-2240).
-          </p>
-        </div>
-
-        {/* O seletor de EMPRESA saiu daqui: repetia a pilula da barra
-            superior, que ja troca a empresa pela janela "Localizar empresas".
-            Qual empresa esta em uso continua escrito no subtitulo logo acima. */}
-        <div className="flex flex-wrap items-end gap-2.5">
-          {onNavigate && (
-            <button
-              type="button"
-              id="nav-to-esocial-robot-btn"
-              onClick={() => onNavigate('esocial')}
-              className="h-[38px] inline-flex items-center gap-1.5 rounded-[9px] border border-borda bg-superficie px-3.5 text-[13px] font-semibold text-tinta hover:bg-superficie-2 transition"
-            >
-              Painel de transmissão eSocial
-              <ArrowRight className="w-[15px] h-[15px]" />
-            </button>
-          )}
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Engenharia e higiene ocupacional"
+        titulo="Engenharia SST"
+        subtitulo={`${nomeDoCliente} · hierarquia, inventário de riscos, exames, trabalhadores e os XMLs do eSocial (S-2210, S-2220, S-2240).`}
+        acoes={
+          onNavigate && (
+            <Botao id="nav-to-esocial-robot-btn" icone={ArrowRight} onClick={() => onNavigate('esocial')}>
+              Painel eSocial
+            </Botao>
+          )
+        }
+      />
 
       {/* Os seis cartoes de numeros sairam daqui a pedido do Gean, para
           economizar tela. No celular eles ocupavam a altura toda antes das
@@ -191,7 +173,7 @@ export const SSTUnifiedEngineeringView: React.FC<SSTUnifiedEngineeringViewProps>
               <Icone className={`w-[18px] h-[18px] shrink-0 ${ativa ? 'text-marca-clara' : 'text-tinta-3'}`} />
               <span className="min-w-0">
                 <span className={`block text-[14px] leading-tight ${ativa ? 'font-bold' : 'font-semibold'}`}>{aba.nome}</span>
-                <span className={`block text-[10px] uppercase tracking-wider leading-tight mt-0.5 ${ativa ? 'text-[#A8C4CC]' : 'text-tinta-3'}`}>{aba.nota}</span>
+                <span className={`block text-[11px] uppercase tracking-wider leading-tight mt-0.5 ${ativa ? 'text-[#A8C4CC]' : 'text-tinta-3'}`}>{aba.nota}</span>
               </span>
             </button>
           );

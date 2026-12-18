@@ -907,7 +907,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     <div className="flex items-start justify-between">
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                          <span className={`text-[11px] font-mono font-bold px-1.5 py-0.5 rounded ${
                             isSelected ? 'bg-marca-escura text-white' : 'bg-superficie-2 text-tinta'
                           }`}>
                             {ghe.code}
@@ -939,7 +939,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] text-tinta-2 mt-2 pt-2 border-t border-borda">
+                    <div className="flex items-center justify-between text-[11px] text-tinta-2 mt-2 pt-2 border-t border-borda">
                       <span>Riscos caracterizados: <strong className="text-teal-700">{riskCount}</strong></span>
                       <span className="flex items-center gap-1">
                         Ver Inventário <ChevronRight className="w-3 h-3" />
@@ -1065,11 +1065,11 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                             {/* Ergonomico e acidente nao tem codigo na Tabela 24: o selo
                                 saia "Tabela 24:" vazio. */}
                             {risk.risk_code_table_24 && (
-                              <span className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-800 text-[10px] font-bold font-mono rounded">
+                              <span className="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-800 text-[11px] font-bold font-mono rounded">
                                 Tabela 24: {risk.risk_code_table_24}
                               </span>
                             )}
-                            <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[10px] font-semibold rounded">
+                            <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[11px] font-semibold rounded">
                               {risk.risk_category}
                             </span>
                             <span className="text-[15px] font-bold text-tinta leading-tight">{risk.agent_name}</span>
@@ -1082,23 +1082,23 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                             return (
                               <div className="flex items-center gap-1.5 flex-wrap pt-0.5" title="Situação do risco no plano de ação do PGR (aba 2.1)">
                                 {plano.total === 0 ? (
-                                  <span className="px-1.5 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-800 text-[10px] font-semibold rounded">
+                                  <span className="px-1.5 py-0.5 bg-amber-500/10 border border-amber-500/30 text-amber-800 text-[11px] font-semibold rounded">
                                     sem ação no plano
                                   </span>
                                 ) : (
                                   <>
                                     {plano.aceitas > 0 && (
-                                      <span className="px-1.5 py-0.5 bg-marca-suave border border-marca-borda text-marca-escura text-[10px] font-semibold rounded">
+                                      <span className="px-1.5 py-0.5 bg-marca-suave border border-marca-borda text-marca-escura text-[11px] font-semibold rounded">
                                         {plano.aceitas} ação(ões) aceita(s)
                                       </span>
                                     )}
                                     {plano.sugeridas > 0 && (
-                                      <span className="px-1.5 py-0.5 bg-teal-500/10 border border-teal-500/30 text-teal-800 text-[10px] font-semibold rounded">
+                                      <span className="px-1.5 py-0.5 bg-teal-500/10 border border-teal-500/30 text-teal-800 text-[11px] font-semibold rounded">
                                         {plano.sugeridas} sugestão(ões)
                                       </span>
                                     )}
                                     {plano.atrasadas > 0 && (
-                                      <span className="px-1.5 py-0.5 bg-rose-500/10 border border-rose-500/30 text-rose-700 text-[10px] font-semibold rounded">
+                                      <span className="px-1.5 py-0.5 bg-rose-500/10 border border-rose-500/30 text-rose-700 text-[11px] font-semibold rounded">
                                         {plano.atrasadas} atrasada(s)
                                       </span>
                                     )}
@@ -1138,7 +1138,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                           const t = travessiaDoRisco(risk);
                           return (
                             <div className="bg-superficie p-2 rounded border border-borda">
-                              <span className="text-[10px] text-tinta-2 block font-semibold">Avaliação</span>
+                              <span className="text-[11px] text-tinta-2 block font-semibold">Avaliação</span>
                               <span className="font-bold text-tinta">{risk.evaluation_type}</span>
                               {risk.measured_value && (
                                 <span className="text-[11px] text-teal-700 block font-mono">
@@ -1163,11 +1163,11 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                           const c = classificarRisco(risk.severity, risk.probability);
                           return (
                             <div className="bg-superficie p-2 rounded border border-borda">
-                              <span className="text-[10px] text-tinta-2 block font-semibold">Matriz de Risco</span>
+                              <span className="text-[11px] text-tinta-2 block font-semibold">Matriz de Risco</span>
                               {c ? (
                                 <>
                                   <span className="font-bold text-amber-700">{c.rotulo}</span>
-                                  <span className="text-[10px] text-tinta-2 block">
+                                  <span className="text-[11px] text-tinta-2 block">
                                     S{c.severidade} × P{c.probabilidade} = {c.score}
                                   </span>
                                 </>
@@ -1179,14 +1179,14 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                         })()}
 
                         <div className="bg-superficie p-2 rounded border border-borda">
-                          <span className="text-[10px] text-tinta-2 block font-semibold">EPI / EPC</span>
+                          <span className="text-[11px] text-tinta-2 block font-semibold">EPI / EPC</span>
                           <span className="text-tinta block text-[11px]">
                             {/* `|| 'Sim'` saia como "CA Sim". */}
                             {risk.epi_required
                               ? `EPI: CA ${risk.epis?.[0]?.ca_number || 'não informado'}`
                               : 'EPI: Não'}
                           </span>
-                          <span className="text-[10px] text-tinta-2 block">
+                          <span className="text-[11px] text-tinta-2 block">
                             {/* "Ativo" nao dizia se a eficacia foi aferida. */}
                             EPC: {risk.epc_implemented
                               ? (risk.epc_effective ? 'implantado, eficaz (aferido)' : 'implantado')
@@ -1195,13 +1195,13 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                         </div>
 
                         <div className="bg-superficie p-2 rounded border border-borda">
-                          <span className="text-[10px] text-tinta-2 block font-semibold">LTCAT / GFIP</span>
+                          <span className="text-[11px] text-tinta-2 block font-semibold">LTCAT / GFIP</span>
                           {/* `|| '00'` dizia "sem exposicao" de risco sem codigo informado,
                               e "Sem Aposentadoria" saia para todo risco sem o campo. */}
                           <span className="font-mono text-tinta block text-[11px]">
                             GFIP: {risk.gfip_code || <span className="font-sans text-amber-700">não informado</span>}
                           </span>
-                          <span className="text-[10px] block font-semibold">
+                          <span className="text-[11px] block font-semibold">
                             {risk.special_retirement_applies || GFIP_QUE_ENSEJA.includes(risk.gfip_code || '')
                               ? <span className="text-rose-700">Aposentadoria especial</span>
                               : risk.gfip_code
@@ -1428,7 +1428,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                         <span className="block text-xs font-bold">
                           {op.sigla} — {op.rotulo}
                         </span>
-                        <span className="block text-[10px] leading-tight mt-0.5 opacity-80">
+                        <span className="block text-[11px] leading-tight mt-0.5 opacity-80">
                           {op.ajuda}
                         </span>
                       </button>
@@ -1659,7 +1659,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                             )}
                           </div>
                         ) : (
-                          <p className="text-[10px] text-tinta-2 mt-1">{PGR_SEVERIDADE_CABECALHO}</p>
+                          <p className="text-[11px] text-tinta-2 mt-1">{PGR_SEVERIDADE_CABECALHO}</p>
                         )}
                       </div>
 
@@ -1683,7 +1683,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                         </select>
                         {escala ? (
                           <>
-                            <p className="text-[10px] text-tinta-2 mt-1">Tabela: {escala.titulo}</p>
+                            <p className="text-[11px] text-tinta-2 mt-1">Tabela: {escala.titulo}</p>
                             {linhaP && (
                               <div className="text-[11px] text-tinta mt-1 space-y-0.5 break-words">
                                 {escala.colunas.map((col, i) => (
@@ -1797,7 +1797,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                 <div>
                   <h3 className="text-base font-bold text-tinta flex items-center gap-2">
                     Buscar Riscos no Catálogo Global (Tabela 24)
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/20 text-teal-800 border border-teal-500/30">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-500/20 text-teal-800 border border-teal-500/30">
                       eSocial & NRs
                     </span>
                   </h3>
@@ -1874,7 +1874,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     }`}
                   >
                     <span className="block font-semibold">GHE Atual</span>
-                    <span className="text-[10px] text-tinta-2 truncate block">{activeGhe?.name || 'N/A'}</span>
+                    <span className="text-[11px] text-tinta-2 truncate block">{activeGhe?.name || 'N/A'}</span>
                   </button>
 
                   <button
@@ -1892,7 +1892,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     }`}
                   >
                     <span className="block font-semibold">Vários GHEs</span>
-                    <span className="text-[10px] text-tinta-2">{clientGhes.length} GHEs disponíveis</span>
+                    <span className="text-[11px] text-tinta-2">{clientGhes.length} GHEs disponíveis</span>
                   </button>
 
                   <button
@@ -1905,7 +1905,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     }`}
                   >
                     <span className="block font-semibold">Cargo Específico</span>
-                    <span className="text-[10px] text-tinta-2">Mapeamento direto</span>
+                    <span className="text-[11px] text-tinta-2">Mapeamento direto</span>
                   </button>
 
                   <button
@@ -1918,7 +1918,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     }`}
                   >
                     <span className="block font-semibold">Árvore de Setores</span>
-                    <span className="text-[10px] text-tinta-2">Hierarquia completa</span>
+                    <span className="text-[11px] text-tinta-2">Hierarquia completa</span>
                   </button>
                 </div>
 
@@ -1944,7 +1944,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                               className="rounded border-borda text-teal-700 focus:ring-teal-500"
                             />
                             <span className="text-tinta font-semibold truncate">{g.name}</span>
-                            <span className="text-tinta-2 font-mono text-[10px]">({g.code})</span>
+                            <span className="text-tinta-2 font-mono text-[11px]">({g.code})</span>
                           </label>
                         );
                       })}
@@ -1973,7 +1973,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                               className="rounded border-borda text-teal-700 focus:ring-teal-500"
                             />
                             <span className="text-tinta font-semibold truncate">{job.name}</span>
-                            <span className="text-tinta-2 text-[10px]">CBO: {job.cbo || 'N/A'}</span>
+                            <span className="text-tinta-2 text-[11px]">CBO: {job.cbo || 'N/A'}</span>
                           </label>
                         );
                       })}
@@ -2002,7 +2002,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                               className="rounded border-borda text-teal-700 focus:ring-teal-500"
                             />
                             <span className="text-tinta font-semibold truncate">{sec.name}</span>
-                            <span className="text-tinta-2 text-[10px]">({sec.code})</span>
+                            <span className="text-tinta-2 text-[11px]">({sec.code})</span>
                           </label>
                         );
                       })}
@@ -2045,7 +2045,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                         type="button"
                         onClick={() => setSelectedCatalogRiskIds(prev => prev.filter(id => id !== item.id))}
                         title="Desmarcar"
-                        className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-500/40 text-teal-700 hover:text-tinta text-[10px] font-semibold"
+                        className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-500/40 text-teal-700 hover:text-tinta text-[11px] font-semibold"
                       >
                         <span className="truncate max-w-[220px]">{item.name}</span>
                         <X className="w-3 h-3 flex-shrink-0" />
@@ -2102,11 +2102,11 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                         <div className="flex-1 min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             {codigo && (
-                              <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-superficie-2 text-amber-700 border border-borda">
+                              <span className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-superficie-2 text-amber-700 border border-borda">
                                 {codigo}
                               </span>
                             )}
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-superficie-2 text-tinta">
+                            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-superficie-2 text-tinta">
                               {item.group}
                             </span>
                             <span className="text-tinta font-bold text-xs">
@@ -2120,7 +2120,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                             </p>
                           )}
 
-                          <div className="flex items-center gap-2 flex-wrap text-[10px] text-tinta-2 pt-0.5">
+                          <div className="flex items-center gap-2 flex-wrap text-[11px] text-tinta-2 pt-0.5">
                             {item.tolerance_limit_reference && (
                               <span className="bg-fundo px-1.5 py-0.5 rounded border border-borda">
                                 LT: {item.tolerance_limit_reference}
@@ -2302,7 +2302,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                       }`}
                     >
                       <span className="block font-semibold truncate">{preset.name}</span>
-                      <span className="text-[10px] text-tinta-2">Cód {preset.code} ({preset.standard})</span>
+                      <span className="text-[11px] text-tinta-2">Cód {preset.code} ({preset.standard})</span>
                     </button>
                   ))}
                 </div>
@@ -2381,7 +2381,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     }`}
                   >
                     <span className="block font-semibold">Todos os GHEs</span>
-                    <span className="text-[10px] text-tinta-2">{clientGhes.length} GHEs</span>
+                    <span className="text-[11px] text-tinta-2">{clientGhes.length} GHEs</span>
                   </button>
 
                   <button
@@ -2394,7 +2394,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     }`}
                   >
                     <span className="block font-semibold">GHEs Específicos</span>
-                    <span className="text-[10px] text-tinta-2">Seleção múltipla</span>
+                    <span className="text-[11px] text-tinta-2">Seleção múltipla</span>
                   </button>
 
                   <button
@@ -2407,7 +2407,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     }`}
                   >
                     <span className="block font-semibold">Cargos / Funções</span>
-                    <span className="text-[10px] text-tinta-2">Por cargo da hierarquia</span>
+                    <span className="text-[11px] text-tinta-2">Por cargo da hierarquia</span>
                   </button>
 
                   <button
@@ -2420,7 +2420,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     }`}
                   >
                     <span className="block font-semibold">Apenas GHE Atual</span>
-                    <span className="text-[10px] text-tinta-2">{activeGhe?.name || 'N/A'}</span>
+                    <span className="text-[11px] text-tinta-2">{activeGhe?.name || 'N/A'}</span>
                   </button>
                 </div>
 
@@ -2451,7 +2451,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                               className="rounded border-borda text-teal-700 focus:ring-teal-500"
                             />
                             <span className="text-tinta font-semibold truncate">{g.name}</span>
-                            <span className="text-tinta-2 font-mono text-[10px]">({g.code})</span>
+                            <span className="text-tinta-2 font-mono text-[11px]">({g.code})</span>
                           </label>
                         );
                       })}
@@ -2486,7 +2486,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                               className="rounded border-borda text-teal-700 focus:ring-teal-500"
                             />
                             <span className="text-tinta font-semibold truncate">{job.name}</span>
-                            <span className="text-tinta-2 text-[10px]">CBO: {job.cbo || 'N/A'}</span>
+                            <span className="text-tinta-2 text-[11px]">CBO: {job.cbo || 'N/A'}</span>
                           </label>
                         );
                       })}

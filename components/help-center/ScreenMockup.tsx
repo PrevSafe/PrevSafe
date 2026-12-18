@@ -42,10 +42,10 @@ export const ScreenMockup: React.FC<ScreenMockupProps> = ({ step, activeNumber }
         </div>
 
         <div className="flex items-center space-x-2">
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-superficie-2 text-tinta border border-borda font-mono">
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-superficie-2 text-tinta border border-borda font-mono">
             {screenType === 'PWA' ? '📱 Mobile PWA' : '💻 Web App'}
           </span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura font-bold border border-marca-borda">
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura font-bold border border-marca-borda">
             Print Ilustrado Passo {step.stepNumber}
           </span>
         </div>
@@ -90,14 +90,14 @@ export const ScreenMockup: React.FC<ScreenMockupProps> = ({ step, activeNumber }
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-semibold text-tinta">{item.label}</span>
                     {item.status && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura font-medium">
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura font-medium">
                         {item.status}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-tinta-2 font-mono">{item.value}</p>
                   {item.badge && (
-                    <span className="inline-block mt-2 text-[10px] px-2 py-0.5 bg-teal-500/20 text-teal-800 rounded font-sans border border-teal-500/30">
+                    <span className="inline-block mt-2 text-[11px] px-2 py-0.5 bg-teal-500/20 text-teal-800 rounded font-sans border border-teal-500/30">
                       {item.badge}
                     </span>
                   )}

@@ -255,7 +255,7 @@ export function LocalizarEmpresas({ onNavigate }: Props) {
                 {['CÓD.', 'EMPRESA', 'INSCRIÇÃO', 'UNID.'].map((h) => (
                   <th
                     key={h}
-                    className={`text-left text-[10px] font-bold tracking-[0.08em] text-tinta-3 px-4 py-2.5 border-y border-borda ${
+                    className={`text-left text-[11px] font-bold tracking-[0.08em] text-tinta-3 px-4 py-2.5 border-y border-borda ${
                       h === 'UNID.' ? 'text-right' : ''
                     }`}
                   >
@@ -300,17 +300,17 @@ export function LocalizarEmpresas({ onNavigate }: Props) {
                       )}
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         {ehPrincipal && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold rounded-full px-2 py-0.5 bg-amber-50 text-amber-800">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold rounded-full px-2 py-0.5 bg-amber-50 text-amber-800">
                             <Star className="w-3 h-3" /> Principal
                           </span>
                         )}
                         {emUso && (
-                          <span className="text-[10px] font-bold rounded-full px-2 py-0.5 bg-marca-suave text-marca-escura">
+                          <span className="text-[11px] font-bold rounded-full px-2 py-0.5 bg-marca-suave text-marca-escura">
                             Em uso
                           </span>
                         )}
                         {cliente.status !== 'ACTIVE' && (
-                          <span className="text-[10px] font-bold rounded-full px-2 py-0.5 bg-superficie-2 text-tinta-2 border border-borda">
+                          <span className="text-[11px] font-bold rounded-full px-2 py-0.5 bg-superficie-2 text-tinta-2 border border-borda">
                             {cliente.status === 'PROSPECT' ? 'Prospect' : 'Inativa'}
                           </span>
                         )}

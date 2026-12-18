@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDaOrdemDeServico, estadoDoContrato } from '@/components/ui/estados';
 import { 
   FinancialTransaction, 
   FinancialTransactionType, 
@@ -382,60 +384,36 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* Header & Title */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-superficie p-5 rounded-2xl border border-borda backdrop-blur-md">
-        <div>
-          <div className="flex items-center space-x-3">
-            <div className="bg-marca w-10 h-10 rounded-xl flex items-center justify-center shadow-sm">
-              <DollarSign className="w-6 h-6 text-tinta" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-tinta tracking-tight flex items-center space-x-2">
-                <span>Gestão Financeira & Fluxo de Caixa</span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-mono">
-                  PrevSafe Finance
-                </span>
-              </h1>
-              <p className="text-xs text-tinta-2">
-                Contas a pagar, contas a receber, DRE gerencial de SST e conciliação de contratos (MRR).
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Global Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => handleOpenNewModal('RECEIVABLE')}
-            className="px-3.5 py-2 rounded-xl bg-marca-escura hover:opacity-90 text-white text-xs font-semibold shadow-sm flex items-center space-x-1.5 transition active:scale-95 touch-manipulation"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Nova Receita</span>
-          </button>
-          <button
-            onClick={() => handleOpenNewModal('PAYABLE')}
-            className="px-3.5 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm flex items-center space-x-1.5 transition active:scale-95 touch-manipulation"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Nova Despesa</span>
-          </button>
-          <button
-            onClick={handleBatchContractBilling}
-            className="px-3.5 py-2 rounded-xl bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda text-xs font-semibold flex items-center space-x-1.5 transition active:scale-95 touch-manipulation"
-            title="Gera cobranças de mensalidade de todos os contratos SST ativos"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-teal-700" />
-            <span>Faturar Contratos (MRR)</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Comercial e financeiro"
+        titulo="Fluxo de caixa"
+        subtitulo="Contas a receber, a pagar e o resultado do mês. A mensalidade dos contratos entra pelo faturamento."
+        acoes={
+          <>
+            <Botao id="btn-new-receivable" variante="primario" icone={Plus} onClick={() => handleOpenNewModal('RECEIVABLE')}>
+              Nova receita
+            </Botao>
+            <Botao id="btn-new-payable" icone={Plus} onClick={() => handleOpenNewModal('PAYABLE')}>
+              Nova despesa
+            </Botao>
+            <Botao
+              id="btn-batch-contract-billing"
+              icone={RefreshCw}
+              onClick={handleBatchContractBilling}
+              title="Gera a cobrança da mensalidade de todos os contratos ativos"
+            >
+              Faturar contratos
+            </Botao>
+          </>
+        }
+      />
 
       {/* KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         {/* Saldo Atual */}
         <div className="bg-superficie p-3.5 rounded-xl border border-borda relative overflow-hidden group hover:border-marca-escura transition">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-tinta-2 uppercase tracking-wider">Saldo em Caixa</span>
+            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Saldo em Caixa</span>
             <div className="w-6 h-6 rounded-lg bg-marca-suave border border-marca-borda flex items-center justify-center">
               <DollarSign className="w-3.5 h-3.5 text-marca-escura" />
             </div>
@@ -444,7 +422,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             <div className="text-lg font-bold text-marca-escura tracking-tight">
               {formatCurrency(cashFlowSummary.current_balance)}
             </div>
-            <div className="mt-0.5 flex items-center space-x-1 text-[10px] text-tinta-2">
+            <div className="mt-0.5 flex items-center space-x-1 text-[11px] text-tinta-2">
               <span className="text-marca-escura font-semibold flex items-center">
                 <ArrowUpRight className="w-3 h-3" /> +14.2%
               </span>
@@ -456,7 +434,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
         {/* A Receber no Mês */}
         <div className="bg-superficie p-3.5 rounded-xl border border-borda relative overflow-hidden group hover:border-teal-500/40 transition">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-tinta-2 uppercase tracking-wider">A Receber (Mês)</span>
+            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">A Receber (Mês)</span>
             <div className="w-6 h-6 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center">
               <TrendingUp className="w-3.5 h-3.5 text-teal-700" />
             </div>
@@ -465,7 +443,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             <div className="text-lg font-bold text-teal-700 tracking-tight">
               {formatCurrency(cashFlowSummary.total_receivable_month)}
             </div>
-            <div className="mt-0.5 text-[10px] text-tinta-2 truncate">
+            <div className="mt-0.5 text-[11px] text-tinta-2 truncate">
               Realizado: <span className="text-marca-escura font-medium">{formatCurrency(cashFlowSummary.received_month)}</span>
             </div>
           </div>
@@ -474,7 +452,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
         {/* A Pagar no Mês */}
         <div className="bg-superficie p-3.5 rounded-xl border border-borda relative overflow-hidden group hover:border-rose-500/40 transition">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-tinta-2 uppercase tracking-wider">A Pagar (Mês)</span>
+            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">A Pagar (Mês)</span>
             <div className="w-6 h-6 rounded-lg bg-rose-500/10 border border-rose-500/30 flex items-center justify-center">
               <TrendingDown className="w-3.5 h-3.5 text-rose-700" />
             </div>
@@ -483,7 +461,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             <div className="text-lg font-bold text-rose-700 tracking-tight">
               {formatCurrency(cashFlowSummary.total_payable_month)}
             </div>
-            <div className="mt-0.5 text-[10px] text-tinta-2 truncate">
+            <div className="mt-0.5 text-[11px] text-tinta-2 truncate">
               Quitado: <span className="text-tinta font-medium">{formatCurrency(cashFlowSummary.paid_month)}</span>
             </div>
           </div>
@@ -495,7 +473,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
           className="bg-superficie p-3.5 rounded-xl border border-borda hover:border-marca-escura transition cursor-pointer group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-tinta-2 uppercase tracking-wider">Conciliação</span>
+            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Conciliação</span>
             <div className="w-6 h-6 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center">
               <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
             </div>
@@ -505,7 +483,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
               <span>{cashFlowSummary.reconciled_count || 0}</span>
               <span className="text-xs text-tinta-2 font-normal">/ {transactions.length} auditados</span>
             </div>
-            <div className="mt-0.5 text-[10px] text-amber-700 truncate">
+            <div className="mt-0.5 text-[11px] text-amber-700 truncate">
               {cashFlowSummary.pending_reconciliation_count || 0} pendentes de extrato
             </div>
           </div>
@@ -517,7 +495,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
           className="bg-superficie p-3.5 rounded-xl border border-borda hover:border-amber-500/60 transition cursor-pointer group relative overflow-hidden"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-tinta-2 uppercase tracking-wider">Alertas Vencimento</span>
+            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Alertas Vencimento</span>
             <div className="w-6 h-6 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
               <BellRing className="w-3.5 h-3.5 text-amber-700" />
             </div>
@@ -527,7 +505,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
               <span>{cashFlowSummary.due_soon_count || 0}</span>
               <span className="text-xs text-tinta-2 font-normal">a vencer (5d)</span>
             </div>
-            <div className="mt-0.5 text-[10px] text-rose-700 truncate font-semibold">
+            <div className="mt-0.5 text-[11px] text-rose-700 truncate font-semibold">
               {cashFlowSummary.overdue_count || 0} títulos em atraso
             </div>
           </div>
@@ -536,7 +514,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
         {/* Inadimplência & Atrasos */}
         <div className="bg-superficie p-3.5 rounded-xl border border-borda relative overflow-hidden group hover:border-amber-500/40 transition">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-tinta-2 uppercase tracking-wider">Inadimplência</span>
+            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Inadimplência</span>
             <div className="w-6 h-6 rounded-lg bg-rose-500/10 border border-rose-500/30 flex items-center justify-center">
               <AlertTriangle className="w-3.5 h-3.5 text-rose-700" />
             </div>
@@ -545,7 +523,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             <div className="text-lg font-bold text-rose-700 tracking-tight">
               {cashFlowSummary.default_rate_percent}%
             </div>
-            <div className="mt-0.5 text-[10px] text-tinta-2 truncate">
+            <div className="mt-0.5 text-[11px] text-tinta-2 truncate">
               Vencidos: <span className="text-rose-700 font-semibold">{formatCurrency(cashFlowSummary.overdue_receivables)}</span>
             </div>
           </div>
@@ -938,19 +916,19 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                           <td className="py-3 px-4 whitespace-nowrap">
                             <div className="flex flex-col space-y-1">
                               {isPaid && (
-                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-marca-suave text-marca-escura border border-marca-borda w-fit">
+                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-marca-suave text-marca-escura border border-marca-borda w-fit">
                                   <CheckCircle2 className="w-3 h-3 text-marca-escura" />
                                   <span>{tx.type === 'RECEIVABLE' ? 'Recebido' : 'Pago'}</span>
                                 </span>
                               )}
                               {isOverdue && (
-                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-800 border border-rose-500/30 w-fit">
+                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-800 border border-rose-500/30 w-fit">
                                   <AlertTriangle className="w-3 h-3 text-rose-700" />
                                   <span>Vencido</span>
                                 </span>
                               )}
                               {isPending && (
-                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/15 text-teal-800 border border-teal-500/30 w-fit">
+                                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-500/15 text-teal-800 border border-teal-500/30 w-fit">
                                   <Clock className="w-3 h-3 text-teal-700" />
                                   <span>A Vencer</span>
                                 </span>
@@ -973,7 +951,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                                     showNotification(`↩️ Título "${tx.title}" reaberto como PENDENTE.`);
                                   }
                                 }}
-                                className={`text-[9px] font-medium underline transition text-left ${
+                                className={`text-[11px] font-medium underline transition text-left ${
                                   isPaid ? 'text-tinta-2 hover:text-amber-700' : 'text-marca-escura hover:text-marca-escura'
                                 }`}
                               >
@@ -987,7 +965,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                             {reconStatus === 'RECONCILED' && (
                               <button
                                 onClick={() => setSelectedTxForReconciliation(tx)}
-                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-teal-500/10 text-teal-800 border border-teal-500/30 hover:bg-teal-500/20 transition"
+                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-teal-500/10 text-teal-800 border border-teal-500/30 hover:bg-teal-500/20 transition"
                                 title="Conciliado com extrato. Clique para ver detalhes"
                               >
                                 <CheckCheck className="w-3 h-3 text-teal-700" />
@@ -997,7 +975,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                             {reconStatus === 'PENDING_RECONCILIATION' && (
                               <button
                                 onClick={() => setSelectedTxForReconciliation(tx)}
-                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-500/10 text-amber-800 border border-amber-500/30 hover:bg-amber-500/20 transition"
+                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/10 text-amber-800 border border-amber-500/30 hover:bg-amber-500/20 transition"
                                 title="Pendente de conciliação bancária. Clique para conciliar"
                               >
                                 <Clock className="w-3 h-3 text-amber-700" />
@@ -1007,7 +985,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                             {reconStatus === 'DISCREPANCY' && (
                               <button
                                 onClick={() => setSelectedTxForReconciliation(tx)}
-                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-rose-500/10 text-rose-800 border border-rose-500/30 hover:bg-rose-500/20 transition"
+                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-500/10 text-rose-800 border border-rose-500/30 hover:bg-rose-500/20 transition"
                                 title="Divergência de valor identificada no extrato"
                               >
                                 <AlertTriangle className="w-3 h-3 text-rose-700" />
@@ -1017,13 +995,13 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                             {reconStatus === 'UNRECONCILED' && (
                               <button
                                 onClick={() => setSelectedTxForReconciliation(tx)}
-                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-superficie-2 text-tinta-2 border border-borda hover:bg-superficie-3 transition"
+                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-superficie-2 text-tinta-2 border border-borda hover:bg-superficie-3 transition"
                               >
                                 <span>Não conciliado</span>
                               </button>
                             )}
                             {tx.reconciled_at && (
-                              <div className="text-[9px] text-tinta-2 font-mono mt-0.5">
+                              <div className="text-[11px] text-tinta-2 font-mono mt-0.5">
                                 Ref: {tx.reconciliation_ref || 'OK'}
                               </div>
                             )}
@@ -1075,7 +1053,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                               <span>{formatDate(tx.due_date)}</span>
                             </div>
                             {tx.payment_date && (
-                              <div className="text-[10px] text-marca-escura font-mono mt-0.5">
+                              <div className="text-[11px] text-marca-escura font-mono mt-0.5">
                                 Pago em: {formatDate(tx.payment_date)}
                               </div>
                             )}
@@ -1089,7 +1067,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                               {tx.type === 'RECEIVABLE' ? '+' : '-'} {formatCurrency(tx.final_amount)}
                             </div>
                             {tx.discount ? (
-                              <div className="text-[10px] text-tinta-2">Desc: -{formatCurrency(tx.discount)}</div>
+                              <div className="text-[11px] text-tinta-2">Desc: -{formatCurrency(tx.discount)}</div>
                             ) : null}
                           </td>
 
@@ -1396,9 +1374,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                     <div>
                       <div className="flex items-center justify-between text-xs font-mono text-tinta-2 mb-1">
                         <span>{contract.contract_number}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda text-[10px]">
-                          {contract.status}
-                        </span>
+                        <Estado tom={estadoDoContrato(contract).tom}>{estadoDoContrato(contract).rotulo}</Estado>
                       </div>
                       <h4 className="text-sm font-bold text-tinta truncate" title={contract.title}>
                         {contract.title}
@@ -1411,7 +1387,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
 
                     <div className="mt-4 pt-3 border-t border-borda flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] text-tinta-2 uppercase font-semibold">Valor do Contrato</span>
+                        <span className="text-[11px] text-tinta-2 uppercase font-semibold">Valor do Contrato</span>
                         <div className="font-bold text-sm text-marca-escura font-mono">
                           {formatCurrency(contract.total_value)}
                         </div>
@@ -1458,9 +1434,9 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                     <div>
                       <div className="flex items-center justify-between text-xs font-mono text-tinta-2 mb-1">
                         <span>{os.os_number}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/30 text-[10px]">
-                          {os.status}
-                        </span>
+                        <Estado tom={estadoDaOrdemDeServico(os).tom}>
+                          {estadoDaOrdemDeServico(os).rotulo}
+                        </Estado>
                       </div>
                       <h4 className="text-sm font-bold text-tinta truncate" title={os.title}>
                         {os.title}
@@ -1473,7 +1449,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
 
                     <div className="mt-4 pt-3 border-t border-borda flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] text-tinta-2 uppercase font-semibold">Serviço Técnico</span>
+                        <span className="text-[11px] text-tinta-2 uppercase font-semibold">Serviço Técnico</span>
                         <div className="font-bold text-sm text-marca-escura font-mono">
                           {formatCurrency(3500)}
                         </div>
@@ -1852,21 +1828,21 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                 </div>
                 <div className="text-right font-mono">
                   <div className="text-xs font-bold text-marca-escura">{selectedTxForReceipt.document_number || 'FAT-2026-0091'}</div>
-                  <div className="text-[10px] text-tinta-2">Emissão: {formatDate(selectedTxForReceipt.created_at)}</div>
-                  <div className="text-[10px] text-tinta-2">Vencimento: {formatDate(selectedTxForReceipt.due_date)}</div>
+                  <div className="text-[11px] text-tinta-2">Emissão: {formatDate(selectedTxForReceipt.created_at)}</div>
+                  <div className="text-[11px] text-tinta-2">Vencimento: {formatDate(selectedTxForReceipt.due_date)}</div>
                 </div>
               </div>
 
               {/* Client Info */}
               <div className="p-3.5 rounded-xl bg-superficie border border-borda space-y-1">
-                <div className="text-[10px] text-tinta-2 uppercase font-semibold">Tomador dos Serviços (Cliente)</div>
+                <div className="text-[11px] text-tinta-2 uppercase font-semibold">Tomador dos Serviços (Cliente)</div>
                 <div className="font-bold text-sm text-tinta">{selectedTxForReceipt.client_name}</div>
                 <div className="text-tinta-2 text-[11px]">Unidade / Contrato: Gestão Integrada de Segurança e Saúde Ocupacional</div>
               </div>
 
               {/* Service Description */}
               <div className="space-y-2">
-                <div className="text-[10px] text-tinta-2 uppercase font-semibold">Detalhamento dos Serviços SST</div>
+                <div className="text-[11px] text-tinta-2 uppercase font-semibold">Detalhamento dos Serviços SST</div>
                 <div className="p-3 rounded-xl bg-superficie border border-borda flex items-center justify-between">
                   <div>
                     <div className="font-bold text-tinta">{selectedTxForReceipt.title}</div>
@@ -1902,7 +1878,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
               </div>
 
               {/* Footer */}
-              <div className="pt-3 border-t border-borda text-[10px] text-tinta-2 text-center">
+              <div className="pt-3 border-t border-borda text-[11px] text-tinta-2 text-center">
                 Documento emitido eletronicamente pela plataforma PrevSafe SST. Válido para prestação de contas fiscais e contratuais.
               </div>
             </div>

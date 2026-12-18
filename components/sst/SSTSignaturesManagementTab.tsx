@@ -406,7 +406,7 @@ export const SSTSignaturesManagementTab: React.FC<SSTSignaturesManagementTabProp
                         <span className="font-mono text-xs font-bold px-2 py-0.5 bg-fundo text-teal-700 border border-borda rounded-full">
                           {envelope.document_number}
                         </span>
-                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                           isSigned ? 'bg-marca-suave text-marca-escura border-marca-borda' :
                           isRejected ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' :
                           'bg-amber-500/10 text-amber-800 border-amber-500/20 animate-pulse'
@@ -478,7 +478,7 @@ export const SSTSignaturesManagementTab: React.FC<SSTSignaturesManagementTabProp
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] font-mono border-t border-borda pt-1.5 text-tinta-2">
+                        <div className="flex items-center justify-between text-[11px] font-mono border-t border-borda pt-1.5 text-tinta-2">
                           <span>CPF: {signer.cpf}</span>
                           <span className={signerIsSigned ? 'text-marca-escura font-bold' : signerIsRejected ? 'text-rose-700' : 'text-amber-700'}>
                             {signerIsSigned ? 'Assinado' : signerIsRejected ? 'Recusado' : 'Pendente'}
@@ -637,7 +637,7 @@ export const SSTSignaturesManagementTab: React.FC<SSTSignaturesManagementTabProp
                       <div>
                         <div className="flex items-center space-x-2">
                           <span className="font-bold text-tinta">{signer.name}</span>
-                          <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
+                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
                             {signer.role_type}
                           </span>
                         </div>

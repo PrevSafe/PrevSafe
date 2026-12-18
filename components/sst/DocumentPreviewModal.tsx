@@ -1,4 +1,5 @@
 'use client';
+import { estadoDaTarefa } from '@/components/ui/estados';
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -524,7 +525,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                         <FileSpreadsheet className="w-4 h-4 text-teal-700" />
                         1. Inventário Geral de Riscos por GHE (NR-01 Item 1.5.7)
                       </span>
-                      <span className="text-[10px] text-tinta font-mono">Tabela 24 eSocial</span>
+                      <span className="text-[11px] text-tinta font-mono">Tabela 24 eSocial</span>
                     </div>
 
                     <div className="overflow-x-auto">
@@ -561,20 +562,20 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                                 <td className="p-2.5 font-bold border-r border-slate-200">{ghe.name}</td>
                                 <td className="p-2.5 border-r border-slate-200">
                                   <div className="font-bold text-slate-900">{r.agent_name}</div>
-                                  <div className="text-[10px] text-tinta-2 font-mono">
+                                  <div className="text-[11px] text-tinta-2 font-mono">
                                     {r.risk_code_table_24 ? `Cód: ${r.risk_code_table_24} • ` : ''}Fonte: {r.generating_source || 'não informada'}
                                   </div>
                                 </td>
                                 <td className="p-2.5 border-r border-slate-200">
                                   {r.evaluation_type}
-                                  {r.measured_value && <div className="font-mono text-[10px] font-bold text-teal-700">{r.measured_value} {r.measurement_unit}</div>}
+                                  {r.measured_value && <div className="font-mono text-[11px] font-bold text-teal-700">{r.measured_value} {r.measurement_unit}</div>}
                                 </td>
                                 <td className="p-2.5 border-r border-slate-200">
                                   {/* Era `r.risk_level || 'MODERADO'`, com cores para CRITICAL e
                                       HIGH, niveis que o modelo nao usa. A classificacao sai da
                                       matriz da secao 5.6, ou "nao classificado". */}
                                   {c ? (
-                                    <span className={`px-2 py-0.5 font-bold rounded text-[10px] whitespace-nowrap ${
+                                    <span className={`px-2 py-0.5 font-bold rounded text-[11px] whitespace-nowrap ${
                                       c.nivel === 'MUITO_ALTO' ? 'bg-rose-100 text-rose-800' :
                                       c.nivel === 'ALTO' ? 'bg-amber-100 text-amber-800' :
                                       c.nivel === 'MEDIO' ? 'bg-amber-100 text-amber-800' :
@@ -583,7 +584,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                                       {c.rotulo} ({c.score})
                                     </span>
                                   ) : (
-                                    <span className="text-amber-800 font-semibold text-[10px]">não classificado</span>
+                                    <span className="text-amber-800 font-semibold text-[11px]">não classificado</span>
                                   )}
                                 </td>
                                 <td className="p-2.5 text-slate-700">
@@ -603,7 +604,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                                   )}
                                   {/* Sem conclusao, dizia "Plano PrevSafe em vigor". */}
                                   {r.ltcat_technical_conclusion && (
-                                    <div className="text-[10px] text-tinta-2">{r.ltcat_technical_conclusion}</div>
+                                    <div className="text-[11px] text-tinta-2">{r.ltcat_technical_conclusion}</div>
                                   )}
                                 </td>
                               </tr>
@@ -621,7 +622,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                       <span className="font-bold text-xs uppercase tracking-wide">
                         2. Plano de Ação (NR-01, subitem 1.5.5.2.2)
                       </span>
-                      <span className="text-[10px] text-teal-700 font-bold">Seção 8 do PGR</span>
+                      <span className="text-[11px] text-teal-700 font-bold">Seção 8 do PGR</span>
                     </div>
                     <div className="overflow-x-auto bg-slate-50">
                       <table className="w-full min-w-[640px] text-left text-xs border-collapse">
@@ -643,17 +644,17 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                             </tr>
                           ) : linhasDoPlano.map((a) => (
                             <tr key={a.numero} className="align-top">
-                              <td className="p-2.5 border-r border-slate-200 font-mono text-[10px] whitespace-nowrap">{a.numero}</td>
+                              <td className="p-2.5 border-r border-slate-200 font-mono text-[11px] whitespace-nowrap">{a.numero}</td>
                               <td className="p-2.5 border-r border-slate-200">
                                 <div className="font-semibold text-slate-900">{a.medida}</div>
-                                <div className="text-[10px] text-tinta-2">{a.hierarquia} · {a.tipo} · {a.gheNome}</div>
+                                <div className="text-[11px] text-tinta-2">{a.hierarquia} · {a.tipo} · {a.gheNome}</div>
                                 {a.faltas.length > 0 && (
-                                  <div className="text-[10px] text-amber-800 mt-0.5">Pendente: {a.faltas.join('; ')}</div>
+                                  <div className="text-[11px] text-amber-800 mt-0.5">Pendente: {a.faltas.join('; ')}</div>
                                 )}
                               </td>
                               <td className="p-2.5 border-r border-slate-200">{a.responsavel || 'a definir'}</td>
                               <td className="p-2.5 border-r border-slate-200 whitespace-nowrap">{a.prazo ? dataBR(a.prazo) : 'a definir'}</td>
-                              <td className="p-2.5">{a.status}</td>
+                              <td className="p-2.5">{estadoDaTarefa(a).rotulo}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -711,7 +712,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                               </td>
                               <td className="p-2.5 border-r border-slate-200">
                                 <div className="font-bold text-slate-900">{r.agent_name || 'Agente não identificado'}</div>
-                                <div className="text-[10px] text-tinta-2">Fonte: {r.generating_source?.trim() || 'não informada'}</div>
+                                <div className="text-[11px] text-tinta-2">Fonte: {r.generating_source?.trim() || 'não informada'}</div>
                               </td>
                               <td className="p-2.5 border-r border-slate-200">
                                 {controles.length > 0 ? controles.join(' · ') : 'Nenhuma medida de controle registrada'}
@@ -761,7 +762,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                         <Award className="w-4 h-4 text-teal-700" />
                         Conclusão Técnica Previdenciária & Aposentadoria Especial (INSS / S-2240)
                       </span>
-                      <span className="text-[10px] text-teal-700 font-bold">Decreto 3.048/99</span>
+                      <span className="text-[11px] text-teal-700 font-bold">Decreto 3.048/99</span>
                     </div>
 
                     <div className="overflow-x-auto">
@@ -831,7 +832,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                         <Activity className="w-4 h-4 text-teal-700" />
                         Situações de trabalho avaliadas (item 17.3.1)
                       </span>
-                      <span className="text-[10px] text-teal-700 font-bold">Registro obrigatório: 17.3.1.2.1</span>
+                      <span className="text-[11px] text-teal-700 font-bold">Registro obrigatório: 17.3.1.2.1</span>
                     </div>
 
                     {ergonomicAssessments.length === 0 ? (
@@ -909,7 +910,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                         <AlertTriangle className="w-4 h-4 text-amber-700" />
                         Enquadramento Pericial de Insalubridade (NR-15 / Art. 189 a 192 CLT)
                       </span>
-                      <span className="text-[10px] text-amber-700 font-bold">Adicionais: 10%, 20%, 40%</span>
+                      <span className="text-[11px] text-amber-700 font-bold">Adicionais: 10%, 20%, 40%</span>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs border-collapse">
@@ -956,7 +957,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                         <Flame className="w-4 h-4 text-rose-700" />
                         Caracterização de Periculosidade (NR-16 / Art. 193 CLT)
                       </span>
-                      <span className="text-[10px] text-rose-700 font-bold">Adicional: 30% Salário Base</span>
+                      <span className="text-[11px] text-rose-700 font-bold">Adicional: 30% Salário Base</span>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs border-collapse">
@@ -1001,7 +1002,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                     {/* Dizia "ASSINADO DIGITALMENTE (ICP-BRASIL)" antes de qualquer
                         assinatura - e a assinatura do sistema e eletronica simples,
                         sem certificado ICP-Brasil (SSTElectronicSignatureModal). */}
-                    <div className="font-mono text-[10px] text-teal-800 font-bold">
+                    <div className="font-mono text-[11px] text-teal-800 font-bold">
                       {existingEnvelope?.status === 'SIGNED'
                         ? 'ASSINATURA ELETRÔNICA SIMPLES (LEI 14.063/2020)'
                         : existingEnvelope?.status === 'PARTIALLY_SIGNED'
@@ -1011,20 +1012,20 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                     <div className="w-48 h-0.5 bg-superficie mx-auto mt-6"></div>
                     <div className="font-bold text-slate-950">{rtName}</div>
                     <div className="text-tinta-2">{rtTitle}{rtCouncil ? ` • ${rtCouncil}` : ''}</div>
-                    <div className="text-[10px] text-tinta-2">{rtArt ? `ART nº ${rtArt}` : 'ART não informada'}</div>
+                    <div className="text-[11px] text-tinta-2">{rtArt ? `ART nº ${rtArt}` : 'ART não informada'}</div>
                   </div>
 
                   <div className="space-y-1">
-                    <div className="font-mono text-[10px] text-teal-800 font-bold">CIÊNCIA DA ADMINISTRAÇÃO</div>
+                    <div className="font-mono text-[11px] text-teal-800 font-bold">CIÊNCIA DA ADMINISTRAÇÃO</div>
                     <div className="w-48 h-0.5 bg-superficie mx-auto mt-6"></div>
                     <div className="font-bold text-slate-950">{client?.trade_name || clientName}</div>
                     <div className="text-tinta-2">Representante Legal da Empresa</div>
-                    <div className="text-[10px] text-tinta-2">CNPJ: {clientDoc}</div>
+                    <div className="text-[11px] text-tinta-2">CNPJ: {clientDoc}</div>
                   </div>
                 </div>
 
                 {/* Digital Audit Barcode / Hash Footer */}
-                <div className="bg-slate-100 p-3 rounded-lg border border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px] text-tinta-2">
+                <div className="bg-slate-100 p-3 rounded-lg border border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-tinta-2">
                   {digitalHash ? (
                     <>
                       <div className="flex items-center gap-2">

@@ -152,7 +152,7 @@ export function CodigoTela({ setActiveView, className = '' }: Props) {
         }}
         onKeyDown={teclas}
       />
-      <kbd className="hidden xl:inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-superficie text-tinta-2 border border-borda">
+      <kbd className="hidden xl:inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded bg-superficie text-tinta-2 border border-borda">
         /
       </kbd>
 
@@ -186,13 +186,13 @@ export function CodigoTela({ setActiveView, className = '' }: Props) {
                     marcado ? 'bg-marca-suave' : ''
                   }`}
                 >
-                  <span className="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-fundo text-marca-escura border border-borda w-10 text-center shrink-0">
+                  <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-fundo text-marca-escura border border-borda w-10 text-center shrink-0">
                     {p.code || '—'}
                   </span>
                   <Icone className="w-4 h-4 text-tinta-2 shrink-0" />
                   <span className="flex-1 min-w-0">
                     <span className="block text-xs text-tinta truncate">{p.label}</span>
-                    <span className="block text-[9px] uppercase tracking-wider text-tinta-3 truncate">
+                    <span className="block text-[11px] uppercase tracking-wider text-tinta-3 truncate">
                       {p.grupo}
                     </span>
                   </span>

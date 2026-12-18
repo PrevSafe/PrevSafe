@@ -1,4 +1,5 @@
 'use client';
+import { estadoDoEventoESocial } from '@/components/ui/estados';
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -143,7 +144,7 @@ export const ESocialPdfReportModal: React.FC<ESocialPdfReportModalProps> = ({
             <div>
               <div className="flex items-center space-x-2">
                 <h2 className="text-base font-bold text-tinta">Exportação e Emissão de Relatórios em PDF - eSocial SST</h2>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/30 uppercase">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/30 uppercase">
                   S-2210 • S-2220 • S-2230 • S-2240
                 </span>
               </div>
@@ -198,7 +199,7 @@ export const ESocialPdfReportModal: React.FC<ESocialPdfReportModalProps> = ({
                   }`}
                 >
                   <div className="text-xs font-bold">Individual (Espelho)</div>
-                  <div className="text-[10px] text-tinta-2 mt-0.5">1 evento selecionado</div>
+                  <div className="text-[11px] text-tinta-2 mt-0.5">1 evento selecionado</div>
                 </button>
 
                 <button
@@ -211,7 +212,7 @@ export const ESocialPdfReportModal: React.FC<ESocialPdfReportModalProps> = ({
                   }`}
                 >
                   <div className="text-xs font-bold">Em Massa (Dossiê)</div>
-                  <div className="text-[10px] text-tinta-2 mt-0.5">Múltiplos eventos / Lote</div>
+                  <div className="text-[11px] text-tinta-2 mt-0.5">Múltiplos eventos / Lote</div>
                 </button>
               </div>
             </div>
@@ -227,7 +228,7 @@ export const ESocialPdfReportModal: React.FC<ESocialPdfReportModalProps> = ({
                 >
                   {esocialEvents.map(evt => (
                     <option key={evt.id} value={evt.id}>
-                      [{evt.event_type}] {evt.event_number} - {evt.worker_name} ({evt.status})
+                      [{evt.event_type}] {evt.event_number} - {evt.worker_name} ({estadoDoEventoESocial(evt).rotulo})
                     </option>
                   ))}
                 </select>
@@ -323,11 +324,11 @@ export const ESocialPdfReportModal: React.FC<ESocialPdfReportModalProps> = ({
                             <span className="font-bold font-mono text-teal-700">[{evt.event_type}]</span>{' '}
                             <span>{evt.worker_name}</span>
                           </div>
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                          <span className={`text-[11px] px-1.5 py-0.5 rounded font-mono ${
                             evt.status === 'SUCCESS' ? 'bg-marca-suave text-marca-escura' :
                             evt.status === 'REJECTED' ? 'bg-rose-500/20 text-rose-800' : 'bg-superficie-2 text-tinta'
                           }`}>
-                            {evt.status}
+                            {estadoDoEventoESocial(evt).rotulo}
                           </span>
                         </label>
                       );

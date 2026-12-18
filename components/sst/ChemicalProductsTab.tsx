@@ -517,7 +517,7 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
                   onChange={(e) => setForm({ ...form, components: e.target.value })}
                   className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta font-mono"
                 />
-                <p className="text-[10px] text-tinta-2 mt-1">
+                <p className="text-[11px] text-tinta-2 mt-1">
                   Sai da seção 3 da FDS. No caso de mistura, o subitem 26.4.3.1.1.1 manda explicitar
                   o nome e a concentração das substâncias que representem perigo à saúde acima dos
                   valores de corte do GHS e das que tenham limite de exposição ocupacional.
@@ -540,12 +540,12 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
                     />
                     <span>
                       <span className="text-tinta font-semibold">{c.rotulo}</span>
-                      <span className="block text-[10px] text-tinta-2">{c.detalhe}</span>
+                      <span className="block text-[11px] text-tinta-2">{c.detalhe}</span>
                     </span>
                   </label>
                 ))}
                 {!form.ghs_classification && (
-                  <p className="text-[10px] text-amber-700 flex items-start gap-1.5">
+                  <p className="text-[11px] text-amber-700 flex items-start gap-1.5">
                     <Info className="w-3 h-3 mt-0.5 shrink-0" />
                     Sem classificação, o produto sai como pendência: é o próprio subitem 26.4.1.1
                     que a exige.
@@ -585,7 +585,7 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
                   <label className="block text-tinta font-bold">
                     Rotulagem preventiva conferida no local
                   </label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     Conferida na embalagem que está em uso, não na do catálogo do fornecedor.
                   </p>
                 </div>
@@ -600,7 +600,7 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
                     />
                     <span>
                       <span className="text-tinta font-semibold">{r.rotulo}</span>
-                      <span className="block text-[10px] text-tinta-2">{r.detalhe}</span>
+                      <span className="block text-[11px] text-tinta-2">{r.detalhe}</span>
                     </span>
                   </label>
                 ))}
@@ -616,7 +616,7 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
                       onChange={(e) => setForm({ ...form, anvisa_registration: e.target.value })}
                       className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta font-mono"
                     />
-                    <p className="text-[10px] text-amber-700 mt-1">
+                    <p className="text-[11px] text-amber-700 mt-1">
                       É o número que fundamenta a dispensa. Sem ele, a dispensa é afirmação sem
                       prova — e ela vale só para a rotulagem: a classificação e a FDS continuam
                       exigíveis deste produto.
@@ -631,7 +631,7 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
                   <label className="block text-tinta font-bold">
                     Ficha com dados de segurança (FDS)
                   </label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     Obrigatória para todo produto classificado como perigoso (subitem 26.4.3.1). E
                     também para o não classificado como perigoso cujos usos previstos ou
                     recomendados derem origem a riscos (subitem 26.4.3.3).
@@ -683,7 +683,7 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
                       onChange={(e) => setForm({ ...form, sds_location: e.target.value })}
                       className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Subitem 26.5.1: ter a ficha não basta, o trabalhador tem de alcançá-la.
                     </p>
                   </div>
@@ -698,7 +698,7 @@ export const ChemicalProductsTab: React.FC<ChemicalProductsTabProps> = ({ select
                     onChange={(e) => setForm({ ...form, training_date: e.target.value })}
                     className="bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     Subitem 26.5.2. A NR-26 não fixa periodicidade nem carga horária para ele.
                   </p>
                 </div>

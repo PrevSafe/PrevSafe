@@ -1,4 +1,5 @@
 'use client';
+import { estadoDaOrdemDeServico, prioridadeEmTexto } from '@/components/ui/estados';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -337,7 +338,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
       return {
         id: `os-${os.id}`,
         title: `${os.os_number || 'OS'}: ${os.title}`,
-        subtitle: `Cliente: ${client?.trade_name || client?.legal_name || 'Empresa'} • Status: ${os.status} • Prioridade: ${os.priority}`,
+        subtitle: `Cliente: ${client?.trade_name || client?.legal_name || 'Empresa'} • ${estadoDaOrdemDeServico(os).rotulo} • Prioridade ${prioridadeEmTexto(os.priority).rotulo.toLowerCase()}`,
         category: 'SERVICE_ORDERS' as const,
         icon: Briefcase,
         badge: os.priority,
@@ -460,7 +461,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
             </button>
           )}
           <div className="hidden sm:flex items-center gap-1.5 flex-shrink-0">
-            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-superficie-2 border border-borda text-tinta-2">
+            <span className="text-[11px] uppercase font-mono px-2 py-0.5 rounded bg-superficie-2 border border-borda text-tinta-2">
               Esc
             </span>
             <span className="text-xs text-tinta-2">fechar</span>
@@ -513,7 +514,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
                             {item.title}
                           </span>
                           {item.badge && (
-                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-superficie-2 text-tinta-2 border border-borda">
+                            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-superficie-2 text-tinta-2 border border-borda">
                               {item.badge}
                             </span>
                           )}
@@ -528,7 +529,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
 
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {item.shortcut && (
-                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-marca-suave text-marca-escura border border-marca-borda">
+                        <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-marca-suave text-marca-escura border border-marca-borda">
                           {item.shortcut}
                         </span>
                       )}
@@ -550,22 +551,22 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
         <div className="px-4 py-2.5 bg-fundo border-t border-borda text-[11px] text-tinta-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[10px] text-tinta">↑</kbd>
-              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[10px] text-tinta">↓</kbd>
+              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[11px] text-tinta">↑</kbd>
+              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[11px] text-tinta">↓</kbd>
               <span>Navegar</span>
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[10px] text-tinta">↵</kbd>
+              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[11px] text-tinta">↵</kbd>
               <span>Abrir</span>
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[10px] text-tinta">Esc</kbd>
+              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[11px] text-tinta">Esc</kbd>
               <span>Fechar</span>
             </span>
           </div>
 
           <div className="flex items-center gap-2 text-marca-escura">
-            <kbd className="px-1.5 py-0.5 rounded bg-marca-suave border border-marca-borda font-mono text-[10px] text-marca-escura">
+            <kbd className="px-1.5 py-0.5 rounded bg-marca-suave border border-marca-borda font-mono text-[11px] text-marca-escura">
               Ctrl+N
             </kbd>
             <span>Nova OS Direta</span>
@@ -696,7 +697,7 @@ export const QuickNewOSModal: React.FC<QuickNewOSModalProps> = ({
                 <h3 className="text-base font-bold text-tinta tracking-tight">
                   Nova Ordem de Serviço (OS)
                 </h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-marca-suave text-marca-escura border border-marca-borda">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-marca-suave text-marca-escura border border-marca-borda">
                   Ctrl + N
                 </span>
               </div>
@@ -842,7 +843,7 @@ export const QuickNewOSModal: React.FC<QuickNewOSModalProps> = ({
           <div className="pt-3 border-t border-borda flex items-center justify-between gap-3">
             <div className="text-[11px] text-tinta-2 hidden sm:flex items-center gap-1.5">
               <span>Pressione</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[10px] text-tinta">Ctrl + Enter</kbd>
+              <kbd className="px-1.5 py-0.5 rounded bg-superficie-2 border border-borda font-mono text-[11px] text-tinta">Ctrl + Enter</kbd>
               <span>para salvar</span>
             </div>
 
@@ -921,7 +922,7 @@ export const ShortcutsHelpModal: React.FC<ShortcutsHelpModalProps> = ({ isOpen, 
               <span className="text-xs text-tinta">{s.desc}</span>
               <div className="flex items-center gap-1">
                 {s.keys.map((k, kIdx) => (
-                  <kbd key={kIdx} className="px-2 py-0.5 rounded bg-superficie border border-borda font-mono text-[10px] text-marca-escura font-semibold shadow-xs">
+                  <kbd key={kIdx} className="px-2 py-0.5 rounded bg-superficie border border-borda font-mono text-[11px] text-marca-escura font-semibold shadow-xs">
                     {k}
                   </kbd>
                 ))}

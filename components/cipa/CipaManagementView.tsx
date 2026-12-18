@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { 
   CipaRegulatoryNorm, 
   CipaProcessStatus, 
@@ -318,29 +319,20 @@ export const CipaManagementView: React.FC = () => {
                 LGPD &amp; Votação Auditável SHA-256
               </span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight text-tinta sm:text-3xl">
-              Gestão Integral da CIPA &amp; Normas Setoriais
-            </h1>
-            <p className="text-sm text-tinta max-w-3xl leading-relaxed">
-              Controle completo do processo eleitoral, dimensionamento automático pelo Quadro I, cronogramas regulamentares, escrutínio digital seguro, apuração com desempate legal e emissão instantânea de Atas em PDF.
-            </p>
+            <CabecalhoDePagina
+              eyebrow="Engenharia SST · NR-05 e Lei 14.457/2022"
+              titulo="CIPA e eleições"
+              subtitulo="Dimensionamento pelo Quadro I, cronograma eleitoral, votação com urna digital e ata em PDF."
+            />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => setIsNewProcessModalOpen(true)}
-              className="flex items-center gap-2 rounded-xl bg-teal-600 hover:bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-95"
-            >
-              <Plus className="h-4 w-4" />
-              Novo Processo CIPA
-            </button>
-            <button
-              onClick={() => setIsVotingModalOpen(true)}
-              className="flex items-center gap-2 rounded-xl bg-marca-escura hover:opacity-90 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-95"
-            >
-              <Vote className="h-4 w-4" />
-              Cabine de Votação
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Botao variante="primario" icone={Plus} onClick={() => setIsNewProcessModalOpen(true)}>
+              Novo processo
+            </Botao>
+            <Botao icone={Vote} onClick={() => setIsVotingModalOpen(true)}>
+              Cabine de votação
+            </Botao>
           </div>
         </div>
 
@@ -382,7 +374,7 @@ export const CipaManagementView: React.FC = () => {
             >
               <Building2 className="h-3.5 w-3.5 text-teal-700" />
               <span>{proc.client_name}</span>
-              <span className="rounded bg-teal-200/60 px-1.5 py-0.2 text-[10px] font-bold text-teal-800">
+              <span className="rounded bg-teal-200/60 px-1.5 py-0.2 text-[11px] font-bold text-teal-800">
                 {proc.norm}
               </span>
               <span className="text-[11px] text-tinta-2">{proc.mandate_year}</span>
@@ -611,7 +603,7 @@ export const CipaManagementView: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-xs text-slate-800">{m.name}</span>
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             m.role === 'PRESIDENT' ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-700'
                           }`}>
                             {m.role === 'PRESIDENT' ? 'Presidente' : m.role === 'SECRETARY' ? 'Secretário' : 'Membro'}
@@ -653,7 +645,7 @@ export const CipaManagementView: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-xs text-slate-800">{a.name}</span>
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                             a.is_president ? 'bg-amber-100 text-amber-900 font-black' : 'bg-teal-100 text-teal-800'
                           }`}>
                             {a.is_president ? '★ Presidente da CIPA' : a.role}
@@ -818,7 +810,7 @@ export const CipaManagementView: React.FC = () => {
                           </td>
                           <td className="p-2.5 text-tinta-2">{v.voter_cpf_masked}</td>
                           <td className="p-2.5 font-sans">
-                            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                               {v.verification_method}
                               {v.facial_biometric_confidence && ` (${v.facial_biometric_confidence}%)`}
                             </span>

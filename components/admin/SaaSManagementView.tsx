@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { getAppUrl } from '@/lib/appUrl';
 import { Tenant, SaaSSubscriptionPlan, TenantStatus, SubscriptionPlanId } from '@/types';
 import { formatCurrency, formatDateTime } from '@/lib/utils';
@@ -214,13 +215,13 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
   const getPlanBadge = (planId: SubscriptionPlanId) => {
     switch (planId) {
       case 'STARTER':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-superficie-2 text-tinta border border-borda">Starter</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-superficie-2 text-tinta border border-borda">Starter</span>;
       case 'PRO':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/40">Professional</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/40">Professional</span>;
       case 'ENTERPRISE':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/40">Enterprise</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/40">Enterprise</span>;
       case 'CUSTOM':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/40">Custom</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-500/20 text-teal-800 border border-teal-500/40">Custom</span>;
     }
   };
 
@@ -271,35 +272,20 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
             <div className="bg-teal-500 w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm shrink-0">
               <Building2 className="w-7 h-7 text-tinta" />
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-2xl font-black text-tinta tracking-tight">Gestão de Assinantes SaaS</h1>
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-teal-500/20 text-teal-800 border border-teal-500/30 rounded-md">
-                  Super Admin
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-tinta-2 mt-1 max-w-2xl">
-                Controle central de consultorias contratantes do software PrevSafe SST, provisionamento de novas contas, controle de planos, limites e faturamento recorrente.
-              </p>
-            </div>
+            <CabecalhoDePagina
+              eyebrow="Super admin"
+              titulo="Assinantes SaaS"
+              subtitulo="Consultorias que contratam o PrevSafe: provisionamento, plano, limites e faturamento recorrente."
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              onClick={() => setIsArchitectureModalOpen(true)}
-              className="flex items-center space-x-2 px-3.5 py-2.5 bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda rounded-2xl text-xs font-semibold transition"
-            >
-              <Database className="w-4 h-4 text-teal-700" />
-              <span>Como Funciona o Banco / RLS</span>
-            </button>
-
-            <button
-              onClick={() => setIsNewTenantModalOpen(true)}
-              className="bg-marca-escura text-white flex items-center space-x-2 px-4 py-2.5 font-bold rounded-2xl text-xs transition shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Cadastrar Nova Consultoria</span>
-            </button>
+            <Botao icone={Database} onClick={() => setIsArchitectureModalOpen(true)}>
+              Banco e RLS
+            </Botao>
+            <Botao variante="primario" icone={Plus} onClick={() => setIsNewTenantModalOpen(true)}>
+              Nova consultoria
+            </Botao>
           </div>
         </div>
 
@@ -310,7 +296,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
               <span>MRR Total (Recorrente)</span>
               <DollarSign className="w-4 h-4 text-marca-escura" />
             </div>
-            <p className="text-lg sm:text-xl font-bold text-marca-escura">{formatCurrency(totalMRR)}<span className="text-[10px] text-tinta-2 font-normal">/mês</span></p>
+            <p className="text-lg sm:text-xl font-bold text-marca-escura">{formatCurrency(totalMRR)}<span className="text-[11px] text-tinta-2 font-normal">/mês</span></p>
           </div>
 
           <div className="p-3.5 bg-fundo border border-borda rounded-2xl">
@@ -443,14 +429,14 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
                   {/* Pricing & Limits */}
                   <div className="flex flex-wrap items-center gap-4 lg:text-right">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-tinta-2 block">Mensalidade SaaS</span>
-                      <span className="text-base font-bold text-marca-escura">{formatCurrency(tenant.mrr)}<span className="text-[10px] text-tinta-2">/mês</span></span>
+                      <span className="text-[11px] uppercase font-bold text-tinta-2 block">Mensalidade SaaS</span>
+                      <span className="text-base font-bold text-marca-escura">{formatCurrency(tenant.mrr)}<span className="text-[11px] text-tinta-2">/mês</span></span>
                     </div>
 
                     <div className="w-px h-8 bg-superficie-2 hidden sm:block" />
 
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-tinta-2 block">Clientes Cadastrados</span>
+                      <span className="text-[11px] uppercase font-bold text-tinta-2 block">Clientes Cadastrados</span>
                       <span className="text-xs font-semibold text-tinta">
                         {tenant.active_companies_count} / {tenant.max_companies_limit} empresas
                       </span>
@@ -459,7 +445,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
                     <div className="w-px h-8 bg-superficie-2 hidden sm:block" />
 
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-tinta-2 block">Usuários da Consultoria</span>
+                      <span className="text-[11px] uppercase font-bold text-tinta-2 block">Usuários da Consultoria</span>
                       <span className="text-xs font-semibold text-tinta">
                         {tenant.active_users_count} / {tenant.max_users_limit} licenças
                       </span>
@@ -474,7 +460,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
                       <UserCheck className="w-4 h-4 text-teal-700" />
                     </div>
                     <div>
-                      <span className="text-tinta-2 block text-[10px]">Administrador Principal</span>
+                      <span className="text-tinta-2 block text-[11px]">Administrador Principal</span>
                       <span className="text-tinta font-medium">{tenant.admin_name}</span>
                       <span className="text-tinta-2 text-[11px] block">{tenant.admin_email} • {tenant.admin_phone}</span>
                     </div>
@@ -482,7 +468,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
 
                   <div className="flex items-center justify-between gap-2 border-t md:border-t-0 md:border-l border-borda pt-2 md:pt-0 md:pl-4">
                     <div className="min-w-0 flex-1">
-                      <span className="text-tinta-2 block text-[10px]">Link de Onboarding / Ativação:</span>
+                      <span className="text-tinta-2 block text-[11px]">Link de Onboarding / Ativação:</span>
                       <p className="text-tinta font-mono text-[11px] truncate">
                         {tenant.invite_url || `${getAppUrl()}/onboarding?token=${tenant.invite_token}`}
                       </p>
@@ -606,7 +592,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
                   }`}
                 >
                   {isPopular && (
-                    <div className="bg-marca-escura text-white absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 font-black text-[10px] uppercase rounded-full shadow-sm">
+                    <div className="bg-marca-escura text-white absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 font-black text-[11px] uppercase rounded-full shadow-sm">
                       Plano Mais Vendido
                     </div>
                   )}
@@ -642,7 +628,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
                     </div>
 
                     <div className="border-t border-borda pt-4 space-y-2">
-                      <span className="text-[10px] uppercase font-bold text-tinta-2 block mb-2">Recursos Principais:</span>
+                      <span className="text-[11px] uppercase font-bold text-tinta-2 block mb-2">Recursos Principais:</span>
                       <div className="flex items-start space-x-2 text-xs text-tinta">
                         <Check className="w-3.5 h-3.5 text-teal-700 shrink-0 mt-0.5" />
                         <span>Transmissão eSocial Direta: {plan.esocial_direct_transmission ? 'Inclusa' : 'Básica'}</span>
@@ -778,7 +764,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
                     >
                       <span className="text-xs font-bold block text-tinta">{p.name}</span>
                       <span className="text-xs text-marca-escura font-bold">{formatCurrency(p.monthly_price)}/mês</span>
-                      <span className="text-[10px] text-tinta-2 block mt-1">Até {p.max_managed_companies} clientes</span>
+                      <span className="text-[11px] text-tinta-2 block mt-1">Até {p.max_managed_companies} clientes</span>
                     </button>
                   ))}
                 </div>

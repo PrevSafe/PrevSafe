@@ -509,7 +509,7 @@ export const IntegrationTrainingTab: React.FC<IntegrationTrainingTabProps> = ({ 
                 <div className="bg-fundo border border-borda rounded-xl overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-fundo border-b border-borda text-[10px] font-bold text-tinta-2 uppercase">
+                      <tr className="bg-fundo border-b border-borda text-[11px] font-bold text-tinta-2 uppercase">
                         <th className="py-2.5 px-3">Colaborador (CPF)</th>
                         <th className="py-2.5 px-3">Cargo / Função</th>
                         <th className="py-2.5 px-3">Frequência</th>
@@ -532,7 +532,7 @@ export const IntegrationTrainingTab: React.FC<IntegrationTrainingTabProps> = ({ 
                           </td>
 
                           <td className="py-2.5 px-3">
-                            <span className="px-2 py-0.5 bg-marca-suave text-marca-escura rounded text-[10px] font-bold">
+                            <span className="px-2 py-0.5 bg-marca-suave text-marca-escura rounded text-[11px] font-bold">
                               {attendee.attendance_rate_percent}%
                             </span>
                           </td>
@@ -549,7 +549,7 @@ export const IntegrationTrainingTab: React.FC<IntegrationTrainingTabProps> = ({ 
                                   {attendee.signature_method === 'DIGITAL_BIOMETRIC' ? 'Biometria Facial (IA)' : 'Assinatura Coletada'}
                                 </span>
                                 {attendee.signature_hash && (
-                                  <div className="text-[10px] font-mono text-tinta-2 truncate max-w-[180px]">
+                                  <div className="text-[11px] font-mono text-tinta-2 truncate max-w-[180px]">
                                     Hash: {attendee.signature_hash}
                                   </div>
                                 )}

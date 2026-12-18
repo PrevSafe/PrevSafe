@@ -560,10 +560,10 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 bg-teal-500/10 border border-teal-500/30 text-teal-800 text-[10px] font-mono font-bold rounded">
+                    <span className="px-2 py-0.5 bg-teal-500/10 border border-teal-500/30 text-teal-800 text-[11px] font-mono font-bold rounded">
                       {sector.code || 'SEC'}
                     </span>
-                    <span className="px-2 py-0.5 bg-superficie-2 text-tinta-2 text-[10px] rounded">
+                    <span className="px-2 py-0.5 bg-superficie-2 text-tinta-2 text-[11px] rounded">
                       {unit?.name || 'Matriz'}
                     </span>
                   </div>
@@ -619,10 +619,10 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 bg-marca-suave border border-marca-borda text-marca-escura text-[10px] font-mono font-bold rounded">
+                    <span className="px-2 py-0.5 bg-marca-suave border border-marca-borda text-marca-escura text-[11px] font-mono font-bold rounded">
                       CBO {job.cbo}
                     </span>
-                    <span className="px-2 py-0.5 bg-superficie-2 text-tinta-2 text-[10px] rounded">
+                    <span className="px-2 py-0.5 bg-superficie-2 text-tinta-2 text-[11px] rounded">
                       {sector?.name || 'Setor'}
                     </span>
                   </div>
@@ -669,7 +669,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
       {activeSubTab === 'UNITS' && (
         <div className="bg-superficie border border-borda rounded-xl overflow-x-auto shadow-sm" id="units-table">
           <table className="w-full text-left text-xs text-tinta">
-            <thead className="bg-fundo text-tinta-2 uppercase text-[10px] tracking-wider border-b border-borda">
+            <thead className="bg-fundo text-tinta-2 uppercase text-[11px] tracking-wider border-b border-borda">
               <tr>
                 <th className="py-3 px-4">Código / Nome da Unidade</th>
                 <th className="py-3 px-4">Tipo</th>
@@ -686,10 +686,10 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                 <tr key={u.id} className="hover:bg-superficie-2 transition-colors">
                   <td className="py-3 px-4 font-semibold text-tinta">
                     <div>{u.name}</div>
-                    <div className="text-[10px] text-tinta-2 font-mono">{u.id}</div>
+                    <div className="text-[11px] text-tinta-2 font-mono">{u.id}</div>
                   </td>
                   <td className="py-3 px-4">
-                    <span className="px-2 py-0.5 bg-superficie-2 text-tinta rounded text-[10px] font-semibold">
+                    <span className="px-2 py-0.5 bg-superficie-2 text-tinta rounded text-[11px] font-semibold">
                       {u.document_type || 'MATRIZ'}
                     </span>
                   </td>
@@ -697,7 +697,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                   <td className="py-3 px-4">{u.city} - {u.state}</td>
                   <td className="py-3 px-4 font-mono text-tinta-2">{u.cnae}</td>
                   <td className="py-3 px-4 text-center">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/30">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/30">
                       {u.risk_degree ? `Grau ${u.risk_degree}` : 'Grau n/c'}
                     </span>
                   </td>
@@ -718,7 +718,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       return (
                         <span
                           title="Campos do PGR que vivem no estabelecimento: seções 1.1, 1.2, 1.3, 6.1, 9.4 e 9.8"
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                          className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
                             completo
                               ? 'bg-marca-suave text-marca-escura border-marca-borda'
                               : 'bg-amber-500/10 text-amber-800 border-amber-500/30'
@@ -733,7 +733,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     <button
                       type="button"
                       onClick={() => handleOpenUnitModal(u)}
-                      className="px-2.5 py-1 bg-superficie-2 hover:bg-superficie-3 text-tinta rounded-lg text-[10px] font-semibold"
+                      className="px-2.5 py-1 bg-superficie-2 hover:bg-superficie-3 text-tinta rounded-lg text-[11px] font-semibold"
                     >
                       Editar
                     </button>
@@ -884,7 +884,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     <Sparkles className="w-3.5 h-3.5 text-teal-700" />
                     Buscar e Selecionar CBO Oficial (Preenchimento Automático)
                   </label>
-                  <span className="text-[10px] text-tinta-2">
+                  <span className="text-[11px] text-tinta-2">
                     {cboSearchResults.length} ocupações encontradas
                   </span>
                 </div>
@@ -935,7 +935,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                         setCboCategoryFilter(cat.id);
                         setIsCboDropdownOpen(true);
                       }}
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition-all ${
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-medium transition-all ${
                         cboCategoryFilter === cat.id
                           ? 'bg-marca-escura text-white font-bold'
                           : 'bg-superficie text-tinta-2 hover:text-tinta border border-borda'
@@ -972,13 +972,13 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                             <p className="text-[11px] text-tinta-2 line-clamp-1">
                               {item.family_title} {item.synonyms?.length ? `• Sinônimos: ${item.synonyms.join(', ')}` : ''}
                             </p>
-                            <p className="text-[10px] text-tinta-2 line-clamp-1 italic">
+                            <p className="text-[11px] text-tinta-2 line-clamp-1 italic">
                               MOS: {item.description_mos}
                             </p>
                           </div>
                           <button
                             type="button"
-                            className="bg-teal-100 group-hover:bg-teal-200 text-teal-900 px-2.5 py-1 font-bold rounded text-[10px] whitespace-nowrap"
+                            className="bg-teal-100 group-hover:bg-teal-200 text-teal-900 px-2.5 py-1 font-bold rounded text-[11px] whitespace-nowrap"
                           >
                             Preencher
                           </button>
@@ -1017,7 +1017,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <label className="block text-tinta-2 font-semibold">Código CBO (6 dígitos)</label>
-                      <span className="text-[10px] text-teal-700 font-mono">Formato: 0000-00</span>
+                      <span className="text-[11px] text-teal-700 font-mono">Formato: 0000-00</span>
                     </div>
                     <input
                       type="text"
@@ -1065,13 +1065,13 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       <button
                         type="button"
                         onClick={handleRestoreCboStandardDesc}
-                        className="text-[10px] text-teal-700 hover:text-teal-700 font-semibold flex items-center gap-1 bg-teal-50 border border-teal-500/30 px-2 py-0.5 rounded hover:bg-teal-50 transition-colors"
+                        className="text-[11px] text-teal-700 hover:text-teal-700 font-semibold flex items-center gap-1 bg-teal-50 border border-teal-500/30 px-2 py-0.5 rounded hover:bg-teal-50 transition-colors"
                         title="Restaura a descrição oficial padrão do CBO selecionado"
                       >
                         <RotateCcw className="w-2.5 h-2.5" />
                         Restaurar Padrão MOS
                       </button>
-                      <span className="text-[10px] text-tinta-2">
+                      <span className="text-[11px] text-tinta-2">
                         {jobForm.activities_description.length} caracteres
                       </span>
                     </div>
@@ -1084,7 +1084,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     placeholder="Descreva detalhadamente as rotinas, ferramentas operadas, postura de trabalho e tarefas realizadas..."
                     className="w-full bg-fundo border border-borda rounded-lg p-3 text-tinta leading-relaxed focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 text-xs"
                   />
-                  <p className="text-[10px] text-tinta-2 flex items-center gap-1">
+                  <p className="text-[11px] text-tinta-2 flex items-center gap-1">
                     <Info className="w-3 h-3 text-tinta-2 flex-shrink-0" />
                     Campo exigido no eSocial (Evento S-2240 e S-2220). Você pode editar, detalhar e adaptar as atividades livremente.
                   </p>
@@ -1102,7 +1102,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     placeholder="Ex: Treinamento NR-18, NR-35 (Altura), NR-06 (EPI)..."
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
                   />
-                  <div className="flex flex-wrap items-center gap-1 text-[10px] text-tinta-2 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-1 text-[11px] text-tinta-2 pt-0.5">
                     <span className="text-tinta-2 font-medium">Adicionar atalhos de NRs:</span>
                     {['NR-01', 'NR-06', 'NR-10', 'NR-12', 'NR-18', 'NR-33', 'NR-35', 'NR-34'].map(nr => (
                       <button
@@ -1138,7 +1138,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setJobForm({ ...jobForm, os_prohibitions: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg p-3 text-tinta leading-relaxed focus:outline-none focus:border-teal-500 text-xs"
                   />
-                  <p className="text-[10px] text-tinta-2 flex items-center gap-1">
+                  <p className="text-[11px] text-tinta-2 flex items-center gap-1">
                     <Info className="w-3 h-3 text-tinta-2 flex-shrink-0" />
                     Uma por linha. Saem na seção de proibições da OS de cada trabalhador deste cargo, ao gerar ou atualizar a OS.
                   </p>
@@ -1253,7 +1253,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     if (!consulta?.found || !consulta.riskDegree) return null;
                     if (consulta.riskDegree === unitForm.risk_grade) {
                       return (
-                        <p className="text-[10px] text-marca-escura mt-1">
+                        <p className="text-[11px] text-marca-escura mt-1">
                           Confere com o Anexo I da NR-04 para este CNAE.
                         </p>
                       );
@@ -1262,7 +1262,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       <button
                         type="button"
                         onClick={() => setUnitForm({ ...unitForm, risk_grade: consulta.riskDegree as 1 | 2 | 3 | 4 })}
-                        className="text-[10px] text-amber-700 hover:text-amber-700 mt-1 text-left underline underline-offset-2"
+                        className="text-[11px] text-amber-700 hover:text-amber-700 mt-1 text-left underline underline-offset-2"
                       >
                         O Anexo I da NR-04 classifica este CNAE como grau {consulta.riskDegree}. Aplicar.
                       </button>
@@ -1356,7 +1356,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       onChange={(e) => setUnitForm({ ...unitForm, outsourced_worker_count: e.target.value })}
                       className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Terceirizados contam para a abrangência do PGR, e não para o
                       dimensionamento do SESMT e da CIPA.
                     </p>
@@ -1385,7 +1385,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       onChange={(e) => setUnitForm({ ...unitForm, legal_representative: e.target.value })}
                       className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Vai para o termo de responsabilidade do PGR.
                     </p>
                   </div>
@@ -1400,7 +1400,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       onChange={(e) => setUnitForm({ ...unitForm, pgr_coordinator: e.target.value })}
                       className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Responde pelo cronograma e pelas evidências (subitens 1.5.5.2 e 1.5.5.3).
                       Pode ser a mesma pessoa do responsável técnico.
                     </p>
@@ -1418,7 +1418,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setUnitForm({ ...unitForm, external_work_fronts: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     Se ninguém trabalha fora do estabelecimento, escreva &quot;nenhuma&quot;
                     — declarar é diferente de deixar em branco.
                   </p>
@@ -1495,7 +1495,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setUnitForm({ ...unitForm, external_hazards: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     Perigo externo é o previsível que está fora do controle da organização, mas
                     atinge quem trabalha aqui. Assalto em trabalho externo e trânsito em
                     deslocamento a serviço entram.
@@ -1511,7 +1511,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setUnitForm({ ...unitForm, emergency_resources: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     Alimenta também a seção 9.4 do PGR (preparação e resposta a emergências).
                   </p>
                 </div>
@@ -1542,7 +1542,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setUnitForm({ ...unitForm, emergency_scenarios: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     Os cenários saem do inventário deste estabelecimento: o que pode dar errado
                     nos riscos que você já levantou.
                   </p>
@@ -1559,7 +1559,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setUnitForm({ ...unitForm, emergency_evacuation: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     A alínea &quot;a&quot; pede meios, responsáveis e recursos — as três coisas,
                     com nome de quem responde. Não cabe &quot;não aplicável&quot;: ao contrário
                     da alínea &quot;b&quot;, a &quot;a&quot; não tem essa ressalva.
@@ -1577,7 +1577,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setUnitForm({ ...unitForm, emergency_large_scale: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     A alínea vale &quot;quando aplicável&quot;. Se não for o caso aqui, escreva
                     &quot;não aplicável&quot; e o motivo — em branco não é declaração.
                   </p>
@@ -1595,7 +1595,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       onChange={(e) => setUnitForm({ ...unitForm, emergency_drills: e.target.value })}
                       className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       A NR-01 não fixa prazo: a periodicidade é a que o seu próprio
                       procedimento definir — e é essa que o auditor cobra. Mas o simulado
                       é obrigatório (subitem 1.5.6.3): &quot;não aplicável&quot; sai como pendência.
@@ -1609,7 +1609,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       onChange={(e) => setUnitForm({ ...unitForm, emergency_drill_last_date: e.target.value })}
                       className="bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Subitem 1.5.6.3.1: evidência.
                     </p>
                   </div>
@@ -1643,7 +1643,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setUnitForm({ ...unitForm, harassment_conduct_rules: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     A alínea pede as regras <em>nas normas internas</em> e a ampla divulgação do
                     conteúdo. Diga onde estão e como foram divulgadas.
                   </p>
@@ -1660,7 +1660,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setUnitForm({ ...unitForm, harassment_report_channel: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     São quatro coisas na mesma alínea: recebimento e acompanhamento, apuração,
                     sanções aos responsáveis diretos e indiretos, e anonimato de quem denuncia.
                   </p>
@@ -1678,7 +1678,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       onChange={(e) => setUnitForm({ ...unitForm, harassment_training_actions: e.target.value })}
                       className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Para <strong className="text-tinta-2">todos os níveis hierárquicos</strong>,
                       inclusive direção e chefias, sobre violência, assédio, igualdade e
                       diversidade.
@@ -1692,7 +1692,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                       onChange={(e) => setUnitForm({ ...unitForm, harassment_training_last_date: e.target.value })}
                       className="bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       A alínea exige no mínimo a cada 12 meses. Com a data, o PGR calcula o
                       próximo prazo e aponta se venceu.
                     </p>

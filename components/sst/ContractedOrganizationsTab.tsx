@@ -411,7 +411,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                     onChange={(e) => setForm({ ...form, document_number: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta font-mono"
                   />
-                  <p className="text-[10px] text-tinta-2 mt-1">
+                  <p className="text-[11px] text-tinta-2 mt-1">
                     CPF quando os serviços são prestados pelo titular.
                   </p>
                 </div>
@@ -429,7 +429,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                   onChange={(e) => setForm({ ...form, contracted_service: e.target.value })}
                   className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                 />
-                <p className="text-[10px] text-tinta-2 mt-1">
+                <p className="text-[11px] text-tinta-2 mt-1">
                   É esta atividade, e não a empresa toda, que delimita o que a NR-01 cobra: o
                   subitem 1.5.8.1.1 fala do inventário e do plano &quot;referente às atividades
                   objeto de sua contratação&quot;.
@@ -471,7 +471,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                     />
                     <span>
                       <span className="text-tinta font-semibold">{l.rotulo}</span>
-                      <span className="block text-[10px] text-tinta-2">{l.detalhe}</span>
+                      <span className="block text-[11px] text-tinta-2">{l.detalhe}</span>
                     </span>
                   </label>
                 ))}
@@ -502,7 +502,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                     />
                     <span>
                       <span className="text-tinta font-semibold">{r.rotulo}</span>
-                      <span className="block text-[10px] text-tinta-2">{r.detalhe}</span>
+                      <span className="block text-[11px] text-tinta-2">{r.detalhe}</span>
                     </span>
                   </label>
                 ))}
@@ -531,7 +531,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                         className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                       />
                     </div>
-                    <p className="col-span-2 text-[10px] text-tinta-2">
+                    <p className="col-span-2 text-[11px] text-tinta-2">
                       Os dois documentos, não um: o subitem 1.5.8.1.1 exige inventário de riscos
                       <em> e</em> plano de ação das atividades contratadas.
                     </p>
@@ -550,7 +550,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                       onChange={(e) => setForm({ ...form, extended_measures: e.target.value })}
                       className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       Subitem 1.5.8.1.2: quem presta o serviço sozinho não tem PGR próprio a
                       apresentar, e o contratante estende as suas medidas.
                     </p>
@@ -564,7 +564,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                   <label className="block text-tinta font-bold">
                     Troca de informações sobre riscos
                   </label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     Vai nos dois sentidos, em subitens separados: o 1.5.8.2 obriga o contratante a
                     informar, o 1.5.8.3 obriga a contratada. Um só não cumpre os dois.
                   </p>
@@ -626,7 +626,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                     Riscos resultantes da interação das atividades
                     <span className="text-tinta-2 font-normal"> (subitem 1.5.8.4)</span>
                   </label>
-                  <p className="text-[10px] text-tinta-2 mt-0.5">
+                  <p className="text-[11px] text-tinta-2 mt-0.5">
                     Risco que nenhuma das duas tem sozinha e que aparece porque as atividades
                     convivem: solda na área da limpeza, empilhadeira na rota de quem monta, químico
                     volátil onde há trabalho a quente.
@@ -661,7 +661,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                   )}
                 </div>
                 {!form.interaction_risks && (
-                  <p className="text-[10px] text-amber-700 flex items-start gap-1.5">
+                  <p className="text-[11px] text-amber-700 flex items-start gap-1.5">
                     <Info className="w-3 h-3 mt-0.5 shrink-0" />
                     Em branco não é &quot;não há&quot;: é avaliação que ninguém fez, e sai como
                     pendência no PGR.
@@ -679,7 +679,7 @@ export const ContractedOrganizationsTab: React.FC<ContractedOrganizationsTabProp
                       onChange={(e) => setForm({ ...form, joint_measures: e.target.value })}
                       className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                     />
-                    <p className="text-[10px] text-tinta-2 mt-1">
+                    <p className="text-[11px] text-tinta-2 mt-1">
                       A coordenação é do contratante — o subitem 1.5.8.4 não a divide.
                     </p>
                   </div>

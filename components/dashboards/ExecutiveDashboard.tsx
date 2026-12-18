@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDaOrdemDeServico } from '@/components/ui/estados';
 import { formatDate } from '@/lib/utils';
 import { CartaoMetrica } from './CartaoMetrica';
 import { AcessoRapido } from './AcessoRapido';
-import { PainelPrincipal } from './PainelPrincipal';
 import { 
   Users, 
   FileSpreadsheet, 
@@ -148,11 +149,13 @@ export const ExecutiveDashboard: React.FC<{ onNavigate: (view: string) => void }
       {/* Alertas Automáticos de Prazos SST (Exames S-2220 e Laudos PGR/PCMSO conforme SLA) */}
       <SSTDeadlineAlertBanner onNavigate={onNavigate} />
 
-      {/* Painel principal, no layout do prototipo aprovado pelo Gean. */}
-      <PainelPrincipal onNavigate={onNavigate} />
-
-      <div className="pt-2 border-t border-borda">
-        <div className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-tinta-3 pt-4">
+      {/* O resumo do dia saiu daqui em 13/12/2026: ele e a tela "Painel"
+          (components/dashboards/PainelPrincipal.tsx). Esta tela ficou sendo
+          so a analise da consultoria -- receita, distribuicao das OS e o
+          lote do eSocial --, que antes competia com o resumo pelo mesmo
+          espaco no topo. */}
+      <div className="pt-1">
+        <div className="text-[11px] font-bold uppercase tracking-[0.11em] text-tinta-3">
           Análise da consultoria
         </div>
       </div>
@@ -161,7 +164,7 @@ export const ExecutiveDashboard: React.FC<{ onNavigate: (view: string) => void }
           dentro de um card: sobrepor caixa em caixa some com a hierarquia. */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-tinta-3">
+          <div className="text-[11px] font-bold uppercase tracking-[0.11em] text-tinta-3">
             Painel executivo
           </div>
           <h1 className="font-titulo text-[26px] font-bold tracking-tight text-tinta mt-1">
@@ -282,14 +285,14 @@ export const ExecutiveDashboard: React.FC<{ onNavigate: (view: string) => void }
               <div>
                 <div className="flex items-center space-x-2">
                   <h2 className="text-base font-bold text-tinta tracking-tight">Status de Envio eSocial (SST Oficial)</h2>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border uppercase tracking-wider ${
                     esocialConfig.environment === 'PRODUCAO' 
                       ? 'bg-marca-suave text-marca-escura border-marca-borda' 
                       : 'bg-amber-500/10 text-amber-800 border-amber-500/30'
                   }`}>
                     Ambiente {esocialConfig.environment === 'PRODUCAO' ? 'Produção' : 'Homologação'}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono text-tinta bg-superficie-2 border border-borda">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono text-tinta bg-superficie-2 border border-borda">
                     Certificado A1 {esocialConfig.certificate.status === 'VALID' ? '✅ Válido' : '⚠️ Pendente'}
                   </span>
                 </div>
@@ -574,15 +577,7 @@ export const ExecutiveDashboard: React.FC<{ onNavigate: (view: string) => void }
                       </td>
                       <td className="py-3.5 px-3 text-tinta">{os.technical_responsible_name}</td>
                       <td className="py-3.5 px-3">
-                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${
-                          os.status === 'IN_PROGRESS' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
-                          os.status === 'WAITING_ACCEPTANCE' ? 'bg-teal-500/10 text-teal-800 border-teal-500/20' :
-                          os.status === 'ACCEPTED' ? 'bg-marca-suave text-marca-escura border-marca-borda' :
-                          os.status === 'WAITING_CLIENT' ? 'bg-amber-500/10 text-amber-800 border-amber-500/20' :
-                          os.status === 'REWORK' ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' : 'bg-superficie-2 text-tinta border-borda'
-                        }`}>
-                          {os.status}
-                        </span>
+                        <Estado tom={estadoDaOrdemDeServico(os).tom}>{estadoDaOrdemDeServico(os).rotulo}</Estado>
                       </td>
                       <td className="py-3.5 px-3">
                         <div className="flex items-center space-x-2">

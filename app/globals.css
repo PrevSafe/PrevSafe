@@ -302,3 +302,59 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Foco visivel para quem navega por teclado.
+ *
+ * Antes so os campos de formulario tinham anel de foco. Botao, link do menu,
+ * aba da engenharia SST e indice da paleta Ctrl+K nao mostravam nada ao
+ * receber foco -- quem usa Tab perde a posicao e nao consegue operar o
+ * sistema. A regra cobre todo controle nativo e todo elemento com tabindex,
+ * uma vez, em vez de perseguir botao por botao em 100 arquivos.
+ *
+ * :focus-visible e nao :focus de proposito: com mouse, o anel em volta do
+ * botao recem-clicado incomoda e o navegador ja sabe distinguir os dois casos.
+ * ------------------------------------------------------------------------- */
+a:focus-visible,
+button:focus-visible,
+[role='button']:focus-visible,
+[role='tab']:focus-visible,
+[role='option']:focus-visible,
+[role='menuitem']:focus-visible,
+summary:focus-visible,
+[tabindex]:not([tabindex='-1']):focus-visible {
+  outline: 2px solid var(--color-petroleo);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Dentro de um cabecalho escuro (petroleo), o anel escuro desaparece: ali ele
+   vai na cor clara da marca, que e a que contrasta com o fundo. */
+.bg-petroleo a:focus-visible,
+.bg-petroleo button:focus-visible,
+.bg-petroleo [role='button']:focus-visible {
+  outline-color: var(--color-marca-clara);
+}
+
+/* ---------------------------------------------------------------------------
+ * Alvo de toque para botao que so tem icone.
+ *
+ * O sistema tem ~96 botoes de acao em linha (editar, excluir, ver) desenhados
+ * com p-1/p-1.5 em volta de um icone de 14-16px: ficam com 28-32px. No
+ * desktop isso e confortavel com o mouse; no dedo, erra o alvo e acaba
+ * excluindo o registro errado.
+ *
+ * A regra vale so em aparelho de toque (pointer: coarse) e so para botao cujo
+ * conteudo e um icone (svg) sem texto -- o botao com rotulo ja tem altura de
+ * texto e nao precisa. min-height/min-width nao deslocam nada no desktop.
+ *
+ * :has() e necessario porque o pseudo-elemento com pointer-events:none nao
+ * amplia a area de clique: ele nao recebe o toque, e o que esta atras responde.
+ * ------------------------------------------------------------------------- */
+@media (pointer: coarse) {
+  button:has(> svg:only-child),
+  button:has(> span:only-child > svg:only-child) {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}

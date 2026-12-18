@@ -110,7 +110,7 @@ export const InteractiveVideoSimulator: React.FC<InteractiveVideoSimulatorProps>
           <div className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
           <span className="text-xs font-bold text-tinta tracking-wide flex items-center space-x-1.5">
             <span>{videoTitle}</span>
-            <span className="text-[10px] px-2 py-0.2 rounded bg-marca-suave text-marca-escura font-mono border border-marca-borda">
+            <span className="text-[11px] px-2 py-0.2 rounded bg-marca-suave text-marca-escura font-mono border border-marca-borda">
               Simulador Interativo
             </span>
           </span>
@@ -137,11 +137,11 @@ export const InteractiveVideoSimulator: React.FC<InteractiveVideoSimulatorProps>
 
           <div className="flex items-center space-x-2">
             {activeKeyframe.screenState.badgeStatus && (
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-semibold animate-bounce">
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-semibold animate-bounce">
                 {activeKeyframe.screenState.badgeStatus}
               </span>
             )}
-            <span className="text-[10px] text-tinta-2 font-mono">Auto-Demo v1.0</span>
+            <span className="text-[11px] text-tinta-2 font-mono">Auto-Demo v1.0</span>
           </div>
         </div>
 
@@ -154,7 +154,7 @@ export const InteractiveVideoSimulator: React.FC<InteractiveVideoSimulatorProps>
                   <Sparkles className="w-3.5 h-3.5 text-marca-escura" />
                   <span>Ação do Sistema em Execução</span>
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-superficie-2 text-tinta font-mono">
+                <span className="text-[11px] px-2 py-0.5 rounded bg-superficie-2 text-tinta font-mono">
                   {activeKeyframe.actionTitle}
                 </span>
               </div>
@@ -202,7 +202,7 @@ export const InteractiveVideoSimulator: React.FC<InteractiveVideoSimulatorProps>
               </div>
 
               {/* Cursor Action Label */}
-              <div className="absolute left-6 top-0 px-2 py-0.5 rounded bg-superficie text-marca-escura text-[10px] font-bold border border-borda whitespace-nowrap shadow-sm">
+              <div className="absolute left-6 top-0 px-2 py-0.5 rounded bg-superficie text-marca-escura text-[11px] font-bold border border-borda whitespace-nowrap shadow-sm">
                 {activeKeyframe.cursorTarget.label}
               </div>
 
@@ -218,7 +218,7 @@ export const InteractiveVideoSimulator: React.FC<InteractiveVideoSimulatorProps>
             <Volume2 className="w-4 h-4" />
           </div>
           <div>
-            <span className="text-[10px] uppercase font-bold text-tinta-2 block">Locução do Tutorial (Legenda em Português):</span>
+            <span className="text-[11px] uppercase font-bold text-tinta-2 block">Locução do Tutorial (Legenda em Português):</span>
             <p className="text-xs sm:text-sm text-tinta font-medium mt-0.5 italic">
               &ldquo;{activeKeyframe.narratorText}&rdquo;
             </p>
@@ -243,7 +243,7 @@ export const InteractiveVideoSimulator: React.FC<InteractiveVideoSimulatorProps>
           </div>
 
           {/* Keyframe Milestone Marks */}
-          <div className="flex justify-between text-[10px] font-mono text-tinta-2 pt-0.5">
+          <div className="flex justify-between text-[11px] font-mono text-tinta-2 pt-0.5">
             {keyframes.map((kf, idx) => (
               <button 
                 key={idx}

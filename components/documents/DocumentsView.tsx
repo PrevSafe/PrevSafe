@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDoDocumento } from '@/components/ui/estados';
 import { Document } from '@/types';
 import { 
   FolderKanban, 
@@ -121,37 +123,25 @@ export const DocumentsView: React.FC<{ onNavigate: (view: string) => void }> = (
 
   return (
     <div id="documents-view-container" className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div id="documents-header" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <FileText className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Repositório de Documentos & Laudos SST</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Laudos finais (PGR, PCMSO, LTCAT, AET), controle de versão, releases e integridade.</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <button 
-            type="button"
-            onClick={() => onNavigate('reports')}
-            className="px-3.5 py-2.5 bg-superficie-2 hover:bg-superficie-3 text-teal-700 hover:text-teal-700 border border-teal-500/30 rounded-2xl text-xs font-bold transition flex items-center space-x-1.5 shadow-sm"
-            title="Ir para o módulo de relatórios com filtros multidimensionais e exportações"
-          >
-            <FolderKanban className="w-4 h-4 text-teal-700" />
-            <span>Central de Relatórios BI (Excel / PDF)</span>
-          </button>
-          <button 
-            id="btn-new-document"
-            onClick={handleOpenNewDoc}
-            className="bg-marca-escura px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Publicar Laudo / Documento</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Documentos"
+        titulo="Laudos e documentos"
+        subtitulo="PGR, PCMSO, LTCAT e AET com versão controlada. O documento liberado ao cliente aparece no portal dele."
+        acoes={
+          <>
+            <Botao id="btn-new-document" variante="primario" icone={Plus} onClick={handleOpenNewDoc}>
+              Publicar documento
+            </Botao>
+            <Botao
+              icone={FolderKanban}
+              onClick={() => onNavigate('reports')}
+              title="Relatórios com filtros e exportação em Excel ou PDF"
+            >
+              Relatórios
+            </Botao>
+          </>
+        }
+      />
 
       {/* Filter and Search Bento Bar */}
       <div id="documents-filter-bar" className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-superficie p-4 rounded-3xl border border-borda shadow-sm">
@@ -195,7 +185,7 @@ export const DocumentsView: React.FC<{ onNavigate: (view: string) => void }> = (
             <div key={doc.id} id={`doc-card-${doc.id}`} className="bg-superficie p-6 rounded-3xl border border-borda shadow-sm flex flex-col justify-between space-y-4 hover:border-borda transition group">
               <div>
                 <div className="flex items-start justify-between">
-                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-mono">
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda font-mono">
                     {doc.document_type}
                   </span>
                   <div className="flex items-center space-x-1">
@@ -225,8 +215,9 @@ export const DocumentsView: React.FC<{ onNavigate: (view: string) => void }> = (
                 <div className="mt-4 pt-3.5 border-t border-borda space-y-1 text-xs text-tinta-2">
                   <div>Cliente: <strong className="text-tinta">{client?.trade_name}</strong></div>
                   {os && <div>OS: <span className="font-mono text-teal-700">{os.os_number}</span></div>}
-                  <div className="text-[10px] text-tinta-2 font-mono mt-1">
-                    Status: {doc.status} • {doc.is_client_released ? 'Liberado para o Cliente' : 'Interno'}
+                  <div className="text-[11px] text-tinta-2 font-mono mt-1">
+                    <Estado tom={estadoDoDocumento(doc).tom}>{estadoDoDocumento(doc).rotulo}</Estado>
+                    <span className="ml-1.5">{doc.is_client_released ? 'visível ao cliente' : 'uso interno'}</span>
                   </div>
                 </div>
               </div>
@@ -234,7 +225,7 @@ export const DocumentsView: React.FC<{ onNavigate: (view: string) => void }> = (
               <div className="pt-3.5 border-t border-borda flex items-center justify-between">
                 <button
                   onClick={() => toggleDocumentRelease(doc.id)}
-                  className={`text-[10px] font-bold px-2.5 py-1 rounded-xl transition ${
+                  className={`text-[11px] font-bold px-2.5 py-1 rounded-xl transition ${
                     doc.is_client_released 
                       ? 'bg-marca-suave text-marca-escura border border-marca-borda' 
                       : 'bg-superficie-2 text-tinta-2 border border-borda'

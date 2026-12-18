@@ -637,7 +637,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 bg-teal-500/10 border border-teal-500/30 text-teal-800 text-[10px] font-mono font-bold rounded">
+                    <span className="px-2 py-0.5 bg-teal-500/10 border border-teal-500/30 text-teal-800 text-[11px] font-mono font-bold rounded">
                       Cód. Tab 27: {protocol.exam_code_table_27}
                     </span>
                     {/* Codigo fora da Tabela 27 fica VISIVEL na lista: foi assim
@@ -645,13 +645,13 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
                         agentes quimicos no lugar de exames sem ninguem notar. */}
                     {!codigoExisteNaTabela27(protocol.exam_code_table_27) && (
                       <span
-                        className="px-2 py-0.5 bg-rose-500/15 text-rose-800 text-[10px] rounded font-bold border border-rose-500/30"
+                        className="px-2 py-0.5 bg-rose-500/15 text-rose-800 text-[11px] rounded font-bold border border-rose-500/30"
                         title="Este código não consta na Tabela 27 do eSocial. Edite o protocolo e escolha o procedimento correto."
                       >
                         código inválido
                       </span>
                     )}
-                    <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[10px] rounded font-semibold">
+                    <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[11px] rounded font-semibold">
                       {protocol.mandatory_by_standard}
                     </span>
                   </div>
@@ -663,7 +663,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
                     const oficial = consultarProcedimento(protocol.exam_code_table_27);
                     if (!oficial || oficial.nome === protocol.exam_name) return null;
                     return (
-                      <p className="text-[10px] text-amber-700 mt-0.5">
+                      <p className="text-[11px] text-amber-700 mt-0.5">
                         Denominação oficial: {oficial.nome}
                       </p>
                     );
@@ -678,7 +678,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
                       olha a lista acha que o PCMSO deste cliente ja esta
                       cadastrado quando nao ha nada cadastrado. */}
                   {ehModelo && (
-                    <p className="text-[10px] text-amber-800 bg-amber-500/10 border border-amber-500/30 rounded p-2 mt-2">
+                    <p className="text-[11px] text-amber-800 bg-amber-500/10 border border-amber-500/30 rounded p-2 mt-2">
                       <strong>Modelo do sistema.</strong> Aparece em todos os clientes e não é o PCMSO
                       deste. Copie para este cliente e escolha o GHE.
                     </p>
@@ -696,7 +696,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
 
                   <div className="flex flex-wrap gap-1 mt-1">
                     {protocol.triggers?.map((t, idx) => (
-                      <span key={idx} className="px-1.5 py-0.5 bg-fundo text-tinta-2 text-[9px] rounded font-mono">
+                      <span key={idx} className="px-1.5 py-0.5 bg-fundo text-tinta-2 text-[11px] rounded font-mono">
                         {t}
                       </span>
                     ))}
@@ -1082,7 +1082,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
                   {validadeSugerida ? (
-                    <p className="text-[10px] text-teal-700 mt-1 flex items-start gap-1">
+                    <p className="text-[11px] text-teal-700 mt-1 flex items-start gap-1">
                       <CalendarClock className="w-3 h-3 mt-0.5 shrink-0" />
                       <span>
                         {validadeSugerida.meses} meses pela matriz ({validadeSugerida.origem}).
@@ -1090,7 +1090,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
                       </span>
                     </p>
                   ) : (
-                    <p className="text-[10px] text-amber-700 mt-1 flex items-start gap-1">
+                    <p className="text-[11px] text-amber-700 mt-1 flex items-start gap-1">
                       <Info className="w-3 h-3 mt-0.5 shrink-0" />
                       <span>
                         A matriz não define periodicidade de exame periódico para este
@@ -1144,7 +1144,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
                       <FileCheck2 className="w-3.5 h-3.5 text-teal-700" />
                       Exames realizados ({examesDoAso.length})
                     </h4>
-                    <p className="text-[10px] text-tinta-2 mt-0.5">
+                    <p className="text-[11px] text-tinta-2 mt-0.5">
                       As linhas vêm do protocolo do PCMSO do GHE — o que <em>deveria</em> ser feito.
                       Data e resultado são de quem realizou. Remova o que não foi feito.
                       {!acessoAResultadosDeExame && ' O resultado de cada exame é lançado pelo papel Saúde.'}
@@ -1218,7 +1218,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
                           </select>
                         ) : (
                           // Restrito, e nao vazio: um campo em branco pareceria "sem resultado".
-                          <span className="col-span-2 text-[10px] leading-tight text-tinta-2 italic" title={RESULTADO_RESTRITO}>
+                          <span className="col-span-2 text-[11px] leading-tight text-tinta-2 italic" title={RESULTADO_RESTRITO}>
                             {RESULTADO_RESTRITO}
                           </span>
                         )}

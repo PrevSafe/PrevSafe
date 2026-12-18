@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback, useDeferredValue } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import {
   OccupationalRiskCatalogItem,
   OccupationalRiskEPISuggestion,
@@ -1290,7 +1291,7 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
                         Limite de tolerância:
                         {item.tolerance_limit_is_ceiling && (
                           <span
-                            className="px-1.5 py-px rounded text-[10px] font-bold bg-rose-500/15 text-rose-800 border border-rose-500/30"
+                            className="px-1.5 py-px rounded text-[11px] font-bold bg-rose-500/15 text-rose-800 border border-rose-500/30"
                             title="Valor teto: não pode ser ultrapassado em momento algum da jornada."
                           >
                             valor teto
@@ -1300,7 +1301,7 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
                             ausente e "nao conferido" - nenhum dos dois e selo. */}
                         {item.skin_absorption === true && (
                           <span
-                            className="px-1.5 py-px rounded text-[10px] font-bold bg-amber-500/15 text-amber-800 border border-amber-500/30"
+                            className="px-1.5 py-px rounded text-[11px] font-bold bg-amber-500/15 text-amber-800 border border-amber-500/30"
                             title="O Quadro n. 1 do Anexo 11 da NR-15 marca este agente com absorção também pela pele: a via cutânea conta na avaliação e na proteção."
                           >
                             absorção também pela pele
@@ -1459,66 +1460,46 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
 
   return (
     <div id="occupational-risks-catalog-view" className="space-y-6 pb-12">
-      {/* Header with Stats & Actions */}
-      <div className="bg-superficie rounded-xl border border-borda shadow-sm p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-marca-suave text-marca-escura border border-marca-borda">
-                Tabela 24 do eSocial & NR-01/09/15/17
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-superficie-2 text-tinta">
-                {totais.ativos} ativos{totais.inativos > 0 ? ` · ${totais.inativos} inativos` : ''}
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-fundo text-tinta-2 border border-borda">
-                {totais.CURADO} curados · {totais.LISTAGEM} da listagem · {totais.USUARIO} criados aqui
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold text-tinta tracking-tight flex items-center gap-2">
-              <ShieldAlert className="w-7 h-7 text-marca-escura" />
-              Catálogo Global de Riscos Ocupacionais
-            </h1>
-            <p className="text-sm text-tinta-2 max-w-3xl mt-1">
-              Agentes de risco para o inventário do PGR. Os itens curados trazem fonte geradora, danos à saúde,
-              EPI e exames sugeridos; os importados da listagem trazem nome, grupo, meio de propagação, unidade,
-              limites e código da Tabela 24, com os campos descritivos por preencher. Qualquer item ativo pode ser
-              aplicado a um GHE, cargo ou árvore de setores.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              id="btn-reset-catalog-defaults"
-              onClick={handleRestaurarPadrao}
-              title="Volta os itens do sistema (curados e da listagem) à versão do sistema, desfazendo edições e desativações. Os itens criados aqui não mudam. Pede confirmação."
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-tinta-2 bg-fundo border border-borda rounded-lg hover:bg-superficie-2 transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Restaurar padrão
-            </button>
-
-            <button
+      {/* Cabecalho: a contagem de itens entra no subtitulo, sem as tres
+          etiquetas que disputavam espaco com o titulo. */}
+      <CabecalhoDePagina
+        eyebrow="Engenharia SST · Tabela 24 do eSocial e NR-01/09/15/17"
+        titulo="Catálogo de riscos"
+        subtitulo={
+          <>
+            Agentes de risco do inventário do PGR. Item curado traz fonte geradora, danos, EPI e exames;
+            o importado da listagem traz nome, grupo e limites, com os campos descritivos por preencher.
+            {`  ${totais.ativos} ativos${totais.inativos > 0 ? `, ${totais.inativos} inativos` : ''} · ${totais.CURADO} curados · ${totais.LISTAGEM} da listagem · ${totais.USUARIO} criados aqui.`}
+          </>
+        }
+        acoes={
+          <>
+            <Botao id="btn-add-catalog-risk" variante="primario" icone={Plus} onClick={handleOpenAddModal}>
+              Novo risco
+            </Botao>
+            <Botao
               id="btn-apply-selected-risks"
+              icone={ArrowUpRight}
               onClick={() => handleOpenApplyModal()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm transition-colors"
+              title="Levar os riscos marcados para um GHE, cargo ou setor"
             >
-              <ArrowUpRight className="w-4 h-4" />
-              {riscosSelecionados.length > 0
-                ? `Aplicar Selecionados (${riscosSelecionados.length}) em GHE / Cargos`
-                : 'Aplicar em GHE / Cargos'}
-            </button>
-
-            <button
-              id="btn-add-catalog-risk"
-              onClick={handleOpenAddModal}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-marca-escura hover:bg-marca-escura rounded-lg shadow-sm transition-colors"
+              {riscosSelecionados.length > 0 ? `Aplicar ${riscosSelecionados.length} marcados` : 'Aplicar em GHE'}
+            </Botao>
+            <Botao
+              id="btn-reset-catalog-defaults"
+              variante="fantasma"
+              icone={RotateCcw}
+              onClick={handleRestaurarPadrao}
+              title="Desfaz edições e desativações nos itens do sistema. Os itens criados aqui não mudam."
             >
-              <Plus className="w-4 h-4" />
-              Novo Risco no Catálogo
-            </button>
-          </div>
-        </div>
+              Restaurar padrão
+            </Botao>
+          </>
+        }
+      />
 
+      {/* Group Cards Overview — contam o que passa pelos demais filtros */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {/* Group Cards Overview — contam o que passa pelos demais filtros */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-6 pt-6 border-t border-borda">
           {CARTOES_DE_GRUPO.map(({ grupo, rotulo, exemplo, Icone, marcado, desmarcado, texto, icone }) => (
@@ -2039,7 +2020,7 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
                               setForm({ ...form, suggested_exams: lista });
                             }}
                           />
-                          <span className="text-[10px] text-tinta-2">meses</span>
+                          <span className="text-[11px] text-tinta-2">meses</span>
                         </div>
                         <button
                           type="button"
@@ -2356,7 +2337,7 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
                             {r.code_table_24 && (
                               <span className="text-tinta-2 font-mono text-[11px] flex-shrink-0">{r.code_table_24}</span>
                             )}
-                            <span className={`ml-auto flex-shrink-0 px-1.5 py-px rounded text-[10px] font-bold border ${getGroupBadgeColor(r.group)}`}>
+                            <span className={`ml-auto flex-shrink-0 px-1.5 py-px rounded text-[11px] font-bold border ${getGroupBadgeColor(r.group)}`}>
                               {String(r.group || '').replace(/_/g, ' ')}
                             </span>
                           </label>

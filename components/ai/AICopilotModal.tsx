@@ -99,7 +99,7 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
             }`}
           >
             <div className="text-tinta font-semibold">📊 Diagnóstico por CNAE</div>
-            <div className="text-[10px] text-tinta-2 font-normal mt-0.5">NR-04, NRs aplicáveis e riscos</div>
+            <div className="text-[11px] text-tinta-2 font-normal mt-0.5">NR-04, NRs aplicáveis e riscos</div>
           </button>
 
           <button
@@ -111,7 +111,7 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
             }`}
           >
             <div className="text-tinta font-semibold">📝 Minuta de Proposta</div>
-            <div className="text-[10px] text-tinta-2 font-normal mt-0.5">Justificativa técnica persuasiva</div>
+            <div className="text-[11px] text-tinta-2 font-normal mt-0.5">Justificativa técnica persuasiva</div>
           </button>
 
           <button
@@ -123,7 +123,7 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
             }`}
           >
             <div className="text-tinta font-semibold">🔍 Síntese de Campo (PGR)</div>
-            <div className="text-[10px] text-tinta-2 font-normal mt-0.5">Plano de ação 5W2H e perigos</div>
+            <div className="text-[11px] text-tinta-2 font-normal mt-0.5">Plano de ação 5W2H e perigos</div>
           </button>
         </div>
 
@@ -196,7 +196,7 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
         {aiResponse && (
           <div className="mt-4 p-4 bg-fundo rounded-2xl border border-borda text-xs space-y-3 font-sans relative">
             <div className="flex items-center justify-between border-b border-borda pb-2">
-              <span className="font-mono text-[10px] text-marca-escura font-bold uppercase tracking-wider">
+              <span className="font-mono text-[11px] text-marca-escura font-bold uppercase tracking-wider">
                 Parecer Técnico Gerado
               </span>
               <button
@@ -244,7 +244,7 @@ export const FastTrackFlowModal: React.FC<{ isOpen: boolean; onClose: () => void
     {
       step: 3,
       title: '3. Contrato & Assinatura (CONT)',
-      desc: 'Assinatura eletrônica com hash criptográfico. Dispara a OS automaticamente (RN002).',
+      desc: 'Assinatura eletrônica com hash criptográfico. Cria a OS automaticamente.',
       actionLabel: 'Abrir Contratos',
       view: 'contracts'
     },
@@ -265,7 +265,7 @@ export const FastTrackFlowModal: React.FC<{ isOpen: boolean; onClose: () => void
     {
       step: 6,
       title: '6. Entrega & Aceite Formal',
-      desc: 'Cliente recebe o laudo no Portal, revisa o documento e emite o aceite formal (RN008).',
+      desc: 'Cliente recebe o laudo no Portal, revisa o documento e emite o aceite formal.',
       actionLabel: 'Portal do Cliente',
       view: 'client-portal'
     },

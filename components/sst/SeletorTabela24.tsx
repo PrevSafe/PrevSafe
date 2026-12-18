@@ -179,7 +179,7 @@ export const SeletorTabela24: React.FC<SeletorTabela24Props> = ({
 
       {aberto && (
         <div className="absolute z-50 mt-1 w-full bg-fundo border border-borda rounded-lg shadow-sm overflow-hidden">
-          <div className="px-2.5 py-1.5 border-b border-borda text-[10px] text-tinta-2 flex items-center justify-between">
+          <div className="px-2.5 py-1.5 border-b border-borda text-[11px] text-tinta-2 flex items-center justify-between">
             <span>
               {termo.trim() ? `${resultados.length} resultado(s)` : 'Agentes mais comuns — digite para buscar'}
             </span>
@@ -212,7 +212,7 @@ export const SeletorTabela24: React.FC<SeletorTabela24Props> = ({
                     </span>
                     <span className="flex-1">
                       <span className="text-tinta block">{a.nome}</span>
-                      <span className="text-tinta-2 text-[10px]">{a.subgrupo}</span>
+                      <span className="text-tinta-2 text-[11px]">{a.subgrupo}</span>
                     </span>
                     {a.codigo === codigo && <Check className="w-3.5 h-3.5 text-marca-escura shrink-0" />}
                   </button>

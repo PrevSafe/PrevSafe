@@ -31,7 +31,7 @@ export const NumericQuickJumpIndicator: React.FC<NumericQuickJumpIndicatorProps>
       <div className="bg-superficie border-2 border-borda rounded-2xl shadow-sm p-3 sm:p-4 backdrop-blur-md flex items-center gap-3 sm:gap-4 max-w-md w-full">
         {/* Animated Badge with Typed Digits */}
         <div className="flex flex-col items-center justify-center bg-fundo border border-marca-escura rounded-xl px-3 sm:px-4 py-2 min-w-[72px] shadow-inner">
-          <div className="flex items-center gap-1 text-[10px] text-marca-escura font-semibold uppercase tracking-wider">
+          <div className="flex items-center gap-1 text-[11px] text-marca-escura font-semibold uppercase tracking-wider">
             <Zap className="w-3 h-3 text-marca-escura animate-pulse" />
             <span>Código</span>
           </div>
@@ -45,10 +45,10 @@ export const NumericQuickJumpIndicator: React.FC<NumericQuickJumpIndicatorProps>
           {matchedItem ? (
             <div className="space-y-0.5">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-marca-escura bg-marca-suave px-1.5 py-0.2 rounded border border-marca-borda">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-marca-escura bg-marca-suave px-1.5 py-0.2 rounded border border-marca-borda">
                   {matchedItem.category}
                 </span>
-                <span className="text-[10px] text-tinta-2">Navegando...</span>
+                <span className="text-[11px] text-tinta-2">Navegando...</span>
               </div>
               <p className="text-xs sm:text-sm font-bold text-tinta truncate flex items-center gap-1.5">
                 <span>{matchedItem.title}</span>
@@ -80,17 +80,17 @@ export const NumericQuickJumpIndicator: React.FC<NumericQuickJumpIndicatorProps>
               title="Pressione Enter para ir imediatamente"
             >
               <span>Ir</span>
-              <kbd className="font-mono text-[9px] bg-marca-suave px-1 py-0.2 rounded border border-marca-borda">↵ Enter</kbd>
+              <kbd className="font-mono text-[11px] bg-marca-suave px-1 py-0.2 rounded border border-marca-borda">↵ Enter</kbd>
             </button>
           ) : (
-            <div className="text-[10px] text-tinta-2 font-mono bg-superficie-2 px-2 py-1 rounded">
+            <div className="text-[11px] text-tinta-2 font-mono bg-superficie-2 px-2 py-1 rounded">
               Digitando...
             </div>
           )}
           <button
             type="button"
             onClick={onCancel}
-            className="text-[10px] text-tinta-2 hover:text-tinta"
+            className="text-[11px] text-tinta-2 hover:text-tinta"
             title="Cancelar navegação"
           >
             Esc cancelar

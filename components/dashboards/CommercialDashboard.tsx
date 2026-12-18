@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { formatDate } from '@/lib/utils';
 import { 
   TrendingUp, 
@@ -99,27 +100,16 @@ export const CommercialDashboard: React.FC<{ onNavigate: (view: string) => void 
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <TrendingUp className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Dashboard Comercial SST</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Funil de vendas, taxa de conversão de propostas e ciclo de fechamento de contratos.</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <button 
-            onClick={() => onNavigate('proposals')}
-            className="bg-marca-escura px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Nova Proposta Comercial</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Análises · visão comercial"
+        titulo="Comercial"
+        subtitulo="Funil de vendas, conversão de proposta e tempo de fechamento."
+        acoes={
+          <Botao variante="primario" icone={Plus} onClick={() => onNavigate('proposals')}>
+            Nova proposta
+          </Botao>
+        }
+      />
 
       {/* KPIs Bento Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
@@ -286,26 +276,16 @@ export const QualityDashboard: React.FC<{ onNavigate: (view: string) => void }> 
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-marca-suave border border-marca-borda rounded-2xl flex items-center justify-center text-marca-escura">
-            <Star className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Dashboard de Qualidade & Pós-Venda</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Indicadores de satisfação (NPS), índice de retrabalho técnico e avaliações dos clientes.</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <button 
-            onClick={() => onNavigate('evaluations')}
-            className="bg-marca-escura px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition"
-          >
-            Ver Todas as Avaliações
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Análises · visão de qualidade"
+        titulo="Qualidade e pós-venda"
+        subtitulo="Satisfação (NPS), retrabalho técnico e o que o cliente avaliou."
+        acoes={
+          <Botao variante="primario" onClick={() => onNavigate('evaluations')}>
+            Ver avaliações
+          </Botao>
+        }
+      />
 
       {/* Quality KPI Cards in Bento Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
@@ -390,7 +370,7 @@ export const QualityDashboard: React.FC<{ onNavigate: (view: string) => void }> 
                   </div>
                 </div>
                 <p className="text-xs text-tinta italic">&ldquo;{ev.comment}&rdquo;</p>
-                <div className="text-[10px] text-tinta-2 font-mono">
+                <div className="text-[11px] text-tinta-2 font-mono">
                   {formatDate(ev.created_at)}
                 </div>
               </div>

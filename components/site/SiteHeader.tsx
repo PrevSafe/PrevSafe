@@ -42,7 +42,7 @@ export function SiteHeader() {
               <span className="font-titulo font-extrabold text-xl tracking-tight text-marca">
                 Safe
               </span>
-              <span className="hidden xl:block mt-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-tinta-2">
+              <span className="hidden xl:block mt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-tinta-2">
                 Inspecione. Evidencie. Conformize.
               </span>
             </span>

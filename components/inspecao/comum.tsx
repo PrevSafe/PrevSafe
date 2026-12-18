@@ -147,7 +147,7 @@ export function FotoMiniatura({ foto, className, aoClicar }: { foto: FotoDaInspe
   const classe = className || 'w-20 h-20';
   if (falhou) {
     return (
-      <div className={`${classe} rounded-lg bg-superficie-3 border border-borda flex flex-col items-center justify-center text-[10px] text-tinta-2 text-center p-1`}>
+      <div className={`${classe} rounded-lg bg-superficie-3 border border-borda flex flex-col items-center justify-center text-[11px] text-tinta-2 text-center p-1`}>
         <ImageOff className="w-4 h-4 mb-0.5" />
         {foto.pendente_envio ? 'Em outro aparelho' : 'Indisponível offline'}
       </div>

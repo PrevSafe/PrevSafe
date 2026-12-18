@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDoLead } from '@/components/ui/estados';
 import { Lead, Opportunity } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { 
@@ -187,39 +189,22 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
 
   return (
     <div id="leads-view-container" className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div id="leads-header" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center text-amber-800">
-            <Target className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Leads & Funil de Oportunidades</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Captação comercial, qualificação de demanda e conversão em clientes cadastrados.</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          {activeTab === 'LEADS' ? (
-            <button 
-              id="btn-new-lead"
-              onClick={handleOpenNewLead}
-              className="bg-marca-escura px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Novo Lead</span>
-            </button>
+      <CabecalhoDePagina
+        eyebrow="Comercial e financeiro"
+        titulo="Leads e oportunidades"
+        subtitulo="Da primeira conversa ao contrato. Lead qualificado vira oportunidade, e a proposta sai daqui."
+        acoes={
+          activeTab === 'LEADS' ? (
+            <Botao id="btn-new-lead" variante="primario" icone={Plus} onClick={handleOpenNewLead}>
+              Novo lead
+            </Botao>
           ) : (
-            <button 
-              id="btn-new-opportunity"
-              onClick={handleOpenNewOpp}
-              className="bg-teal-700 px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Nova Oportunidade</span>
-            </button>
-          )}
-        </div>
-      </div>
+            <Botao id="btn-new-opportunity" variante="primario" icone={Plus} onClick={handleOpenNewOpp}>
+              Nova oportunidade
+            </Botao>
+          )
+        }
+      />
 
       {/* Tabs */}
       <div className="flex space-x-2 border-b border-borda">
@@ -257,9 +242,7 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
               <div>
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-marca-escura bg-marca-suave border border-marca-borda px-2.5 py-0.5 rounded-full">
-                      {lead.status}
-                    </span>
+                    <Estado tom={estadoDoLead(lead).tom}>{estadoDoLead(lead).rotulo}</Estado>
                     <h3 className="text-base font-bold text-tinta mt-2.5">{lead.company}</h3>
                     <p className="text-xs text-tinta-2">{lead.name}</p>
                   </div>
@@ -304,7 +287,7 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
               </div>
 
               <div className="pt-3.5 border-t border-borda flex items-center justify-between">
-                <span className="text-[10px] text-tinta-2 font-mono">
+                <span className="text-[11px] text-tinta-2 font-mono">
                   {formatDate(lead.created_at)}
                 </span>
                 <button
@@ -369,12 +352,12 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
                             <span className="text-xs font-semibold text-marca-escura">
                               R$ {opp.estimated_value.toLocaleString('pt-BR')}
                             </span>
-                            <span className="text-[10px] font-bold text-teal-800 font-mono bg-teal-500/10 px-1.5 py-0.5 rounded border border-teal-500/20">
+                            <span className="text-[11px] font-bold text-teal-800 font-mono bg-teal-500/10 px-1.5 py-0.5 rounded border border-teal-500/20">
                               {opp.probability}% prob.
                             </span>
                           </div>
 
-                          <div className="flex items-center justify-between text-[10px] text-tinta-2 pt-1.5 border-t border-borda">
+                          <div className="flex items-center justify-between text-[11px] text-tinta-2 pt-1.5 border-t border-borda">
                             <span>Previsão: {formatDate(opp.expected_close_date)}</span>
                             
                             {/* Quick Advance Stage Button */}

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { formatDate } from '@/lib/utils';
 import { 
   CheckSquare, 
@@ -81,44 +82,24 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <CheckSquare className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Dashboard Operacional SST</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Controle de execução diária de campo, SLAs internos, carga técnica e etapas aguardando cliente.</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button 
-            id="btn-op-export-os-summary-pdf"
-            onClick={() => setShowPdfModal(true)}
-            className="px-3.5 py-2 bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda rounded-2xl text-xs font-bold transition flex items-center space-x-1.5 shadow-sm"
-            title="Exportar Resumo Consolidado de Serviços em PDF"
-          >
-            <Download className="w-4 h-4 text-marca-escura" />
-            <span>Exportar Resumo (PDF)</span>
-          </button>
-
-          <button 
-            onClick={() => onNavigate('esocial')}
-            className="px-3.5 py-2 bg-marca-suave border border-marca-borda hover:bg-marca-suave text-marca-escura rounded-2xl text-xs font-bold transition flex items-center space-x-1.5"
-          >
-            <ShieldCheck className="w-4 h-4 text-marca-escura" />
-            <span>Eventos eSocial ({esocialEvents.length})</span>
-          </button>
-          <button 
-            onClick={() => onNavigate('technician-field')}
-            className="bg-teal-700 px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-          >
-            <HardHat className="w-4 h-4" />
-            <span>Abrir Modo Campo PWA</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Análises · visão operacional"
+        titulo="Operação"
+        subtitulo="Execução de campo, prazo interno e carga por técnico. O que travou e por quem."
+        acoes={
+          <>
+            <Botao id="btn-op-export-os-summary-pdf" icone={Download} onClick={() => setShowPdfModal(true)} title="Resumo consolidado dos serviços em PDF">
+              Exportar PDF
+            </Botao>
+            <Botao icone={ShieldCheck} onClick={() => onNavigate('esocial')}>
+              eSocial ({esocialEvents.length})
+            </Botao>
+            <Botao variante="primario" icone={HardHat} onClick={() => onNavigate('technician-field')}>
+              Modo campo
+            </Botao>
+          </>
+        }
+      />
 
       {/* Operational KPIs in Bento Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-5">
@@ -157,7 +138,7 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
           </div>
           <div>
             <div className="text-3xl font-extrabold text-amber-700 mt-3">{waitingClientStages.length}</div>
-            <div className="text-[11px] text-amber-700 mt-1">SLA Interno Pausado (RN006)</div>
+            <div className="text-[11px] text-amber-700 mt-1">Prazo interno pausado</div>
           </div>
         </div>
 
@@ -198,12 +179,12 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
                 >
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
-                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20">
+                      <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20">
                         {item.os.os_number}
                       </span>
                       <span className="text-xs font-bold text-tinta">{item.task.name}</span>
                       {item.task.is_mandatory && (
-                        <span className="text-[9px] uppercase font-bold bg-rose-500/10 text-rose-700 px-1.5 py-0.2 rounded border border-rose-500/20">
+                        <span className="text-[11px] uppercase font-bold bg-rose-500/10 text-rose-700 px-1.5 py-0.2 rounded border border-rose-500/20">
                           Obrigatória
                         </span>
                       )}
@@ -257,7 +238,7 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
                     </div>
                     <div>
                       <div className="text-xs font-bold text-tinta">{tw.tech.full_name}</div>
-                      <div className="text-[10px] text-tinta-2 font-mono">{tw.tech.role}</div>
+                      <div className="text-[11px] text-tinta-2 font-mono">{tw.tech.role}</div>
                     </div>
                   </div>
                   <span className="text-xs font-bold text-tinta bg-superficie px-2.5 py-0.5 rounded-full border border-borda">
@@ -282,7 +263,7 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
                 </div>
 
                 {tw.delayed > 0 && (
-                  <div className="text-[10px] text-rose-700 font-medium flex items-center pt-1">
+                  <div className="text-[11px] text-rose-700 font-medium flex items-center pt-1">
                     <AlertTriangle className="w-3 h-3 mr-1" /> {tw.delayed} tarefa(s) atrasada(s)
                   </div>
                 )}
@@ -293,7 +274,7 @@ export const OperationalDashboard: React.FC<{ onNavigate: (view: string) => void
           {/* SLA Pause Rules reminder */}
           <div className="p-4 bg-amber-500/10 rounded-2xl border border-amber-500/20 text-xs text-amber-800 space-y-1">
             <div className="font-bold flex items-center text-amber-700">
-              <ShieldAlert className="w-4 h-4 mr-1.5 text-amber-700" /> Regra de SLA (RN006)
+              <ShieldAlert className="w-4 h-4 mr-1.5 text-amber-700" /> Prazo interno
             </div>
             <p className="text-[11px] text-amber-700 leading-relaxed">
               Ao colocar uma etapa em <strong>WAITING_CLIENT</strong>, o relógio de SLA interno é pausado para não penalizar o prazo da consultoria enquanto o cliente não envia dados.

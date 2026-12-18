@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { 
+  ArrowLeft,
   ShieldCheck, 
   Key, 
   Server, 
@@ -136,47 +138,23 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center space-x-4">
-          <div className="bg-teal-500 p-3 text-teal-950 rounded-2xl border border-teal-500/30">
-            <Sliders className="w-7 h-7" />
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <h1 className="text-2xl font-bold tracking-tight text-tinta">Configurações do eSocial</h1>
-              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${
-                environment === 'PRODUCAO' 
-                  ? 'bg-marca-suave text-marca-escura border-marca-borda' 
-                  : 'bg-amber-500/10 text-amber-800 border-amber-500/30'
-              }`}>
-                {environment === 'PRODUCAO' ? 'Produção Oficial' : 'Ambiente de Homologação'}
-              </span>
-            </div>
-            <p className="text-xs text-tinta-2 mt-1">
-              Certificado Digital A1 (.PFX/.P12), credenciais Serpro/Receita Federal e regras de SLA para SST.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-3">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="px-4 py-2.5 bg-superficie-2 hover:bg-superficie-3 text-tinta rounded-2xl text-xs font-semibold border border-borda transition"
-            >
-              Voltar aos Eventos
-            </button>
-          )}
-          <button
-            onClick={handleSaveConfig}
-            className="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-2xl text-xs font-bold transition shadow-sm flex items-center space-x-2"
-          >
-            {isSaved ? <Check className="w-4 h-4 text-marca-escura" /> : <Save className="w-4 h-4" />}
-            <span>{isSaved ? 'Configurações Salvas!' : 'Salvar Alterações'}</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow={`eSocial · ${environment === 'PRODUCAO' ? 'produção oficial' : 'ambiente de homologação'}`}
+        titulo="Configurações do eSocial"
+        subtitulo="Certificado digital A1, credenciais Serpro e Receita e prazos de SST. O sistema prepara o evento; a assinatura e a transmissão continuam manuais."
+        acoes={
+          <>
+            {onBack && (
+              <Botao icone={ArrowLeft} onClick={onBack}>
+                Voltar aos eventos
+              </Botao>
+            )}
+            <Botao variante="primario" icone={isSaved ? Check : Save} onClick={handleSaveConfig}>
+              {isSaved ? 'Salvo' : 'Salvar alterações'}
+            </Botao>
+          </>
+        }
+      />
 
       {isSaved && (
         <div className="p-4 bg-marca-suave border border-marca-borda rounded-2xl flex items-center space-x-3 text-marca-escura text-xs font-medium">
@@ -499,11 +477,11 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
               >
                 <div className="flex items-center justify-between">
                   <span className={`w-3 h-3 rounded-full ${environment === 'PRODUCAO' ? 'bg-marca ring-4 ring-marca-escura' : 'bg-superficie-3'}`} />
-                  <span className="text-[10px] font-mono text-marca-escura font-bold">tpAmb: 1</span>
+                  <span className="text-[11px] font-mono text-marca-escura font-bold">tpAmb: 1</span>
                 </div>
                 <div className="mt-3">
                   <div className="text-xs font-bold text-tinta">Produção</div>
-                  <div className="text-[10px] text-tinta-2 mt-0.5">Efeito jurídico real oficial</div>
+                  <div className="text-[11px] text-tinta-2 mt-0.5">Efeito jurídico real oficial</div>
                 </div>
               </button>
 
@@ -518,11 +496,11 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
               >
                 <div className="flex items-center justify-between">
                   <span className={`w-3 h-3 rounded-full ${environment === 'PRODUCAO_RESTRITA' ? 'bg-amber-400 ring-4 ring-amber-500/20' : 'bg-superficie-3'}`} />
-                  <span className="text-[10px] font-mono text-amber-700 font-bold">tpAmb: 2</span>
+                  <span className="text-[11px] font-mono text-amber-700 font-bold">tpAmb: 2</span>
                 </div>
                 <div className="mt-3">
                   <div className="text-xs font-bold text-tinta">Produção Restrita</div>
-                  <div className="text-[10px] text-tinta-2 mt-0.5">Homologação / Testes</div>
+                  <div className="text-[11px] text-tinta-2 mt-0.5">Homologação / Testes</div>
                 </div>
               </button>
             </div>
@@ -530,7 +508,7 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
             {/* Web Service URLs */}
             <div className="p-3 bg-fundo rounded-2xl border border-borda space-y-1.5 text-xs">
               <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Endpoint WSDL Oficial</span>
-              <div className="text-tinta font-mono text-[10px] break-all bg-superficie p-2 rounded-lg border border-borda">
+              <div className="text-tinta font-mono text-[11px] break-all bg-superficie p-2 rounded-lg border border-borda">
                 {environment === 'PRODUCAO' 
                   ? 'https://webservices.producao.esocial.gov.br/servicos/empregador/loteeventos/WsEnviarLoteEventos.svc'
                   : 'https://webservices.producaorestrita.esocial.gov.br/servicos/empregador/loteeventos/WsEnviarLoteEventos.svc'}

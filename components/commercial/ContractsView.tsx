@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { Botao, CabecalhoDePagina, Estado } from '@/components/ui/CabecalhoDePagina';
+import { estadoDoContrato } from '@/components/ui/estados';
 import { Contract, PlanoDePagamento } from '@/types';
 import { formatDate, formatCurrency } from '@/lib/utils';
 import {
@@ -247,35 +249,23 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
         : (planoInformado(selectedContract.payment_plan)
           ? ''
           : '⚠️ O contrato não tem plano de pagamento: nenhuma parcela foi lançada no Financeiro.\n\n')) +
-      `📋 Ordem de Serviço gerada automaticamente com 15 etapas e tarefas técnicas (RN002)!`
+      `📋 Ordem de serviço criada com 15 etapas e as tarefas técnicas.`
     );
     onNavigate('service-orders');
   };
 
   return (
     <div id="contracts-view-container" className="space-y-6 pb-12">
-      {/* Header Bento Card */}
-      <div id="contracts-header" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-superficie border border-borda rounded-3xl p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-teal-500/10 border border-teal-500/20 rounded-2xl flex items-center justify-center text-teal-800">
-            <FileSignature className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-tinta">Contratos & Assinaturas Digitais</h1>
-            <p className="text-xs text-tinta-2 mt-0.5">Gestão de vigência jurídica, assinaturas com hash SHA-256 e disparo automático de OS (RN002).</p>
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <button 
-            id="btn-new-contract"
-            onClick={() => handleOpenNewContract()}
-            className="bg-marca-escura px-4 py-2.5 text-white rounded-2xl text-xs font-bold shadow-sm transition flex items-center space-x-1.5"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Novo Contrato</span>
-          </button>
-        </div>
-      </div>
+      <CabecalhoDePagina
+        eyebrow="Comercial e financeiro"
+        titulo="Contratos"
+        subtitulo="Vigência, assinatura e a ordem de serviço que nasce junto com o contrato."
+        acoes={
+          <Botao id="btn-new-contract" variante="primario" icone={Plus} onClick={() => handleOpenNewContract()}>
+            Novo contrato
+          </Botao>
+        }
+      />
 
       {propostasAceitasSemContrato.length > 0 && (
         <div className="bg-teal-50 border border-teal-500/30 rounded-3xl p-5 space-y-3">
@@ -350,7 +340,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                   <div>
                     <div className="flex items-center space-x-2">
                       <span className="font-mono text-xs font-bold text-tinta">{contract.contract_number}</span>
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                      <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                         isSigned ? 'bg-marca-suave text-marca-escura border border-marca-borda' :
                         'bg-amber-500/10 text-amber-800 border border-amber-500/20'
                       }`}>
@@ -364,7 +354,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                     <span className="text-sm font-bold text-marca-escura block">
                       R$ {contract.total_value.toLocaleString('pt-BR')}
                     </span>
-                    <span className="text-[10px] text-tinta-2 mt-1 block">
+                    <span className="text-[11px] text-tinta-2 mt-1 block">
                       Término: {formatDate(contract.end_date)}
                     </span>
                   </div>
@@ -422,7 +412,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase text-tinta-2 tracking-wider">Cláusulas e Termos SST</span>
                   {selectedContract.proposal_id && (
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20 shrink-0">
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20 shrink-0">
                       {proposals.find(pr => pr.id === selectedContract.proposal_id)?.proposal_number || 'Proposta vinculada'}
                     </span>
                   )}
@@ -444,19 +434,19 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
               {/* Financial and Dates Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                 <div className="p-3.5 bg-fundo border border-borda rounded-2xl">
-                  <span className="text-tinta-2 block text-[10px] uppercase font-semibold">Valor Total Contratado</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-semibold">Valor Total Contratado</span>
                   <span className="font-mono font-bold text-marca-escura text-base mt-0.5 block">
                     R$ {selectedContract.total_value.toLocaleString('pt-BR')}
                   </span>
                 </div>
                 <div className="p-3.5 bg-fundo border border-borda rounded-2xl">
-                  <span className="text-tinta-2 block text-[10px] uppercase font-semibold">Início da Vigência</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-semibold">Início da Vigência</span>
                   <span className="font-mono font-semibold text-tinta mt-0.5 block">
                     {formatDate(selectedContract.start_date)}
                   </span>
                 </div>
                 <div className="p-3.5 bg-fundo border border-borda rounded-2xl">
-                  <span className="text-tinta-2 block text-[10px] uppercase font-semibold">Término da Vigência</span>
+                  <span className="text-tinta-2 block text-[11px] uppercase font-semibold">Término da Vigência</span>
                   <span className="font-mono font-semibold text-tinta mt-0.5 block">
                     {formatDate(selectedContract.end_date)}
                   </span>
@@ -465,13 +455,13 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
 
               {/* Condicao de pagamento: a mesma da clausula 7 e das contas a receber */}
               <div className="p-3.5 bg-fundo border border-borda rounded-2xl text-xs space-y-1">
-                <span className="text-tinta-2 block text-[10px] uppercase font-semibold">Forma de pagamento</span>
+                <span className="text-tinta-2 block text-[11px] uppercase font-semibold">Forma de pagamento</span>
                 {planoInformado(selectedContract.payment_plan) && descreverPlano(selectedContract.payment_plan).length > 0 ? (
                   <>
                     {descreverPlano(selectedContract.payment_plan).map((linha, i) => (
                       <p key={i} className="text-tinta">{String.fromCharCode(97 + i)}) {linha}</p>
                     ))}
-                    <p className="text-[10px] text-tinta-2">
+                    <p className="text-[11px] text-tinta-2">
                       {cronogramaDoPlano(selectedContract.payment_plan).length} parcela(s) no cronograma
                       {divergenciasDaClausulaDoPagamento(selectedContract.terms || '', selectedContract.payment_plan, selectedContract.total_value).length > 0
                         && selectedContract.status !== 'ACTIVE'
@@ -492,11 +482,11 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                     <ShieldCheck className="w-4 h-4 text-marca-escura mr-1.5" /> Assinatura Eletrônica Simples
                   </span>
                   {(selectedContract.status === 'ACTIVE' || selectedContract.status === 'SIGNED') ? (
-                    <span className="text-[10px] font-mono text-marca-escura bg-marca-suave border border-marca-borda px-2 py-0.5 rounded font-bold">
+                    <span className="text-[11px] font-mono text-marca-escura bg-marca-suave border border-marca-borda px-2 py-0.5 rounded font-bold">
                       ASSINADO ELETRONICAMENTE
                     </span>
                   ) : (
-                    <span className="text-[10px] font-mono text-amber-800 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded font-bold">
+                    <span className="text-[11px] font-mono text-amber-800 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded font-bold">
                       PENDENTE
                     </span>
                   )}
@@ -506,7 +496,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                   <div className="text-xs text-tinta space-y-1 pt-1 font-mono">
                     <div>Assinado por: <strong className="text-tinta">{selectedContract.signatures[0].signer_name}</strong></div>
                     <div>Data/Hora: {dataHoraDoRegistro(selectedContract.signatures[0].signed_at)}</div>
-                    <div className="text-[10px] text-tinta-2 break-all">
+                    <div className="text-[11px] text-tinta-2 break-all">
                       Hash SHA-256: {selectedContract.signatures[0].signature_hash || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'}
                     </div>
                   </div>
@@ -557,7 +547,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                   className="bg-teal-700 px-4 py-2.5 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center space-x-1.5"
                 >
                   <FileSignature className="w-4 h-4" />
-                  <span>Assinar Digitalmente (Disparar OS - RN002)</span>
+                  <span>Assinar e criar a OS</span>
                 </button>
               ) : (
                 <button
@@ -657,12 +647,12 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                   onChange={(plano) => setContractForm(f => ({ ...f, payment_plan: plano }))}
                 />
                 {contratoAssinado ? (
-                  <p className="text-[10px] text-tinta-2">
+                  <p className="text-[11px] text-tinta-2">
                     Contrato assinado: o plano de pagamento não muda aqui. Uma nova condição se formaliza por termo aditivo.
                   </p>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <p className="text-[10px] text-tinta-2">
+                    <p className="text-[11px] text-tinta-2">
                       O plano vira a Cláusula 7ª. Mudou o plano? Atualize a cláusula: a assinatura confere uma com o outro.
                     </p>
                     <button
@@ -715,7 +705,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                   onChange={(e) => setContractForm({ ...contractForm, terms: e.target.value })}
                   className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-[11px] text-tinta font-mono leading-relaxed focus:outline-none focus:border-teal-500"
                 />
-                <p className="text-[10px] text-tinta-2 mt-1">
+                <p className="text-[11px] text-tinta-2 mt-1">
                   Minuta padrão: revise com assessoria jurídica e preencha os campos entre colchetes antes de enviar para assinatura.
                 </p>
               </div>
@@ -788,7 +778,7 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
             <div className="flex items-center justify-between border-b border-borda pb-3 mb-3">
               <div className="flex items-center space-x-2">
                 <ShieldCheck className="w-5 h-5 text-marca-escura" />
-                <h3 className="text-sm font-bold text-tinta">Assinar Contrato Digitalmente (RN002)</h3>
+                <h3 className="text-sm font-bold text-tinta">Assinar o contrato</h3>
               </div>
               <button onClick={() => setShowSignModal(false)} className="text-tinta-2 hover:text-tinta">✕</button>
             </div>

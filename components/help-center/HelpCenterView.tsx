@@ -1,4 +1,5 @@
 'use client';
+import { CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 
 import React, { useState, useMemo } from 'react';
 import { TUTORIALS_DATA, TutorialItem } from './tutorialsData';
@@ -49,7 +50,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
     { id: 'COMMERCIAL', label: 'Comercial & Contratos' },
     { id: 'SERVICE_ORDERS', label: 'Ordens de Serviço (OS)' },
     { id: 'FIELD_PWA', label: 'PWA de Campo Offline' },
-    { id: 'DOCUMENTS', label: 'Laudos & Regra RN009' },
+    { id: 'DOCUMENTS', label: 'Laudos e liberação' },
     { id: 'ESOCIAL', label: 'Eventos eSocial SST' },
     { id: 'FINANCIAL', label: 'Financeiro & Fluxo' },
     { id: 'CLIENT_PORTAL', label: 'Portal do Cliente' },
@@ -137,21 +138,18 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-tinta tracking-tight">
-            Central de Ajuda, Tutoriais & Guias Práticos
-          </h1>
-
-          <p className="text-sm sm:text-base text-tinta leading-relaxed">
-            Aprenda a dominar todos os módulos do sistema com <strong>passo a passo ilustrado com prints reais</strong>, 
-            <strong> infográficos de utilidade de processos</strong> e <strong>simuladores de vídeo interativos</strong>.
-          </p>
+          <CabecalhoDePagina
+            eyebrow="Academia e base de conhecimento"
+            titulo="Central de ajuda"
+            subtitulo="Passo a passo ilustrado de cada módulo, com prints reais do sistema. Comece pela busca ou pelas dúvidas mais comuns abaixo."
+          />
 
           {/* Search Box */}
           <div className="relative pt-2">
             <Search className="w-5 h-5 text-tinta-2 absolute left-4 top-1/2 -translate-y-1/2 mt-1" />
             <input
               type="text"
-              placeholder="Buscar por funcionalidade (ex: eSocial S-2240, CNPJ Receita, Pausa de SLA RN004, PWA Offline, Pix)..."
+              placeholder="Buscar por funcionalidade (ex: eSocial S-2240, CNPJ Receita, Pausa do prazo, PWA Offline, Pix)..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-fundo border border-borda rounded-2xl text-sm text-tinta placeholder-tinta-3 focus:outline-none focus:border-marca-escura shadow-sm"
@@ -169,7 +167,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
           {/* Popular Tag Chips */}
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-tinta-2">
             <span className="text-tinta-2 font-medium">Buscas rápidas:</span>
-            {['Consulta CNPJ', 'eSocial S-2240', 'Pausa SLA RN004', 'PWA Offline', 'Liberação RN009', 'Cobrança D-3', 'IA Copilot'].map((tag) => (
+            {['Consulta CNPJ', 'eSocial S-2240', 'Pausa do prazo', 'PWA Offline', 'Liberação do laudo', 'Cobrança D-3', 'IA Copilot'].map((tag) => (
               <button
                 key={tag}
                 onClick={() => setSearchTerm(tag)}
@@ -184,19 +182,19 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
         {/* Top Summary Metrics */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-borda">
           <div className="p-3 bg-fundo rounded-xl border border-borda">
-            <div className="text-[10px] text-tinta-2 uppercase font-bold">Tutoriais Disponíveis</div>
+            <div className="text-[11px] text-tinta-2 uppercase font-bold">Tutoriais Disponíveis</div>
             <div className="text-xl font-bold text-tinta mt-0.5">{TUTORIALS_DATA.length} Guias Completos</div>
           </div>
           <div className="p-3 bg-fundo rounded-xl border border-borda">
-            <div className="text-[10px] text-tinta-2 uppercase font-bold">Prints Ilustrados</div>
+            <div className="text-[11px] text-tinta-2 uppercase font-bold">Prints Ilustrados</div>
             <div className="text-xl font-bold text-marca-escura mt-0.5">30+ Telas</div>
           </div>
           <div className="p-3 bg-fundo rounded-xl border border-borda">
-            <div className="text-[10px] text-tinta-2 uppercase font-bold">Simuladores de Vídeo</div>
+            <div className="text-[11px] text-tinta-2 uppercase font-bold">Simuladores de Vídeo</div>
             <div className="text-xl font-bold text-tinta mt-0.5">100% Interativos</div>
           </div>
           <div className="p-3 bg-fundo rounded-xl border border-borda">
-            <div className="text-[10px] text-tinta-2 uppercase font-bold">Conformidade Normativa</div>
+            <div className="text-[11px] text-tinta-2 uppercase font-bold">Conformidade Normativa</div>
             <div className="text-xl font-bold text-teal-700 mt-0.5">NRs 01 a 38 & eSocial</div>
           </div>
         </div>
@@ -223,7 +221,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
                 <span className="text-sm font-bold text-tinta group-hover:text-marca-escura transition">
                   {trk.title}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura font-bold border border-marca-borda">
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-marca-suave text-marca-escura font-bold border border-marca-borda">
                   {trk.badge}
                 </span>
               </div>
@@ -350,11 +348,11 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
               <div className="space-y-3">
                 {/* Category & Badge header */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
+                  <span className="text-[11px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-marca-suave text-marca-escura border border-marca-borda">
                     {tut.categoryLabel}
                   </span>
 
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-superficie-2 text-tinta border border-borda font-mono flex items-center space-x-1">
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-superficie-2 text-tinta border border-borda font-mono flex items-center space-x-1">
                     <Clock className="w-3 h-3 text-tinta-2" />
                     <span>{tut.estimatedMinutes} min</span>
                   </span>
@@ -372,12 +370,12 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
                 {/* Tags */}
                 <div className="flex flex-wrap gap-1 pt-1">
                   {tut.tags.slice(0, 3).map((tag, idx) => (
-                    <span key={idx} className="text-[10px] px-2 py-0.5 rounded bg-fundo text-tinta-2 border border-borda">
+                    <span key={idx} className="text-[11px] px-2 py-0.5 rounded bg-fundo text-tinta-2 border border-borda">
                       {tag}
                     </span>
                   ))}
                   {tut.tags.length > 3 && (
-                    <span className="text-[10px] px-1.5 py-0.5 text-tinta-2">
+                    <span className="text-[11px] px-1.5 py-0.5 text-tinta-2">
                       +{tut.tags.length - 3}
                     </span>
                   )}
@@ -411,7 +409,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
         <div className="bg-superficie border border-borda rounded-2xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-tinta">
-              <thead className="bg-fundo text-tinta-2 uppercase font-bold text-[10px] border-b border-borda">
+              <thead className="bg-fundo text-tinta-2 uppercase font-bold text-[11px] border-b border-borda">
                 <tr>
                   <th className="py-3 px-4">Módulo / Título</th>
                   <th className="py-3 px-4">Papéis Alvo</th>
@@ -429,7 +427,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
                   >
                     <td className="py-3.5 px-4">
                       <div className="flex items-center space-x-2">
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-marca-suave text-marca-escura font-semibold shrink-0">
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-marca-suave text-marca-escura font-semibold shrink-0">
                           {tut.categoryLabel}
                         </span>
                         <span className="font-bold text-tinta hover:text-marca-escura transition">
@@ -441,7 +439,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onNavigate }) =>
                       {tut.targetRoles.slice(0, 3).join(', ')}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded bg-fundo text-tinta border border-borda font-mono text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-fundo text-tinta border border-borda font-mono text-[11px]">
                         {tut.difficulty}
                       </span>
                     </td>
