@@ -486,7 +486,7 @@ export function ColetaDaInspecao({
                         className="p-1 text-tinta-2"
                         aria-label={expandido ? 'Recolher detalhes' : 'Abrir detalhes'}
                       >
-                        {expandido ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        {expandido ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                       </button>
                     </div>
 
