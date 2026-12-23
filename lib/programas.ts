@@ -50,6 +50,7 @@ import {
   UserCheck,
   Users,
   Vote,
+  Warehouse,
   ClipboardCheck,
   Gauge,
 } from 'lucide-react';
@@ -212,6 +213,13 @@ export function montarCatalogo({
           icon: AlertTriangle,
           code: '070',
           hint: 'Tabela 24 e NRs',
+        },
+        {
+          id: 'environment-types',
+          label: 'Tipos de ambiente físico',
+          icon: Warehouse,
+          code: '095',
+          hint: 'Cadastro de setor',
         },
         { id: 'documents', label: 'Documentos e laudos', icon: FolderKanban, code: '080' },
         {

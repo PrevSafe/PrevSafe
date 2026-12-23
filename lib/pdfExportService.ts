@@ -28,6 +28,7 @@ import { ANEXOS_NR16, montarCorpoInsalubridade, montarCorpoPericulosidade, ehFat
 import type { CorpoLaudo } from '@/lib/laudoDados';
 import { dataDeHoje, somarMesesISO, dataDoRegistro, dataHoraDoRegistro } from '@/lib/datas';
 import { formatarCPF } from '@/lib/validacoesBr';
+import { nomeDoAmbiente } from '@/lib/ambientesFisicos';
 import { exameSugeridosParaAso } from '@/lib/esocialDados';
 import { assinaturaDoDocumento, linhaDeResponsaveis, responsaveisDoCliente, linhaDeAssinatura } from '@/lib/responsabilidadeTecnica';
 import {
@@ -343,17 +344,6 @@ const TIPO_DE_ESTABELECIMENTO: Record<string, string> = {
   FILIAL: 'Filial',
   OBRA: 'Obra de construção civil (CNO)',
   POSTO_SERVICO: 'Posto de trabalho externo'
-};
-/** Rotulos do "Tipo de Ambiente Físico" do cadastro de setor. */
-const AMBIENTE_FISICO: Record<string, string> = {
-  OPERACIONAL_FECHADO: 'Operacional fechado (galpão / oficina)',
-  OPERACIONAL_ABERTO: 'Operacional aberto (pátio / externo)',
-  ADMINISTRATIVO: 'Administrativo (escritório)',
-  CANTEIRO_OBRA: 'Canteiro de obras',
-  LABORATORIO: 'Laboratório',
-  ESPACO_CONFINADO: 'Espaço confinado (NR-33)',
-  VEICULO_TRANSPORTE: 'Veículo / transporte',
-  OUTROS: 'Outros ambientes'
 };
 // Documento para o empregador: so apto ou inapto (NR-07, 7.5.19.1, "e"). "Apto
 // com restricao" contaria ao RH que ha uma restricao, que pertence ao prontuario.
@@ -3951,7 +3941,8 @@ Data: ${data}`;
       // imprimia PENDENTE em cima de dado preenchido.
       ? (sectors || []).map((st: any) => {
           const fisica = [
-            st?.environment_type ? AMBIENTE_FISICO[st.environment_type] || st.environment_type : '',
+            // environment_label: nome no cadastro da empresa, posto por quem chama.
+            st?.environment_label || nomeDoAmbiente([], null, st?.environment_type),
             st?.building_features?.trim() || ''
           ].filter(Boolean).join(' — ');
           return [

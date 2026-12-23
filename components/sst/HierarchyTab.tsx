@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { SSTHierarchySector, SSTHierarchyJob, ClientUnit } from '@/types';
 import { lookupRiskDegreeByCnae } from '@/lib/nr4';
+import { AMBIENTE_INICIAL, ambienteInicial, listarAmbientes, nomeDoAmbiente, opcoesDeAmbiente } from '@/lib/ambientesFisicos';
+import { AmbientesFisicosModal } from './AmbientesFisicos';
 import { 
   Building2, 
   Layers, 
@@ -34,6 +36,8 @@ interface HierarchyTabProps {
 export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) => {
   const {
     units,
+    currentRole,
+    physicalEnvironmentTypes,
     hierarchySectors,
     hierarchyJobs,
     employees,
@@ -52,20 +56,21 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
   
   // Sector Modal
   const [isSectorModalOpen, setIsSectorModalOpen] = useState(false);
+  const [isAmbientesOpen, setIsAmbientesOpen] = useState(false);
   const [editingSector, setEditingSector] = useState<SSTHierarchySector | null>(null);
   const [sectorForm, setSectorForm] = useState<{
     client_unit_id: string;
     code: string;
     name: string;
     description: string;
-    environment_type: 'ADMINISTRATIVO' | 'OPERACIONAL_FECHADO' | 'OPERACIONAL_ABERTO' | 'LABORATORIO' | 'ESPACO_CONFINADO' | 'CANTEIRO_OBRA' | 'VEICULO_TRANSPORTE' | 'OUTROS';
+    environment_type: string;
     building_features: string;
   }>({
     client_unit_id: '',
     code: '',
     name: '',
     description: '',
-    environment_type: 'OPERACIONAL_FECHADO',
+    environment_type: AMBIENTE_INICIAL,
     building_features: 'Alvenaria, ventilação natural/mecânica, piso antiderrapante, iluminação LED conforme NR-17'
   });
 
@@ -247,7 +252,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
         code: sector.code || '',
         name: sector.name,
         description: sector.description || '',
-        environment_type: sector.environment_type || 'OPERACIONAL_FECHADO',
+        environment_type: sector.environment_type || ambienteInicial(physicalEnvironmentTypes, selectedClientId || null),
         building_features: sector.building_features || ''
       });
     } else {
@@ -257,7 +262,7 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
         code: `SEC-${String(clientSectors.length + 1).padStart(3, '0')}`,
         name: '',
         description: '',
-        environment_type: 'OPERACIONAL_FECHADO',
+        environment_type: ambienteInicial(physicalEnvironmentTypes, selectedClientId || null),
         building_features: 'Alvenaria, ventilação e iluminação em conformidade com a NR-17/NR-24'
       });
     }
@@ -284,6 +289,19 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
       });
     }
     setIsSectorModalOpen(false);
+  };
+
+  // Tipo excluido ou inativado no cadastro enquanto o setor NOVO estava aberto:
+  // o campo volta a uma opcao valida. Setor existente mantem o que ja usava.
+  const fecharAmbientes = () => {
+    setIsAmbientesOpen(false);
+    if (editingSector) return;
+    const escopo = selectedClientId || null;
+    const valido = listarAmbientes(physicalEnvironmentTypes, escopo)
+      .some((t) => t.ativo && t.code === sectorForm.environment_type);
+    if (!valido) {
+      setSectorForm((f) => ({ ...f, environment_type: ambienteInicial(physicalEnvironmentTypes, escopo) }));
+    }
   };
 
   const handleOpenJobModal = (job?: SSTHierarchyJob) => {
@@ -573,9 +591,9 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
                 </div>
 
                 <div className="space-y-2 pt-2 border-t border-borda text-xs">
-                  <div className="flex justify-between items-center text-tinta-2">
-                    <span>Tipo Ambiente:</span>
-                    <strong className="text-tinta">{sector.environment_type}</strong>
+                  <div className="flex justify-between items-start gap-3 text-tinta-2">
+                    <span className="shrink-0">Tipo Ambiente:</span>
+                    <strong className="text-tinta text-right">{nomeDoAmbiente(physicalEnvironmentTypes, sector.client_id || null, sector.environment_type)}</strong>
                   </div>
                   <div className="flex justify-between items-center text-tinta-2">
                     <span>Cargos Vinculados:</span>
@@ -790,20 +808,30 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
               </div>
 
               <div>
-                <label className="block text-tinta-2 font-semibold mb-1">Tipo de Ambiente Físico</label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label htmlFor="setor-ambiente" className="block text-tinta-2 font-semibold">Tipo de Ambiente Físico</label>
+                  {currentRole === 'ADMIN' && (
+                    <button
+                      type="button"
+                      id="gerenciar-ambientes-btn"
+                      onClick={() => setIsAmbientesOpen(true)}
+                      className="inline-flex items-center gap-1 text-teal-700 font-semibold hover:underline underline-offset-2"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      Gerenciar tipos
+                    </button>
+                  )}
+                </div>
                 <select
+                  id="setor-ambiente"
+                  required
                   value={sectorForm.environment_type}
-                  onChange={(e) => setSectorForm({ ...sectorForm, environment_type: e.target.value as any })}
+                  onChange={(e) => setSectorForm({ ...sectorForm, environment_type: e.target.value })}
                   className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
                 >
-                  <option value="OPERACIONAL_FECHADO">Operacional Fechado (Galpão / Oficina)</option>
-                  <option value="OPERACIONAL_ABERTO">Operacional Aberto (Pátio / Externo)</option>
-                  <option value="ADMINISTRATIVO">Administrativo (Escritório)</option>
-                  <option value="CANTEIRO_OBRA">Canteiro de Obras</option>
-                  <option value="LABORATORIO">Laboratório</option>
-                  <option value="ESPACO_CONFINADO">Espaço Confinado (NR-33)</option>
-                  <option value="VEICULO_TRANSPORTE">Veículo / Transporte</option>
-                  <option value="OUTROS">Outros Ambientes</option>
+                  {opcoesDeAmbiente(physicalEnvironmentTypes, selectedClientId || null, sectorForm.environment_type).map((o) => (
+                    <option key={o.code} value={o.code}>{o.rotulo}</option>
+                  ))}
                 </select>
               </div>
 
@@ -847,6 +875,15 @@ export const HierarchyTab: React.FC<HierarchyTabProps> = ({ selectedClientId }) 
             </form>
           </div>
         </div>
+      )}
+
+      {/* Fora do <form> do setor: o cadastro tem formulario proprio. */}
+      {isSectorModalOpen && isAmbientesOpen && (
+        <AmbientesFisicosModal
+          clientId={selectedClientId}
+          aoFechar={fecharAmbientes}
+          aoCriar={(code) => setSectorForm((f) => ({ ...f, environment_type: code }))}
+        />
       )}
 
       {/* Job Modal */}

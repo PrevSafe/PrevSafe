@@ -174,6 +174,16 @@ export const NAVIGATION_CODES: NavigationCodeItem[] = [
     badge: 'Serviços'
   },
 
+  {
+    code: '095',
+    aliases: ['95', 'ambientes', 'ambiente'],
+    viewId: 'environment-types',
+    title: 'Tipos de ambiente físico',
+    category: 'ENGENHARIA SST',
+    description: 'Opções do campo Tipo de Ambiente Físico: cadastro padrão e de cada empresa',
+    badge: 'Cadastro'
+  },
+
   // ==========================================
   // 200 a 290 - PROTEÇÃO, CIPA & PREVENÇÃO
   // ==========================================

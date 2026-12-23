@@ -60,6 +60,7 @@ import {
   TenantStatus,
   SubscriptionPlanId,
   SSTHierarchySector,
+  PhysicalEnvironmentType,
   SSTHierarchyJob,
   SSTGroupHomogeneousExposure,
   SSTEnvironmentalRisk,
@@ -729,6 +730,7 @@ interface PrevSafeContextType {
 
   // SST Gestão Técnica & eSocial (Hierarquia, Riscos PGR/LTCAT, PCMSO, Funcionários, CAT, Afastamentos)
   hierarchySectors: SSTHierarchySector[];
+  physicalEnvironmentTypes: PhysicalEnvironmentType[];
   hierarchyJobs: SSTHierarchyJob[];
   ghes: SSTGroupHomogeneousExposure[];
   environmentalRisks: SSTEnvironmentalRisk[];
@@ -771,6 +773,11 @@ interface PrevSafeContextType {
   addHierarchySector: (data: Omit<SSTHierarchySector, 'id' | 'organization_id' | 'created_at'>) => SSTHierarchySector;
   updateHierarchySector: (id: string, updates: Partial<SSTHierarchySector>) => void;
   deleteHierarchySector: (id: string) => void;
+  /** Cria ou atualiza o tipo `code` no escopo `client_id` (null = padrao). */
+  savePhysicalEnvironmentType: (
+    data: Pick<PhysicalEnvironmentType, 'client_id' | 'code' | 'name' | 'description' | 'status'>
+  ) => void;
+  deletePhysicalEnvironmentType: (id: string) => void;
 
   addHierarchyJob: (data: Omit<SSTHierarchyJob, 'id' | 'organization_id' | 'created_at'>) => SSTHierarchyJob;
   updateHierarchyJob: (id: string, updates: Partial<SSTHierarchyJob>) => void;
@@ -1027,6 +1034,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   const fecharLocalizarEmpresas = useCallback(() => setLocalizarEmpresasAberto(false), []);
   // SST States
   const [hierarchySectors, setHierarchySectors] = useState<SSTHierarchySector[]>(INITIAL_HIERARCHY_SECTORS);
+  const [physicalEnvironmentTypes, setPhysicalEnvironmentTypes] = useState<PhysicalEnvironmentType[]>([]);
   const [hierarchyJobs, setHierarchyJobs] = useState<SSTHierarchyJob[]>(INITIAL_HIERARCHY_JOBS);
   const [ghes, setGhes] = useState<SSTGroupHomogeneousExposure[]>(INITIAL_GHES);
   const [environmentalRisks, setEnvironmentalRisks] = useState<SSTEnvironmentalRisk[]>(INITIAL_ENVIRONMENTAL_RISKS);
@@ -1135,6 +1143,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     apply(setTenants, list(parsed.tenants, []));
     apply(setSaasPlans, list(parsed.saasPlans, INITIAL_SAAS_PLANS, 'saasPlans'));
     apply(setHierarchySectors, list(parsed.hierarchySectors, []));
+    apply(setPhysicalEnvironmentTypes, list(parsed.physicalEnvironmentTypes, []));
     apply(setHierarchyJobs, list(parsed.hierarchyJobs, []));
     apply(setGhes, list(parsed.ghes, []));
     apply(setEnvironmentalRisks, list(parsed.environmentalRisks, []));
@@ -1231,6 +1240,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     tenants,
     saasPlans,
     hierarchySectors,
+    physicalEnvironmentTypes,
     hierarchyJobs,
     ghes,
     environmentalRisks,
@@ -1284,6 +1294,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     tenants,
     saasPlans,
     hierarchySectors,
+    physicalEnvironmentTypes,
     hierarchyJobs,
     ghes,
     environmentalRisks,
@@ -5835,6 +5846,34 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     logAudit('DELETE_ESTABLISHMENT_SECTOR' as any, 'CLIENT' as any, id, 'Setor removido');
   }, [logAudit]);
 
+  const savePhysicalEnvironmentType = useCallback((
+    data: Pick<PhysicalEnvironmentType, 'client_id' | 'code' | 'name' | 'description' | 'status'>
+  ) => {
+    const agora = new Date().toISOString();
+    // Escopo + codigo e a chave natural: editar duas vezes o mesmo tipo herdado
+    // atualiza a personalizacao, em vez de criar uma segunda.
+    const novo: PhysicalEnvironmentType = {
+      ...data,
+      id: novoId('ambiente'),
+      organization_id: organization.id,
+      created_at: agora,
+      updated_at: agora
+    };
+    const mesmo = (t: PhysicalEnvironmentType) =>
+      t.code === data.code && (t.client_id || null) === (data.client_id || null);
+    setPhysicalEnvironmentTypes(prev => (
+      prev.some(mesmo)
+        ? prev.map(t => (mesmo(t) ? { ...t, ...data, updated_at: agora } : t))
+        : [...prev, novo]
+    ));
+    logAudit('SAVE_ENVIRONMENT_TYPE' as any, 'CLIENT' as any, data.code, data.name, data);
+  }, [organization.id, logAudit]);
+
+  const deletePhysicalEnvironmentType = useCallback((id: string) => {
+    setPhysicalEnvironmentTypes(prev => prev.filter(t => t.id !== id));
+    logAudit('DELETE_ENVIRONMENT_TYPE' as any, 'CLIENT' as any, id, 'Tipo de ambiente fisico removido');
+  }, [logAudit]);
+
   const addHierarchyJob = useCallback((data: Omit<SSTHierarchyJob, 'id' | 'organization_id' | 'created_at'>): SSTHierarchyJob => {
     const newJob: SSTHierarchyJob = {
       ...data,
@@ -8268,6 +8307,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     setTenants(INITIAL_TENANTS);
     setSaasPlans(INITIAL_SAAS_PLANS);
     setHierarchySectors(INITIAL_HIERARCHY_SECTORS);
+    setPhysicalEnvironmentTypes([]);
     setHierarchyJobs(INITIAL_HIERARCHY_JOBS);
     setGhes(INITIAL_GHES);
     setEnvironmentalRisks(INITIAL_ENVIRONMENTAL_RISKS);
@@ -8528,6 +8568,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     sendUserInvite,
     // SST Technical Management & eSocial
     hierarchySectors,
+    physicalEnvironmentTypes,
     hierarchyJobs,
     ghes,
     environmentalRisks,
@@ -8539,6 +8580,8 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     addHierarchySector,
     updateHierarchySector,
     deleteHierarchySector,
+    savePhysicalEnvironmentType,
+    deletePhysicalEnvironmentType,
     addHierarchyJob,
     updateHierarchyJob,
     deleteHierarchyJob,
@@ -8696,6 +8739,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     abrirLocalizarEmpresas,
     fecharLocalizarEmpresas,
     hierarchySectors,
+    physicalEnvironmentTypes,
     hierarchyJobs,
     ghes,
     environmentalRisks,
@@ -8849,6 +8893,8 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     addHierarchySector,
     updateHierarchySector,
     deleteHierarchySector,
+    savePhysicalEnvironmentType,
+    deletePhysicalEnvironmentType,
     addHierarchyJob,
     updateHierarchyJob,
     deleteHierarchyJob,

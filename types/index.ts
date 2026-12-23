@@ -1999,6 +1999,22 @@ export interface Employee {
 }
 
 // 46. SST Hierarchy: Sectors & Jobs
+
+/** Tipo de Ambiente Fisico do setor. Regras em lib/ambientesFisicos.ts. */
+export interface PhysicalEnvironmentType {
+  id: string;
+  organization_id: string;
+  /** null = cadastro padrao da empresa principal; preenchido = da empresa cliente. */
+  client_id: string | null;
+  /** Chave gravada no setor. Nao muda quando o nome muda. */
+  code: string;
+  name: string;
+  description?: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  created_at: string;
+  updated_at: string;
+}
+
 export interface SSTHierarchySector {
   id: string;
   organization_id: string;
@@ -2007,7 +2023,8 @@ export interface SSTHierarchySector {
   name: string;
   code?: string;
   description: string;
-  environment_type: 'ADMINISTRATIVO' | 'OPERACIONAL_FECHADO' | 'OPERACIONAL_ABERTO' | 'LABORATORIO' | 'ESPACO_CONFINADO' | 'CANTEIRO_OBRA' | 'VEICULO_TRANSPORTE' | 'OUTROS';
+  /** `code` do tipo de ambiente (lib/ambientesFisicos.ts). */
+  environment_type: string;
   building_features?: string; // ex: Alvenaria, piso de concreto usinado, ventilação natural e exaustores mecânicos
   total_workers: number;
   status: 'ACTIVE' | 'INACTIVE';
