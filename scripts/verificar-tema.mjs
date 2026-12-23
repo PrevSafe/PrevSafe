@@ -79,6 +79,7 @@ const TELAS = [
   'components/sst/EPIManagementTab.tsx',
   'components/sst/SSTElectronicSignatureModal.tsx',
   'components/sst/HierarchyTab.tsx',
+  'components/sst/AmbientesFisicos.tsx',
   'components/sst/GHERiskInventoryTab.tsx',
   'components/sst/ContractedOrganizationsTab.tsx',
   'components/sst/MachinesEquipmentTab.tsx',

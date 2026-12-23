@@ -46,6 +46,8 @@ export const SYNCED_COLLECTIONS = [
   'tenants',
   'saasPlans',
   'hierarchySectors',
+  // Tipos de Ambiente Fisico do setor: so ADMIN grava (lib/acessoPorPapel.ts).
+  'physicalEnvironmentTypes',
   'hierarchyJobs',
   'ghes',
   'environmentalRisks',

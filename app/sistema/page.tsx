@@ -24,6 +24,7 @@ import { TechnicianFieldView } from '@/components/field-pwa/TechnicianFieldView'
 import { InspecoesView } from '@/components/inspecao/InspecoesView';
 import { ESocialEventsView } from '@/components/esocial/ESocialEventsView';
 import { SSTUnifiedEngineeringView } from '@/components/sst/SSTUnifiedEngineeringView';
+import { AmbientesFisicosView } from '@/components/sst/AmbientesFisicos';
 import { OccupationalRisksCatalogView } from '@/components/sst/OccupationalRisksCatalogView';
 import { CipaManagementView } from '@/components/cipa/CipaManagementView';
 import { EPIManagementView } from '@/components/sst/EPIManagementView';
@@ -282,6 +283,8 @@ export default function Home() {
       case 'occupational-risks-catalog':
       case 'risks-catalog':
         return <OccupationalRisksCatalogView onNavigate={setActiveView} />;
+      case 'environment-types':
+        return <AmbientesFisicosView />;
       case 'cipa-management':
         return <CipaManagementView />;
       case 'epi-management':

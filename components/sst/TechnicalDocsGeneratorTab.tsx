@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { nomeDoAmbiente } from '@/lib/ambientesFisicos';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { Estado } from '@/components/ui/CabecalhoDePagina';
 import { estadoDoEventoESocial } from '@/components/ui/estados';
@@ -63,6 +64,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
     technicalProfessionals,
     technicalResponsibilities,
     hierarchySectors,
+    physicalEnvironmentTypes,
     hierarchyJobs,
     ghes,
     environmentalRisks,
@@ -103,7 +105,13 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
   const clientAeps = ergonomicAssessments.filter(
     a => !selectedClientId || a.client_id === selectedClientId
   );
-  const clientSectors = hierarchySectors.filter(s => !selectedClientId || s.client_id === selectedClientId);
+  // O PGR imprime o nome do tipo de ambiente, e nao o codigo gravado no setor.
+  const clientSectors = hierarchySectors
+    .filter(s => !selectedClientId || s.client_id === selectedClientId)
+    .map(s => ({
+      ...s,
+      environment_label: nomeDoAmbiente(physicalEnvironmentTypes, s.client_id || null, s.environment_type)
+    }));
   const clientJobs = hierarchyJobs.filter(j => !selectedClientId || j.client_id === selectedClientId);
   const clientGhes = ghes.filter(g => !selectedClientId || g.client_id === selectedClientId);
   const clientRisks = environmentalRisks.filter(r => clientGhes.some(g => g.id === r.ghe_id));

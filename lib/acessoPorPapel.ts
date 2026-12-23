@@ -35,6 +35,12 @@ export const COLECOES_DE_SAUDE = ['examProtocols', 'workAbsences', 'catRecords']
 export const COLECAO_DE_RESULTADOS_DE_EXAME = 'examResults';
 
 /**
+ * Cadastros que a equipe toda le e so ADMIN grava. Espelho das politicas
+ * prevsafe_ambientes_admin_* (migracao 20261223010000).
+ */
+export const COLECOES_SO_DO_ADMIN = ['physicalEnvironmentTypes'] as const;
+
+/**
  * Colecoes que a conta de cliente alcanca, sempre so no que e da propria
  * empresa (o banco confere o client_id de cada linha):
  *
@@ -116,6 +122,9 @@ export function modoDeGravacao(acesso: AcessoDaConta, colecao: string): ModoDeGr
   }
   if ((COLECOES_DE_SAUDE as readonly string[]).includes(colecao)) {
     return podeLerColecoesDeSaude(papel) ? 'TUDO' : 'NADA';
+  }
+  if ((COLECOES_SO_DO_ADMIN as readonly string[]).includes(colecao)) {
+    return papel === 'ADMIN' ? 'TUDO' : 'NADA';
   }
   return 'TUDO';
 }
