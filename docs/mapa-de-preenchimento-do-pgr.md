@@ -95,6 +95,14 @@ de ação (subitem 1.5.5.2).
 O núcleo do documento. Sem inventário, o PGR não atende ao subitem 1.5.7.1 e não
 deve ser entregue como concluído.
 
+O inventário se monta de duas formas, que convivem no mesmo PGR:
+
+- **Por GHE:** vários cargos com a mesma exposição, vinculados no formulário do GHE.
+- **Por cargo:** inventário só daquele cargo ("Novo inventário por cargo").
+
+Um cargo pode estar em mais de um grupo. O trabalhador soma os riscos e exames de
+todos; o mesmo agente da Tabela 24 em dois grupos dele impede o S-2240 até ficar em um só.
+
 **No GHE:**
 
 | O que preencher | Alimenta |

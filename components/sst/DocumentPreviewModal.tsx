@@ -1,4 +1,5 @@
 'use client';
+import { trabalhadorNoGrupo } from '@/lib/ghesDoCargo';
 import { estadoDaTarefa } from '@/components/ui/estados';
 
 import React, { useState } from 'react';
@@ -197,7 +198,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
     ? acoesDoPlano(
         riscosDoCliente,
         gheDoCliente,
-        (gheId: string) => employees.filter((e: any) => e?.ghe_id === gheId).length,
+        (gheId: string) => employees.filter((e: any) => trabalhadorNoGrupo(e, gheId)).length,
         { acoes: pgrActionPlan, efetivo: employees.length }
       )
     : [];

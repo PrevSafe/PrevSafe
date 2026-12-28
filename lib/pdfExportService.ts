@@ -1,3 +1,4 @@
+import { gruposDoTrabalhador, trabalhadorNoGrupo } from '@/lib/ghesDoCargo';
 import { jsPDF } from 'jspdf';
 import autoTable, { UserOptions } from 'jspdf-autotable';
 import { desenharPranchaExposicao } from './pranchaExposicao';
@@ -3042,7 +3043,7 @@ function montarPgr({
   );
 
   const expostosDoGhe = (gheId: string) =>
-    (employees || []).filter((e: any) => e?.ghe_id === gheId).length;
+    (employees || []).filter((e: any) => trabalhadorNoGrupo(e, gheId)).length;
 
   const emissao = dataDeHoje();
   const proximaRevisao = (() => {
@@ -3966,11 +3967,17 @@ Data: ${data}`;
     head: [['GES', 'Setor', 'Funções / cargos', 'Nº expostos', 'Jornada e turno', 'Atividades reais']],
     body: gheDoCliente.length > 0
       ? gheDoCliente.map((g: any) => {
-          const doGhe = (employees || []).filter((e: any) => e?.ghe_id === g?.id);
-          const cargos = [...new Set(doGhe.map((e: any) => e?.job_title).filter(Boolean))];
+          const doGhe = (employees || []).filter((e: any) => trabalhadorNoGrupo(e, g?.id));
+          // Os cargos do cadastro do grupo e os de quem esta nele: com zero
+          // trabalhadores o PGR ja diz a quais funcoes o grupo se refere.
+          const cargos = [...new Set([
+            ...(jobs || []).filter((j: any) => (g?.job_ids || []).includes(j?.id)).map((j: any) => j?.name),
+            ...doGhe.map((e: any) => e?.job_title)
+          ].filter(Boolean))];
+          const setores = (sectors || []).filter((s: any) => (g?.sector_ids || []).includes(s?.id)).map((s: any) => s?.name).filter(Boolean);
           return [
             g?.code || 'sem código',
-            g?.sector_name || g?.name || '',
+            setores.join(', ') || g?.sector_name || g?.name || '',
             cargos.length > 0 ? cargos.join(', ') : pendente('6.3', `Nenhum trabalhador vinculado ao GHE "${g?.name || g?.code || ''}".`),
             String(doGhe.length),
             // work_schedule_description ja existe no cadastro do GHE.
@@ -6387,7 +6394,7 @@ export function exportPsychosocialReportPdf({
     (r: any) => idsDeGhe.has(r?.ghe_id) || r?.client_id === client.id
   );
   const expostosDoGhe = (gheId: string) =>
-    (employees || []).filter((e: any) => e?.ghe_id === gheId).length;
+    (employees || []).filter((e: any) => trabalhadorNoGrupo(e, gheId)).length;
   // O mesmo efetivo do PGR (exportPGRDocumentPdf): sem ele a regra dos 20%
   // da secao 5.7 nao sobe a faixa, e o prazo daqui divergiria do de la.
   const efetivoDoCliente = (employees || []).length;
@@ -6948,7 +6955,7 @@ export function exportPCMSODocumentPdf({
   const ondeDe = (c: any) => {
     const setor = (sectors || []).find((s: any) => s?.id === c?.sector_id)?.name || c?.sector_name;
     const funcao = (jobs || []).find((j: any) => j?.id === c?.job_id)?.name || c?.job_title;
-    return [setor, funcao].filter((x) => String(x || '').trim()).join(' / ') || nomeDoGhe(c?.ghe_id);
+    return [setor, funcao].filter((x) => String(x || '').trim()).join(' / ') || gruposDoTrabalhador(c).map(nomeDoGhe).join('; ');
   };
 
   // ------------------------------------------------------------------
@@ -7487,7 +7494,7 @@ export function exportPCMSODocumentPdf({
       const setorDe = (c: any) =>
         (sectors || []).find((x: any) => x?.id === c?.sector_id)?.name || String(c?.sector_name || '').trim();
       const expostosAtivos = colaboradoresDoCliente
-        .filter((c: any) => c?.status !== 'DISMISSED' && biologicos.has(c?.ghe_id));
+        .filter((c: any) => c?.status !== 'DISMISSED' && gruposDoTrabalhador(c).some((id) => biologicos.has(id)));
       const semSetor = expostosAtivos.filter((c: any) => !setorDe(c)).length;
       if (semSetor > 0) {
         pendencias.push({ onde: 'Seção 5.8.1', texto: `falta o setor (local) de ${semSetor} trabalhador(es) exposto(s) a risco biológico (NR-32, subitem 32.2.3.1, "c").` });
@@ -7497,7 +7504,7 @@ export function exportPCMSODocumentPdf({
           c?.name || 'Nome não informado',
           (jobs || []).find((j: any) => j?.id === c?.job_id)?.name || c?.job_title || NAO_INFORMADO,
           setorDe(c) || 'PENDENTE — setor não cadastrado',
-          (biologicos.get(c.ghe_id) || []).join('; ')
+          [...new Set(gruposDoTrabalhador(c).flatMap((id) => biologicos.get(id) || []))].join('; ')
         ]);
       secao('5.8.1 Relação nominal dos expostos a risco biológico (NR-32, subitem 32.2.3.1, "c")');
       paragrafo('Exigida pela NR-32. Traz só a exposição — nome, função, local e risco —, sem nenhum dado de saúde.', 6.6);

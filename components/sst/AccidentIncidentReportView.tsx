@@ -1,5 +1,6 @@
 'use client';
 
+import { nomesDosGrupos } from '@/lib/ghesDoCargo';
 import React, { useState, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { Estado } from '@/components/ui/CabecalhoDePagina';
@@ -241,7 +242,6 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
   const handleSelectEmployee = (empId: string) => {
     const emp = employees.find(e => e.id === empId);
     if (!emp) return;
-    const ghe = ghes.find(g => g.id === emp.ghe_id);
     const client = clients.find(c => c.id === emp.client_id);
 
     setFormData(prev => ({
@@ -252,7 +252,7 @@ export const AccidentIncidentReportView: React.FC<AccidentIncidentReportViewProp
       employee_registration: emp.registration_number,
       employee_job_title: emp.job_title,
       employee_sector: emp.sector_name,
-      employee_ghe_name: ghe?.name || '',
+      employee_ghe_name: nomesDosGrupos(emp, ghes),
       client_id: emp.client_id,
       client_name: client?.trade_name || client?.legal_name || prev.client_name
     }));

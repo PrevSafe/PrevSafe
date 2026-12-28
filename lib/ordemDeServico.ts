@@ -16,6 +16,7 @@
  * nomeada, e nao texto generico.
  */
 
+import { gruposDoTrabalhador, trabalhadorNoGrupo } from '@/lib/ghesDoCargo';
 import type { RiscoDaOrdemDeServico } from '@/types';
 import { formatDate } from '@/lib/utils';
 
@@ -49,16 +50,14 @@ const texto = (v: any) => String(v ?? '').trim();
 const naoAplicavel = (t: string) => /^(n[ãa]o\s+(se\s+)?aplic|inaplic|n\/a\b)/i.test(t);
 
 /**
- * Riscos do inventario que alcancam o trabalhador: os ativos do GHE dele. So
- * pelo GHE - o gerador antigo aceitava tambem "mesmo setor", e com setor
+ * Riscos do inventario que alcancam o trabalhador: os ativos dos grupos dele. So
+ * pelo grupo - o gerador antigo aceitava tambem "mesmo setor", e com setor
  * vazio dos dois lados (undefined === undefined) trazia risco de qualquer
  * cliente.
  */
 export function riscosDoTrabalhador(trabalhador: any, riscos: any[]): any[] {
-  const ghe = texto(trabalhador?.ghe_id);
-  if (!ghe) return [];
   return (Array.isArray(riscos) ? riscos : []).filter((r) =>
-    ativo(r) && r?.ghe_id === ghe && (!r?.client_id || !trabalhador?.client_id || r.client_id === trabalhador.client_id)
+    ativo(r) && trabalhadorNoGrupo(trabalhador, r?.ghe_id) && (!r?.client_id || !trabalhador?.client_id || r.client_id === trabalhador.client_id)
   );
 }
 
@@ -126,7 +125,7 @@ export function conteudoDaOS(dados: {
     const cat = categoriaDoRisco(r);
     const agente = texto(r?.agent_name) || 'Agente sem nome no inventário';
     const psicossocial = !!texto(r?.origin_psychosocial_factor);
-    if (cat && cat !== 'AUSENCIA') porCategoria[cat].push(agente);
+    if (cat && cat !== 'AUSENCIA' && !porCategoria[cat].includes(agente)) porCategoria[cat].push(agente);
     const epcDoRisco = r?.epc_implemented && texto(r?.epc_description) ? texto(r.epc_description) : '';
     if (epcDoRisco) epcs.push(`${epcDoRisco} (${agente})`);
     const episDeste = episDoRisco(r);
@@ -199,7 +198,7 @@ export function conteudoDaOS(dados: {
   }
 
   // Pendencias do vinculo e do inventario.
-  if (!texto(trabalhador?.ghe_id)) {
+  if (gruposDoTrabalhador(trabalhador).length === 0) {
     pendencias.push('Trabalhador sem GHE: sem ele a OS não tem os riscos do inventário (Engenharia SST > 4. Trabalhadores).');
   } else if (doGhe.length === 0) {
     pendencias.push(`Inventário de riscos não elaborado para o GHE ${texto(ghe?.code) || texto(ghe?.name) || ''}`.trim() + ' (NR-01, item 1.5.4) (Engenharia SST > 2. GHE & Inventário de Riscos).');

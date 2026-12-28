@@ -1945,7 +1945,10 @@ export interface Employee {
   client_unit_id: string;
   sector_id: string;
   job_id: string;
+  /** O primeiro de `ghe_ids`. Leia por gruposDoTrabalhador (lib/ghesDoCargo.ts). */
   ghe_id?: string;
+  /** Todos os grupos de exposicao: o trabalhador soma os riscos e exames deles. */
+  ghe_ids?: string[];
 
   // eSocial Worker Identification
   name: string;
@@ -2064,6 +2067,11 @@ export interface SSTGroupHomogeneousExposure {
   description: string;
   sector_ids: string[];
   job_ids: string[];
+  /**
+   * 'CARGO': inventario proprio de um cargo, com um so em job_ids. Ausente ou
+   * 'GHE': grupo homogeneo, com quantos cargos tiver. Ver lib/ghesDoCargo.ts.
+   */
+  kind?: 'GHE' | 'CARGO';
   work_schedule_description: string; // Jornada: 44h semanais, turno das 07:00 às 17:00 com 1h de intervalo
   environment_description: string;
   total_exposed_workers: number;

@@ -1,4 +1,5 @@
 'use client';
+import { camposDeGrupo, gruposDoCargo, gruposDoTrabalhador, nomesDosGrupos, trabalhadorNoGrupo } from '@/lib/ghesDoCargo';
 import { estadoDoASO } from '@/components/ui/estados';
 
 import React, { useState } from 'react';
@@ -88,7 +89,7 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
     unit_id: string;
     sector_id: string;
     job_id: string;
-    ghe_id: string;
+    ghe_ids: string[];
     email: string;
     phone: string;
   }>({
@@ -104,7 +105,7 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
     unit_id: '',
     sector_id: '',
     job_id: '',
-    ghe_id: '',
+    ghe_ids: [],
     email: '',
     phone: ''
   });
@@ -130,7 +131,7 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
   const clientEmployees = employees.filter(e => !selectedClientId || e.client_id === selectedClientId);
 
   const filteredEmployees = clientEmployees.filter(emp => {
-    if (filterGhe !== 'ALL' && emp.ghe_id !== filterGhe) return false;
+    if (filterGhe !== 'ALL' && !trabalhadorNoGrupo(emp, filterGhe)) return false;
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       return emp.name.toLowerCase().includes(q) || 
@@ -157,16 +158,19 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
         unit_id: emp.client_unit_id,
         sector_id: emp.sector_id,
         job_id: emp.job_id,
-        ghe_id: emp.ghe_id || '',
+        ghe_ids: gruposDoTrabalhador(emp),
         email: emp.email || '',
         phone: emp.phone || ''
       });
     } else {
+      if (!selectedClientId) {
+        alert('Selecione o cliente no topo da tela antes de cadastrar o trabalhador.');
+        return;
+      }
       setEditingEmployee(null);
-      const defaultUnit = units[0]?.id || '';
-      const defaultSector = hierarchySectors[0]?.id || '';
-      const defaultJob = hierarchyJobs[0]?.id || '';
-      const defaultGhe = ghes[0]?.id || '';
+      // Cargo, setor e grupo vinham do PRIMEIRO da base, de qualquer cliente:
+      // sao eles que definem riscos, exames e S-2240. Agora se escolhem.
+      const defaultUnit = units.find(u => u.client_id === selectedClientId)?.id || '';
 
       setEmployeeForm({
         name: '',
@@ -179,14 +183,36 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
         worker_category: '101',
         employment_regime: 'CLT',
         unit_id: defaultUnit,
-        sector_id: defaultSector,
-        job_id: defaultJob,
-        ghe_id: defaultGhe,
+        sector_id: '',
+        job_id: '',
+        ghe_ids: [],
         email: '',
         phone: ''
       });
     }
     setIsEmployeeModalOpen(true);
+  };
+
+  const clienteDoFormulario = editingEmployee?.client_id || selectedClientId;
+  const cargosDoCliente = hierarchyJobs.filter(
+    j => j.client_id === clienteDoFormulario && (j.status !== 'INACTIVE' || j.id === employeeForm.job_id)
+  );
+  const gruposDoCliente = ghes.filter(g => g.client_id === clienteDoFormulario);
+  const idsDosGruposDoCargo = gruposDoCargo(ghes, clienteDoFormulario, employeeForm.job_id).map(g => g.id);
+  // Os do cargo, e os que o trabalhador ja tem por outra via.
+  const gruposOferecidos = gruposDoCliente.filter(
+    g => idsDosGruposDoCargo.includes(g.id) || employeeForm.ghe_ids.includes(g.id)
+  );
+
+  // O cargo traz o setor e os grupos dele.
+  const escolherCargo = (jobId: string) => {
+    const cargo = hierarchyJobs.find(j => j.id === jobId);
+    setEmployeeForm(prev => ({
+      ...prev,
+      job_id: jobId,
+      sector_id: cargo?.sector_id || '',
+      ghe_ids: gruposDoCargo(ghes, clienteDoFormulario, jobId).map(g => g.id)
+    }));
   };
 
   const handleSaveEmployee = (e: React.FormEvent) => {
@@ -210,17 +236,22 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
       }
     }
 
+    if (!employeeForm.job_id) {
+      alert('Escolha o cargo do trabalhador: é ele que define os grupos de exposição.');
+      return;
+    }
+
     const selectedJobObj = hierarchyJobs.find(j => j.id === employeeForm.job_id);
     const selectedSectorObj = hierarchySectors.find(s => s.id === employeeForm.sector_id);
     const selectedUnitObj = units.find(u => u.id === employeeForm.unit_id);
-    const selectedGheObj = ghes.find(g => g.id === employeeForm.ghe_id);
 
     const empData = {
-      client_id: selectedClientId || units[0]?.client_id || (clients[0]?.id || ''),
-      client_unit_id: employeeForm.unit_id || units[0]?.id || 'unit-01',
-      sector_id: employeeForm.sector_id || hierarchySectors[0]?.id || 'sec-01',
-      job_id: employeeForm.job_id || hierarchyJobs[0]?.id || 'job-01',
-      ghe_id: employeeForm.ghe_id || undefined,
+      // Ao editar, o trabalhador continua no cliente dele.
+      client_id: clienteDoFormulario,
+      client_unit_id: employeeForm.unit_id,
+      sector_id: employeeForm.sector_id,
+      job_id: employeeForm.job_id,
+      ...camposDeGrupo(employeeForm.ghe_ids, ghes),
       name: employeeForm.name,
       cpf: employeeForm.cpf,
       nis_pis: employeeForm.nis_pis,
@@ -238,7 +269,6 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
       cbo: selectedJobObj?.cbo || '',
       sector_name: selectedSectorObj?.name || '',
       unit_name: selectedUnitObj?.name || '',
-      ghe_name: selectedGheObj?.name,
       is_pcd: false,
       status: 'ACTIVE' as const,
       current_aso_status: 'VALID' as const,
@@ -403,8 +433,8 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
               onChange={(e) => setFilterGhe(e.target.value)}
               className="bg-fundo border border-borda rounded-lg px-3 py-1.5 text-xs text-tinta focus:outline-none focus:border-teal-500"
             >
-              <option value="ALL">Todos os GHEs</option>
-              {ghes.map(g => (
+              <option value="ALL">Todos os grupos</option>
+              {ghes.filter(g => !selectedClientId || g.client_id === selectedClientId).map(g => (
                 <option key={g.id} value={g.id}>{g.name} ({g.code})</option>
               ))}
             </select>
@@ -537,10 +567,9 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
             ),
           },
           {
-            rotulo: 'GHE vinculado',
+            rotulo: 'Grupos de exposição',
             valor: (emp) => {
-              const ghe = ghes.find((g) => g.id === emp.ghe_id);
-              return ghe?.name || emp.ghe_name || 'GHE Operacional';
+              return nomesDosGrupos(emp, ghes) || 'Sem grupo de exposição';
             },
           },
           {
@@ -699,25 +728,38 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
                   <label className="block text-tinta-2 font-semibold mb-1">Cargo / Função e CBO</label>
                   <select
                     value={employeeForm.job_id}
-                    onChange={(e) => setEmployeeForm({ ...employeeForm, job_id: e.target.value })}
+                    required
+                    onChange={(e) => escolherCargo(e.target.value)}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
                   >
-                    {hierarchyJobs.map(j => (
-                      <option key={j.id} value={j.id}>{j.name} (CBO {j.cbo})</option>
+                    <option value="">Escolha o cargo</option>
+                    {cargosDoCliente.map(j => (
+                      <option key={j.id} value={j.id}>{[hierarchySectors.find(s => s.id === j.sector_id)?.name, j.name].filter(Boolean).join(' / ')} (CBO {j.cbo || 'não informado'})</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-tinta-2 font-semibold mb-1">GHE Vinculado (Riscos)</label>
-                  <select
-                    value={employeeForm.ghe_id}
-                    onChange={(e) => setEmployeeForm({ ...employeeForm, ghe_id: e.target.value })}
-                    className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500 font-medium"
-                  >
-                    {ghes.map(g => (
-                      <option key={g.id} value={g.id}>{g.name} ({g.code})</option>
+                  <span className="block text-tinta-2 font-semibold mb-1">Grupos de exposição (riscos e exames)</span>
+                  <div id="grupos-do-trabalhador" className="bg-fundo border border-borda rounded-lg px-3 py-2 space-y-1 max-h-32 overflow-y-auto">
+                    {!employeeForm.job_id ? (
+                      <p className="text-tinta-2">Escolha o cargo: os grupos dele entram aqui.</p>
+                    ) : gruposOferecidos.length === 0 ? (
+                      <p className="text-amber-800">Cargo sem grupo de exposição. Vincule-o a um GHE ou abra o inventário por cargo (aba 2).</p>
+                    ) : gruposOferecidos.map(g => (
+                      <label key={g.id} className="flex items-start gap-2 text-tinta cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={employeeForm.ghe_ids.includes(g.id)}
+                          onChange={() => setEmployeeForm(prev => ({
+                            ...prev,
+                            ghe_ids: prev.ghe_ids.includes(g.id) ? prev.ghe_ids.filter(id => id !== g.id) : [...prev.ghe_ids, g.id]
+                          }))}
+                        />
+                        <span>{g.name} ({g.code})</span>
+                      </label>
                     ))}
-                  </select>
+                  </div>
                 </div>
               </div>
 

@@ -743,7 +743,9 @@ check(pericSoPsico.conclusao[0].includes('NENHUM RISCO DO INVENTÁRIO ALCANÇADO
 
 const ctx = semComentarios(ler('context/PrevSafeContext.tsx'));
 const corpoS2240 = corpoDe(ctx, 'const generateS2240FromGhe = useCallback(');
-const filtroS2240 = (corpoS2240.match(/const risks = environmentalRisks\.filter\([\s\S]*?\);/) || [''])[0];
+const filtroS2240 = (corpoS2240.match(/const nocivo = [\s\S]*?;/) || [''])[0];
+check(/const risks = riscosDoColaborador\(trabalhador, environmentalRisks\)\.filter\(nocivo\)/.test(corpoS2240),
+  'o S-2240 por GHE soma os grupos do trabalhador e passa todos pelo filtro');
 check(/codigoExisteNaTabela24\(r\.risk_code_table_24\)/.test(filtroS2240),
   'o S-2240 por GHE só leva agente que existe na Tabela 24');
 check(/r\.status !== 'INACTIVE'/.test(filtroS2240), 'o S-2240 por GHE não leva risco inativo');

@@ -17,6 +17,7 @@
  * sairia no PGR como se alguem tivesse definido.
  */
 
+import { trabalhadorNoGrupo } from '@/lib/ghesDoCargo';
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import type {
@@ -294,7 +295,7 @@ export const PlanoDeAcaoTab: React.FC<PlanoDeAcaoTabProps> = ({ selectedClientId
   // O PDF recebe os empregados do cliente e conta os expostos entre eles; a
   // regra dos 20% da secao 5.7 usa o efetivo do cliente.
   const empregadosDoCliente = employees.filter((e) => e.client_id === selectedClientId);
-  const expostosDoGhe = (gheId: string) => empregadosDoCliente.filter((e) => e.ghe_id === gheId).length;
+  const expostosDoGhe = (gheId: string) => empregadosDoCliente.filter((e) => trabalhadorNoGrupo(e, gheId)).length;
 
   const linhas = acoesDoPlano(riscosDoCliente, ghesDoCliente, expostosDoGhe, {
     acoes: pgrActionPlan,

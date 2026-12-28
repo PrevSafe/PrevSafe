@@ -1,5 +1,6 @@
 'use client';
 
+import { ehGrupoDeCargo, gruposDoCargo, proximoCodigo } from '@/lib/ghesDoCargo';
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { TrilhoLimiar } from '@/components/ui/TrilhoLimiar';
 import { travessiaDoRisco } from '@/lib/limiar';
@@ -147,6 +148,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
     generateS2240FromGhe,
     applyRisksToTargets,
     applyExamsToTargets,
+    createJobInventories,
     units,
     pgrActionPlan = []
   } = usePrevSafe();
@@ -181,6 +183,35 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
   );
   const [selectedGheId, setSelectedGheId] = useState<string>(clientGhes[0]?.id || '');
   const [searchTerm, setSearchTerm] = useState('');
+  // As duas formas de montar o inventario convivem: por GHE e por cargo.
+  const [formaDoInventario, setFormaDoInventario] = useState<'TODOS' | 'GHE' | 'CARGO'>('TODOS');
+  const gruposExibidos = clientGhes.filter(
+    g => formaDoInventario === 'TODOS' || ehGrupoDeCargo(g) === (formaDoInventario === 'CARGO')
+  );
+  const nomesDosCargosDoGrupo = (g: SSTGroupHomogeneousExposure) =>
+    (g.job_ids || []).map(id => hierarchyJobs.find(j => j.id === id)?.name).filter(Boolean).join(', ');
+  const [isCargoModalOpen, setIsCargoModalOpen] = useState(false);
+  const [cargosParaInventario, setCargosParaInventario] = useState<string[]>([]);
+
+  const abrirInventarioPorCargo = () => {
+    if (!selectedClientId) {
+      alert('Selecione o cliente no topo da tela antes de abrir o inventário por cargo.');
+      return;
+    }
+    setCargosParaInventario([]);
+    setIsCargoModalOpen(true);
+  };
+
+  const criarInventariosPorCargo = () => {
+    if (cargosParaInventario.length === 0) {
+      alert('Marque ao menos um cargo.');
+      return;
+    }
+    const ids = createJobInventories(selectedClientId, cargosParaInventario);
+    if (ids[0]) setSelectedGheId(ids[0]);
+    setFormaDoInventario('TODOS');
+    setIsCargoModalOpen(false);
+  };
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
 
   // Search & Apply from Global Catalog Modal State
@@ -373,6 +404,34 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
     return true;
   });
 
+  // Setores do cliente com os seus cargos; cargo sem setor vai por ultimo.
+  const cargosPorSetor = [
+    ...clientSectors.map(setor => ({ setor, cargos: clientJobs.filter(j => j.sector_id === setor.id) })),
+    { setor: null, cargos: clientJobs.filter(j => !clientSectors.some(s => s.id === j.sector_id)) }
+  ].filter(s => s.setor || s.cargos.length > 0);
+
+  // Marcar o setor marca os cargos dele; da para desmarcar um a um.
+  const alternarSetorDoGhe = (setorId: string) => setGheForm(prev => {
+    const doSetor = clientJobs.filter(j => j.sector_id === setorId).map(j => j.id);
+    const marcado = prev.sector_ids.includes(setorId);
+    return {
+      ...prev,
+      sector_ids: marcado ? prev.sector_ids.filter(id => id !== setorId) : [...prev.sector_ids, setorId],
+      job_ids: marcado
+        ? prev.job_ids.filter(id => !doSetor.includes(id))
+        : [...new Set([...prev.job_ids, ...doSetor])]
+    };
+  });
+
+  const alternarCargoDoGhe = (jobId: string, setorId: string) => setGheForm(prev => {
+    if (prev.job_ids.includes(jobId)) return { ...prev, job_ids: prev.job_ids.filter(id => id !== jobId) };
+    return {
+      ...prev,
+      job_ids: [...prev.job_ids, jobId],
+      sector_ids: setorId ? [...new Set([...prev.sector_ids, setorId])] : prev.sector_ids
+    };
+  });
+
   const handleOpenGheModal = (ghe?: SSTGroupHomogeneousExposure) => {
     if (ghe) {
       setEditingGhe(ghe);
@@ -389,7 +448,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
     } else {
       setEditingGhe(null);
       setGheForm({
-        code: `GHE-${String(clientGhes.length + 1).padStart(2, '0')}`,
+        code: proximoCodigo(ghes, selectedClientId, 'GHE'),
         name: '',
         description: '',
         sector_ids: [],
@@ -768,7 +827,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
       );
       return;
     }
-    if (clientGhes.length === 0) {
+    if (clientGhes.length === 0 && multiExamForm.target_mode !== 'JOB') {
       alert(
         'Este cliente ainda não tem nenhum GHE. Crie o GHE primeiro, no botão "Novo GHE" ' +
         'desta mesma tela — o exame é aplicado a um GHE.'
@@ -786,10 +845,14 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
         mandatory_by_standard: multiExamForm.mandatory_by_standard,
         preparation_instructions: multiExamForm.preparation_instructions
       }],
-      target_ghe_ids: multiExamForm.target_mode === 'CURRENT_GHE' && activeGhe
-        ? [activeGhe.id]
-        : (multiExamForm.target_mode === 'ALL_GHES' ? clientGhes.map(g => g.id) : multiExamForm.target_ghe_ids),
-      target_job_ids: multiExamForm.target_job_ids
+      // Cada destino manda so a sua lista. Iam as duas juntas, e a de GHE abre
+      // com todos marcados: "por cargo" aplicava o exame ao cliente inteiro.
+      target_ghe_ids: multiExamForm.target_mode === 'JOB'
+        ? []
+        : multiExamForm.target_mode === 'CURRENT_GHE'
+          ? (activeGhe ? [activeGhe.id] : [])
+          : (multiExamForm.target_mode === 'ALL_GHES' ? clientGhes.map(g => g.id) : multiExamForm.target_ghe_ids),
+      target_job_ids: multiExamForm.target_mode === 'JOB' ? multiExamForm.target_job_ids : []
     });
 
     setMultiExamFeedback(res.message);
@@ -849,9 +912,9 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
               <div>
                 <h3 className="font-bold text-tinta text-sm flex items-center gap-2">
                   <Layers className="w-4 h-4 text-teal-700" />
-                  GHE / Grupos de Exposição ({clientGhes.length})
+                  Grupos de Exposição ({clientGhes.length})
                 </h3>
-                <p className="text-[11px] text-tinta-2">Homogeneidade de riscos para PGR e LTCAT</p>
+                <p className="text-[11px] text-tinta-2">Inventário por GHE, por cargo, ou os dois</p>
               </div>
               <button
                 type="button"
@@ -862,6 +925,32 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                 <Plus className="w-3.5 h-3.5" />
                 Novo GHE
               </button>
+            </div>
+
+            <button
+              type="button"
+              id="create-job-inventory-btn"
+              onClick={abrirInventarioPorCargo}
+              className="w-full px-2.5 py-2 bg-superficie-2 hover:bg-superficie-3 text-tinta border border-borda font-bold text-xs rounded-lg flex items-center justify-center gap-1.5"
+            >
+              <Briefcase className="w-3.5 h-3.5 text-teal-700" />
+              Novo inventário por cargo
+            </button>
+
+            <div className="grid grid-cols-3 gap-1 p-1 bg-fundo border border-borda rounded-lg" role="group" aria-label="Forma do inventário">
+              {([['TODOS', 'Todos'], ['GHE', 'Por GHE'], ['CARGO', 'Por cargo']] as const).map(([valor, rotulo]) => (
+                <button
+                  key={valor}
+                  type="button"
+                  aria-pressed={formaDoInventario === valor}
+                  onClick={() => setFormaDoInventario(valor)}
+                  className={`px-2 py-1.5 rounded text-[11px] font-semibold ${
+                    formaDoInventario === valor ? 'bg-marca-escura text-white' : 'text-tinta-2 hover:text-tinta'
+                  }`}
+                >
+                  {rotulo}
+                </button>
+              ))}
             </div>
 
             {/* Quick Bulk Actions for GHE / Jobs */}
@@ -889,7 +978,10 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
             </div>
 
             <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
-              {clientGhes.map((ghe) => {
+              {gruposExibidos.length === 0 && (
+                <p className="text-xs text-tinta-2 text-center py-4">Nenhum grupo nesta visão.</p>
+              )}
+              {gruposExibidos.map((ghe) => {
                 const isSelected = ghe.id === activeGhe?.id;
                 const riskCount = environmentalRisks.filter(r => r.ghe_id === ghe.id).length;
 
@@ -918,6 +1010,13 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                             quimicos mapeados" - de qualquer GHE, mapeado ou nao. */}
                         <p className="text-[11px] text-tinta-2 line-clamp-2">
                           {ghe.description || <span className="italic text-tinta-2">Sem descrição</span>}
+                        </p>
+                        <p className="text-[11px] text-tinta-2">
+                          {ehGrupoDeCargo(ghe) ? (
+                            <strong className="text-teal-700">Inventário por cargo</strong>
+                          ) : (
+                            <>Cargos: {nomesDosCargosDoGrupo(ghe) || <span className="text-amber-800 font-semibold">nenhum vinculado</span>}</>
+                          )}
                         </p>
                       </div>
 
@@ -960,12 +1059,16 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-borda">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="bg-marca-escura text-white px-2 py-0.5 font-bold text-xs font-mono rounded">
+                    <span className="bg-marca-escura text-white px-2 py-0.5 font-bold text-xs font-mono rounded whitespace-nowrap">
                       {activeGhe.code}
                     </span>
                     <h3 className="font-bold text-base text-tinta">{activeGhe.name}</h3>
                   </div>
                   <p className="text-xs text-tinta-2 mt-1">{activeGhe.description}</p>
+                  <p className="text-xs text-tinta-2 mt-1">
+                    <strong>{ehGrupoDeCargo(activeGhe) ? 'Só o cargo:' : 'Cargos do GHE:'}</strong>{' '}
+                    {nomesDosCargosDoGrupo(activeGhe) || 'nenhum vinculado — edite o GHE para vincular'}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1049,7 +1152,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                 {filteredRisks.length === 0 ? (
                   <div className="text-center py-10 bg-fundo rounded-xl border border-borda p-6 space-y-2">
                     <ShieldAlert className="w-8 h-8 text-tinta-2 mx-auto" />
-                    <p className="text-sm font-semibold text-tinta">Nenhum risco ambiental caracterizado para este GHE</p>
+                    <p className="text-sm font-semibold text-tinta">Nenhum risco ambiental caracterizado neste inventário</p>
                     <p className="text-xs text-tinta-2">Clique em &ldquo;Caracterizar Risco&rdquo; para adicionar ruído, calor, produtos químicos ou agentes de acidentes.</p>
                   </div>
                 ) : (
@@ -1226,11 +1329,11 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
       {/* GHE Modal */}
       {isGheModalOpen && (
         <div className="fixed inset-0 bg-fundo backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-superficie border border-borda rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-sm animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-superficie border border-borda rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-sm animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-borda pb-3">
               <h3 className="text-base font-bold text-tinta flex items-center gap-2">
                 <Layers className="w-5 h-5 text-teal-700" />
-                {editingGhe ? 'Editar Grupo de Exposição (GHE)' : 'Cadastrar Novo GHE'}
+                {editingGhe ? (ehGrupoDeCargo(editingGhe) ? 'Editar Inventário do Cargo' : 'Editar Grupo de Exposição (GHE)') : 'Cadastrar Novo GHE'}
               </h3>
               <button 
                 type="button" 
@@ -1255,10 +1358,11 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                   />
                 </div>
                 <div className="col-span-2">
-                  <label className="block text-tinta-2 font-semibold mb-1">Nome do GHE</label>
+                  <label className="block text-tinta-2 font-semibold mb-1">{ehGrupoDeCargo(editingGhe) ? 'Setor / Cargo' : 'Nome do GHE'}</label>
                   <input
                     type="text"
                     required
+                    readOnly={ehGrupoDeCargo(editingGhe)}
                     placeholder="GHE 01 - Soldadores e Mecânicos"
                     value={gheForm.name}
                     onChange={(e) => setGheForm({ ...gheForm, name: e.target.value })}
@@ -1266,6 +1370,45 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                   />
                 </div>
               </div>
+
+              {!ehGrupoDeCargo(editingGhe) && (
+                <fieldset className="space-y-2" id="ghe-cargos">
+                  <legend className="block text-tinta-2 font-semibold mb-1">
+                    Setores e cargos do GHE ({gheForm.job_ids.length} cargo(s))
+                  </legend>
+                  <div className="max-h-56 overflow-y-auto border border-borda rounded-lg divide-y divide-borda">
+                    {cargosPorSetor.length === 0 && (
+                      <p className="p-3 text-tinta-2">Nenhum setor ou cargo cadastrado para este cliente (Hierarquia).</p>
+                    )}
+                    {cargosPorSetor.map(({ setor, cargos }) => (
+                      <div key={setor?.id || 'sem-setor'} className="p-2 space-y-1">
+                        {setor ? (
+                          <label className="flex items-center gap-2 font-bold text-tinta cursor-pointer">
+                            <input type="checkbox" checked={gheForm.sector_ids.includes(setor.id)} onChange={() => alternarSetorDoGhe(setor.id)} />
+                            {setor.name}
+                          </label>
+                        ) : <span className="font-bold text-tinta">Sem setor</span>}
+                        {cargos.map(job => {
+                          const outros = gruposDoCargo(ghes, job.client_id, job.id).filter(g => g.id !== editingGhe?.id);
+                          return (
+                            <label key={job.id} className="flex items-start gap-2 pl-6 py-0.5 text-tinta cursor-pointer">
+                              <input type="checkbox" className="mt-0.5" checked={gheForm.job_ids.includes(job.id)} onChange={() => alternarCargoDoGhe(job.id, job.sector_id)} />
+                              <span>
+                                {job.name}
+                                {outros.length > 0 && <span className="text-tinta-2"> — também em {outros.map(g => g.code).join(', ')}</span>}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-tinta-2">
+                    Um cargo pode estar em mais de um grupo: o trabalhador soma os riscos e exames de todos.
+                    Quem já ocupa o cargo entra no grupo ao salvar.
+                  </p>
+                </fieldset>
+              )}
 
               <div>
                 <label className="block text-tinta-2 font-semibold mb-1">Descrição do Grupo e Atividades</label>
@@ -1316,6 +1459,60 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Inventário por cargo */}
+      {isCargoModalOpen && (
+        <div className="fixed inset-0 bg-fundo backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="titulo-inventario-cargo" className="bg-superficie border border-borda rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-sm max-h-[90vh] overflow-y-auto text-xs">
+            <h3 id="titulo-inventario-cargo" className="text-base font-bold text-tinta flex items-center gap-2">
+              <Briefcase className="w-5 h-5 text-teal-700" />
+              Novo inventário por cargo
+            </h3>
+            <p className="text-tinta-2">
+              Para cargos com riscos diferentes dos demais do setor. Cada cargo marcado ganha um inventário só dele.
+            </p>
+            <div className="max-h-72 overflow-y-auto border border-borda rounded-lg divide-y divide-borda">
+              {clientJobs.length === 0 && <p className="p-3 text-tinta-2">Nenhum cargo cadastrado para este cliente (Hierarquia).</p>}
+              {cargosPorSetor.filter(s => s.cargos.length > 0).map(({ setor, cargos }) => (
+                <div key={setor?.id || 'sem-setor'} className="p-2 space-y-1">
+                  <span className="font-bold text-tinta">{setor?.name || 'Sem setor'}</span>
+                  {cargos.map(job => {
+                    const grupos = gruposDoCargo(ghes, job.client_id, job.id);
+                    const jaTem = grupos.some(ehGrupoDeCargo);
+                    return (
+                      <label key={job.id} className={`flex items-start gap-2 pl-4 py-0.5 ${jaTem ? 'text-tinta-2' : 'text-tinta cursor-pointer'}`}>
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          disabled={jaTem}
+                          checked={jaTem || cargosParaInventario.includes(job.id)}
+                          onChange={() => setCargosParaInventario(prev => (
+                            prev.includes(job.id) ? prev.filter(id => id !== job.id) : [...prev, job.id]
+                          ))}
+                        />
+                        <span>
+                          {job.name}
+                          {grupos.length > 0 && (
+                            <span className="text-tinta-2"> — {jaTem ? 'já tem inventário próprio' : `também em ${grupos.map(g => g.code).join(', ')}`}</span>
+                          )}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 pt-3 border-t border-borda">
+              <button type="button" onClick={() => setIsCargoModalOpen(false)} className="px-4 py-2 bg-superficie-2 hover:bg-superficie-3 text-tinta font-semibold rounded-lg">
+                Cancelar
+              </button>
+              <button type="button" onClick={criarInventariosPorCargo} className="bg-marca-escura text-white px-4 py-2 font-bold rounded-lg shadow-sm hover:opacity-90">
+                Criar inventário
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1905,7 +2102,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     }`}
                   >
                     <span className="block font-semibold">Cargo Específico</span>
-                    <span className="text-[11px] text-tinta-2">Mapeamento direto</span>
+                    <span className="text-[11px] text-tinta-2">Só os cargos marcados</span>
                   </button>
 
                   <button
@@ -1954,7 +2151,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
 
                 {catalogTargetMode === 'JOB' && (
                   <div className="space-y-1.5 pt-2 border-t border-borda">
-                    <span className="text-[11px] text-tinta-2 block">Marque os cargos que receberão os riscos:</span>
+                    <span className="text-[11px] text-tinta-2 block">Só estes cargos recebem os riscos, no inventário próprio de cada um (criado se faltar):</span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto">
                       {clientJobs.map(job => {
                         const isChecked = catalogSelectedJobIds.includes(job.id);
@@ -2461,7 +2658,7 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
 
                 {multiExamForm.target_mode === 'JOB' && (
                   <div className="space-y-1.5 pt-2 border-t border-borda">
-                    <span className="text-[11px] text-tinta-2 block">Marque os cargos que receberão este exame:</span>
+                    <span className="text-[11px] text-tinta-2 block">Só estes cargos recebem o exame, no inventário próprio de cada um (criado se faltar):</span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto">
                       {clientJobs.map(job => {
                         const checked = multiExamForm.target_job_ids.includes(job.id);

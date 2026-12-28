@@ -596,7 +596,7 @@ console.log('\n--- o evento não inventa o que não sabe ---');
   // vazio - possivelmente de outro cliente - e, sem nenhum, usava um CPF fixo.
   check(!/employees\.find\(e => e\.ghe_id === gheId\) \|\| employees\[0\]/.test(ctx),
     'o S-2240 não pega mais o primeiro trabalhador da base');
-  check(/e\.ghe_id === gheId && e\.client_id === ghe\.client_id/.test(ctx),
+  check(/trabalhadorNoGrupo\(e, gheId\) && e\.client_id === ghe\.client_id/.test(ctx),
     'o trabalhador do evento tem de ser do GHE E do cliente');
   check(!/12345678900/.test(ctx), 'o CPF de trabalhador escrito no código saiu');
   check(!/<dtIniCondicao>2026-01-01</.test(ctx), 'o início de exposição fixo saiu');
