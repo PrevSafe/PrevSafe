@@ -1500,26 +1500,23 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
 
       {/* Group Cards Overview — contam o que passa pelos demais filtros */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {/* Group Cards Overview — contam o que passa pelos demais filtros */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-6 pt-6 border-t border-borda">
-          {CARTOES_DE_GRUPO.map(({ grupo, rotulo, exemplo, Icone, marcado, desmarcado, texto, icone }) => (
-            <button
-              key={grupo}
-              onClick={() => setSelectedGroup(selectedGroup === grupo ? 'ALL' : grupo)}
-              className={`p-3 rounded-lg border text-left transition-all ${selectedGroup === grupo ? marcado : desmarcado}`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`text-xs font-bold uppercase tracking-wide ${texto}`}>{rotulo}</span>
-                <Icone className={`w-4 h-4 ${icone}`} />
-              </div>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-xl font-extrabold text-tinta">{groupStats[grupo]}</span>
-                <span className="text-xs text-tinta-2">agentes</span>
-              </div>
-              <span className={`text-[11px] block mt-0.5 ${texto}`}>{exemplo}</span>
-            </button>
-          ))}
-        </div>
+        {CARTOES_DE_GRUPO.map(({ grupo, rotulo, exemplo, Icone, marcado, desmarcado, texto, icone }) => (
+          <button
+            key={grupo}
+            onClick={() => setSelectedGroup(selectedGroup === grupo ? 'ALL' : grupo)}
+            className={`p-3 rounded-lg border text-left transition-all ${selectedGroup === grupo ? marcado : `bg-superficie ${desmarcado}`}`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className={`text-xs font-bold uppercase tracking-wide ${texto}`}>{rotulo}</span>
+              <Icone className={`w-4 h-4 shrink-0 ${icone}`} />
+            </div>
+            <div className="mt-2 flex items-baseline gap-1">
+              <span className="text-xl font-extrabold text-tinta">{groupStats[grupo]}</span>
+              <span className="text-xs text-tinta-2">agentes</span>
+            </div>
+            <span className={`text-[11px] block mt-0.5 ${texto}`}>{exemplo}</span>
+          </button>
+        ))}
       </div>
 
       {/* Filters Bar & Quick Search */}
