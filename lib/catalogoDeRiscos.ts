@@ -367,6 +367,26 @@ export type CamposDoCatalogoNoRisco = Pick<SSTEnvironmentalRisk,
 >>;
 
 /**
+ * O agente ja esta ativo neste grupo? Aplicar em lote de novo nao repete o
+ * risco: cada clique gravava mais uma copia, com as medidas junto no plano.
+ *
+ * Vale para a aplicacao em lote. Duas fontes do mesmo agente no mesmo grupo
+ * (dois ruidos, de maquinas diferentes) se cadastram pela caracterizacao manual.
+ */
+export function jaNoInventario(
+  riscos: any[],
+  gheId: string,
+  novo: { agent_name?: unknown; risk_code_table_24?: unknown }
+): boolean {
+  const chave = (r: any) =>
+    `${normalizarParaBusca(r?.agent_name)}|${String(r?.risk_code_table_24 ?? '').trim().split(/\s/)[0]}`;
+  const procurada = chave(novo);
+  return (Array.isArray(riscos) ? riscos : []).some(
+    (r) => r?.ghe_id === gheId && r?.status !== 'INACTIVE' && chave(r) === procurada
+  );
+}
+
+/**
  * Os campos do risco do inventario que vem do item do catalogo.
  *
  * Campo que o item nao tem fica vazio no risco. Severidade, probabilidade e

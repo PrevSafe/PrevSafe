@@ -118,7 +118,7 @@ try {
 const {
   fundirItensDaListagem, catalogoAoCarregar, itemNuncaEditado, ehItemDoSistema, ehItemDaListagem, itemAtivo,
   itemNovoDoUsuario, atualizarItemDoCatalogo, excluirOuDesativarItem, restaurarItensDoSistema, textoDaDuplicidade,
-  indiceDoSeletor, buscarNoSeletor, grupoDoItem, LIMITE_DO_SELETOR, camposDoRiscoAPartirDoCatalogo, itensDoCatalogoDoRisco,
+  indiceDoSeletor, buscarNoSeletor, grupoDoItem, LIMITE_DO_SELETOR, camposDoRiscoAPartirDoCatalogo, itensDoCatalogoDoRisco, jaNoInventario,
   CLASSIFICACAO_NAO_INFORMADA, classificacaoParaFormulario, valoresDaClassificacao, mudancasDaClassificacao,
   conflitoGfipAposentadoria, enquadramentoDoItem, OPCOES_DE_GFIP, GRAUS_DE_INSALUBRIDADE
 } = cat;
@@ -889,6 +889,20 @@ console.log('\n— item que repete um curado');
     && /\{duplicidade\}/.test(viewFonte), 'a ficha mostra o aviso, achando o curado pelo id no catálogo');
   check(/const itemPorId = useMemo\(\(\) => new Map\(catalogo\.map\(item => \[item\.id, item\]\)\), \[catalogo\]\)/.test(viewFonte),
     'o curado é achado num mapa montado uma vez por catálogo, e não numa busca por cartão');
+}
+
+console.log('\n--- aplicar de novo não duplica ---');
+{
+  const ruido = { ghe_id: 'g1', agent_name: 'Ruído Contínuo ou Intermitente', risk_code_table_24: '02.01.001', status: 'ACTIVE' };
+  check(jaNoInventario([ruido], 'g1', ruido) === true, 'o mesmo risco no mesmo grupo: já está');
+  check(jaNoInventario([ruido], 'g1', { ...ruido, agent_name: ' ruido continuo ou intermitente', risk_code_table_24: '02.01.001 - Ruído' }) === true,
+    'acento, caixa e a descrição junto do código não fazem outro risco');
+  check(jaNoInventario([ruido], 'g2', ruido) === false, 'em outro grupo: entra');
+  check(jaNoInventario([{ ...ruido, status: 'INACTIVE' }], 'g1', ruido) === false, 'o que existe está inativo: entra');
+  const queda = { ghe_id: 'g1', agent_name: 'Queda de mesmo nível', risk_code_table_24: '', status: 'ACTIVE' };
+  check(jaNoInventario([queda], 'g1', { ...queda, agent_name: 'Acidente de trânsito' }) === false, 'dois riscos sem código não se confundem');
+  check(/jaNoInventario\(\[\.\.\.newRisks, \.\.\.environmentalRisks\], gheId, riskObj\)/.test(fs.readFileSync(path.join(RAIZ, 'context/PrevSafeContext.tsx'), 'utf8')),
+    'a aplicação em lote consulta o inventário antes de gravar');
 }
 
 // ===========================================================================
