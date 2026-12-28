@@ -155,6 +155,7 @@ import {
   itemAtivo,
   itemNovoDoUsuario,
   itensDoCatalogoDoRisco,
+  jaNoInventario,
   restaurarItensDoSistema
 } from '@/lib/catalogoDeRiscos';
 import {
@@ -6404,6 +6405,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     const newRisks: SSTEnvironmentalRisk[] = [];
     const newExams: SSTExamProtocol[] = [];
     const newActions: PgrActionPlanItem[] = [];
+    let jaAplicados = 0;
 
     resolvedGheIds.forEach(gheId => {
       const targetGhe = [...gruposNovos, ...ghes].find(g => g.id === gheId);
@@ -6441,18 +6443,25 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
           updated_at: now,
           ...payload.custom_risk_data
         };
-        newRisks.push(riskObj);
-
-        sugestoesDoCatalogo(riskObj, catRisk, prazoSugeridoDoRisco(riskObj)).forEach(n => {
-          newActions.push(montarAcaoDoPlano(n, 'Sugerida pelo catálogo de riscos ao aplicar o risco ao GHE.'));
-        });
+        // Risco que o grupo ja tem nao se repete, e o que foi preenchido nele
+        // (medicao, EPI, classificacao) fica como esta. Os exames sugeridos
+        // seguem abaixo: podem ter ficado de fora da primeira vez.
+        if (jaNoInventario([...newRisks, ...environmentalRisks], gheId, riskObj)) {
+          jaAplicados++;
+        } else {
+          newRisks.push(riskObj);
+          sugestoesDoCatalogo(riskObj, catRisk, prazoSugeridoDoRisco(riskObj)).forEach(n => {
+            newActions.push(montarAcaoDoPlano(n, 'Sugerida pelo catálogo de riscos ao aplicar o risco ao GHE.'));
+          });
+        }
 
         // Include suggested exams if requested
         const examesSugeridos = Array.isArray(catRisk.suggested_exams_pcmso) ? catRisk.suggested_exams_pcmso : [];
         if (payload.include_suggested_exams && examesSugeridos.length > 0) {
           examesSugeridos.forEach(suggExam => {
             // Check if protocol already exists in this GHE to avoid duplicate
-            const alreadyExists = examProtocols.some(p => p.ghe_id === gheId && p.exam_code_table_27 === suggExam.exam_code);
+            // (dois riscos do mesmo lote podem sugerir o mesmo exame)
+            const alreadyExists = [...newExams, ...examProtocols].some(p => p.ghe_id === gheId && p.exam_code_table_27 === suggExam.exam_code);
             if (!alreadyExists) {
               const protoId = `proto-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
               newExams.push({
@@ -6477,6 +6486,15 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
         }
       });
     });
+
+    if (newRisks.length === 0 && newExams.length === 0) {
+      return {
+        created_risks_count: 0,
+        created_exams_count: 0,
+        message: 'Nada a aplicar: os riscos selecionados já estão no inventário do destino escolhido.'
+          + (cargosSemGrupo.length > 0 ? ` ${avisoDeCargosSemGrupo(cargosSemGrupo)}` : '')
+      };
+    }
 
     gravarInventariosDosCargos(gruposNovos);
     if (newRisks.length > 0) {
@@ -6512,6 +6530,9 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
           ? ` ${newActions.length} medida(s) recomendada(s) pelo catálogo entraram no plano de ação como `
             + 'sugestão: o risco fica sem controle implantado até a medida ser aceita, concluída e aferida.'
           : '')
+        + (jaAplicados > 0
+          ? ` ${jaAplicados} risco(s) já estavam no inventário e não foram repetidos.`
+          : '')
         + (semClassificacao > 0
           ? ` ${semClassificacao} risco(s) entraram sem severidade e probabilidade, que o catálogo não traz para `
             + 'esse agente: classifique-os no inventário do GHE.'
@@ -6521,7 +6542,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
           : '')
         + (cargosSemGrupo.length > 0 ? ` ${avisoDeCargosSemGrupo(cargosSemGrupo)}` : '')
     };
-  }, [occupationalRisksCatalog, ghes, hierarchyJobs, examProtocols, organization.id, logAudit, prepararInventariosDosCargos, gravarInventariosDosCargos, prazoSugeridoDoRisco, montarAcaoDoPlano]);
+  }, [occupationalRisksCatalog, ghes, hierarchyJobs, environmentalRisks, examProtocols, organization.id, logAudit, prepararInventariosDosCargos, gravarInventariosDosCargos, prazoSugeridoDoRisco, montarAcaoDoPlano]);
 
   const applyExamsToTargets = useCallback((payload: {
     client_id: string;

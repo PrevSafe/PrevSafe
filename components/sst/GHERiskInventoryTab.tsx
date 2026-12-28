@@ -785,8 +785,11 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
       include_suggested_exams: catalogIncludeExams
     });
 
+    // Aplicou: a selecao se desfaz, e o botao espera uma nova escolha.
+    if (res.created_risks_count + res.created_exams_count > 0) setSelectedCatalogRiskIds([]);
+
     setCatalogFeedback({
-      count: res.created_risks_count,
+      count: res.created_risks_count + res.created_exams_count,
       examsCount: res.created_exams_count,
       message: res.message
     });
