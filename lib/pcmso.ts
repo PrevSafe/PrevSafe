@@ -14,6 +14,7 @@
  * norma torna obrigatorio e o que esta faltando; nunca preenche um protocolo
  * por conta propria.
  */
+import { gruposDoTrabalhador, trabalhadorNoGrupo } from '@/lib/ghesDoCargo';
 import { classificarRisco } from '@/lib/classificacaoDeRisco';
 import { codigoExisteNaTabela27, normalizarCodigoTabela27 } from '@/lib/tabela27';
 import { ehProtocoloModelo } from '@/lib/protocolosDeExame';
@@ -398,7 +399,7 @@ export function faltasDosAnexos(entrada: {
 /** Funcoes dos empregados ativos de um GHE: o registro do Anexo V, item 3.1. */
 export function funcoesDoGhe(colaboradores: any[], gheId: string, cargos: any[] = []): string[] {
   const nomes = (colaboradores || [])
-    .filter((c) => c && c.status !== 'DISMISSED' && c.ghe_id === gheId)
+    .filter((c) => c && c.status !== 'DISMISSED' && trabalhadorNoGrupo(c, gheId))
     .map((c) => (cargos || []).find((j: any) => j?.id === c?.job_id)?.name || c?.job_title)
     .map((t) => String(t || '').trim())
     .filter(Boolean);
@@ -955,7 +956,7 @@ export function faltasDoCadastro(entrada: {
 
   const ativos = (colaboradores || []).filter((c) => c && c.status !== 'DISMISSED');
   const idsDeGhe = new Set((ghes || []).map((g) => g?.id));
-  const semGhe = ativos.filter((c) => !c?.ghe_id || !idsDeGhe.has(c.ghe_id));
+  const semGhe = ativos.filter((c) => !gruposDoTrabalhador(c).some((id) => idsDeGhe.has(id)));
   if (semGhe.length > 0) {
     add('1.3', 'empregados sem GHE',
       `${semGhe.length} empregado(s) ativo(s) sem GHE: o PCMSO não sabe a que riscos estão expostos nem que exames lhes cabem (subitem 7.5.1)`);
@@ -1119,7 +1120,7 @@ export function montarPcmso(entrada: {
     return {
       ghe: g,
       nome: [g?.code, g?.name].filter(Boolean).join(' — ') || 'GHE sem nome',
-      empregados: ativos.filter((c) => c.ghe_id === g.id).length,
+      empregados: ativos.filter((c) => trabalhadorNoGrupo(c, g.id)).length,
       riscos: doGrupo,
       identificados: riscosIdentificados(doGrupo),
       periodicidade: periodicidadeMaximaDoClinico(doGrupo),

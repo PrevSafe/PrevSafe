@@ -2463,7 +2463,7 @@ export const OccupationalRisksCatalogView: React.FC<OccupationalRisksCatalogView
               {applyTargetMode === 'JOB' && (
                 <div>
                   <label className="block text-xs font-bold text-tinta uppercase mb-1">
-                    Selecione os Cargos de Destino ({selectedTargetJobIds.length} selecionados):
+                    Cargos de destino ({selectedTargetJobIds.length}) — só eles recebem, no inventário próprio:
                   </label>
                   {clientJobsForModal.length === 0 ? (
                     <p className="text-xs text-amber-800 p-3 bg-amber-500/15 rounded-lg">

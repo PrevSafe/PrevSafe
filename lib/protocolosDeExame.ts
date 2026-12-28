@@ -28,6 +28,7 @@
  * origem, escrito no formulario.
  */
 
+import { trabalhadorNoGrupo } from '@/lib/ghesDoCargo';
 import { somarMesesISO } from '@/lib/datas';
 
 /** Um protocolo MODELO nasce sem cliente e sem GHE: vale para todos ate ser copiado. */
@@ -68,7 +69,8 @@ export function protocolosDoCliente(
  * Protocolos que alcancam um trabalhador.
  *
  * Protocolo sem cliente e modelo e alcanca qualquer um; protocolo sem GHE
- * alcanca todos os GHE daquele cliente. `tipoDeAso` filtra pelos gatilhos
+ * alcanca todos os GHE daquele cliente. Trabalhador sem grupo so recebe os que
+ * nao tem GHE: antes recebia os exames de TODOS os grupos do cliente. `tipoDeAso` filtra pelos gatilhos
  * quando informado.
  */
 export function protocolosDoTrabalhador(
@@ -79,7 +81,7 @@ export function protocolosDoTrabalhador(
   return (Array.isArray(protocolos) ? protocolos : [])
     .filter(ativo)
     .filter((p: any) => !p?.client_id || p.client_id === colaborador?.client_id)
-    .filter((p: any) => !colaborador?.ghe_id || !p?.ghe_id || p.ghe_id === colaborador.ghe_id)
+    .filter((p: any) => !p?.ghe_id || trabalhadorNoGrupo(colaborador, p.ghe_id))
     .filter((p: any) => !tipoDeAso
       || !Array.isArray(p?.triggers)
       || p.triggers.length === 0

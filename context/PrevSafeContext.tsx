@@ -205,7 +205,16 @@ import {
   sugestoesDoCatalogo,
   type NovaAcaoDoPlano
 } from '@/lib/planoDeAcao';
-import { ghesDosCargos, avisoDeCargosSemGhe } from '@/lib/ghesDoCargo';
+import {
+  avisoDeCargosSemGrupo,
+  ehGrupoDeCargo,
+  gruposDosSetores,
+  inventariosDosCargos,
+  nomeDoGrupoDeCargo,
+  nomesDosGrupos,
+  propagarCargosDoGrupo,
+  trabalhadorNoGrupo
+} from '@/lib/ghesDoCargo';
 import { substituirEvidencia, descartarEvidencia } from '@/lib/evidenciasFotograficas';
 import { codigoExisteNaTabela24 } from '@/lib/tabela24';
 import {
@@ -236,6 +245,8 @@ import {
   montarAsoDoEvento,
   montarFatorDeRisco,
   riscosDoColaborador,
+  agentesRepetidos,
+  avisoDeAgentesRepetidos,
   selecionarAsoMaisRecente,
   resumirPendencias,
   tpExameOcupDoAso,
@@ -745,6 +756,8 @@ interface PrevSafeContextType {
   updateOccupationalRiskCatalogItem: (id: string, updates: Partial<OccupationalRiskCatalogItem>) => void;
   deleteOccupationalRiskCatalogItem: (id: string) => void;
   resetOccupationalRisksCatalogToDefault: () => void;
+  /** Inventario proprio de cada cargo; devolve os ids dos grupos. */
+  createJobInventories: (clientId: string, jobIds: string[]) => string[];
   applyRisksToTargets: (payload: {
     client_id: string;
     client_unit_id?: string;
@@ -5838,8 +5851,16 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
 
   const updateHierarchySector = useCallback((id: string, updates: Partial<SSTHierarchySector>) => {
     setHierarchySectors(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
+    // O nome do inventario por cargo comeca pelo setor.
+    if (updates.name !== undefined) {
+      const setores = hierarchySectors.map(s => (s.id === id ? { ...s, ...updates } : s));
+      setGhes(prev => prev.map(g => {
+        const cargo = ehGrupoDeCargo(g) ? hierarchyJobs.find(j => j.id === g.job_ids?.[0]) : undefined;
+        return cargo?.sector_id === id ? { ...g, name: nomeDoGrupoDeCargo(cargo, setores) } : g;
+      }));
+    }
     logAudit('UPDATE_ESTABLISHMENT_SECTOR' as any, 'CLIENT' as any, id, updates.name, updates);
-  }, [logAudit]);
+  }, [logAudit, hierarchySectors, hierarchyJobs]);
 
   const deleteHierarchySector = useCallback((id: string) => {
     setHierarchySectors(prev => prev.filter(s => s.id !== id));
@@ -5888,8 +5909,16 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
 
   const updateHierarchyJob = useCallback((id: string, updates: Partial<SSTHierarchyJob>) => {
     setHierarchyJobs(prev => prev.map(j => j.id === id ? { ...j, ...updates } : j));
+    // O inventario proprio leva o nome e o setor do cargo.
+    const cargo = hierarchyJobs.find(j => j.id === id);
+    if (cargo && (updates.name !== undefined || updates.sector_id !== undefined)) {
+      const novo = { ...cargo, ...updates };
+      setGhes(prev => prev.map(g => (ehGrupoDeCargo(g) && g.job_ids?.[0] === id
+        ? { ...g, name: nomeDoGrupoDeCargo(novo, hierarchySectors), sector_ids: novo.sector_id ? [novo.sector_id] : [] }
+        : g)));
+    }
     logAudit('UPDATE_ESTABLISHMENT_JOB' as any, 'CLIENT' as any, id, updates.name, updates);
-  }, [logAudit]);
+  }, [logAudit, hierarchyJobs, hierarchySectors]);
 
   const deleteHierarchyJob = useCallback((id: string) => {
     setHierarchyJobs(prev => prev.filter(j => j.id !== id));
@@ -5906,19 +5935,31 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
       updated_at: now
     };
     setGhes(prev => [newGhe, ...prev]);
+    // Quem ja ocupa os cargos do grupo entra nele.
+    setEmployees(prev => propagarCargosDoGrupo(prev, null, newGhe, [newGhe, ...ghes]));
     logAudit('CREATE_GHE' as any, 'CLIENT' as any, newGhe.id, newGhe.name, { code: newGhe.code });
     return newGhe;
-  }, [organization.id, logAudit]);
+  }, [organization.id, logAudit, ghes]);
 
   const updateGhe = useCallback((id: string, updates: Partial<SSTGroupHomogeneousExposure>) => {
     setGhes(prev => prev.map(g => g.id === id ? { ...g, ...updates, updated_at: new Date().toISOString() } : g));
+    const antes = ghes.find(g => g.id === id);
+    if (antes) {
+      const depois = { ...antes, ...updates };
+      const todos = ghes.map(g => (g.id === id ? depois : g));
+      setEmployees(prev => propagarCargosDoGrupo(prev, antes, depois, todos));
+    }
     logAudit('UPDATE_GHE' as any, 'CLIENT' as any, id, updates.name, updates);
-  }, [logAudit]);
+  }, [logAudit, ghes]);
 
   const deleteGhe = useCallback((id: string) => {
     setGhes(prev => prev.filter(g => g.id !== id));
+    const antes = ghes.find(g => g.id === id);
+    if (antes) {
+      setEmployees(prev => propagarCargosDoGrupo(prev, antes, null, ghes.filter(g => g.id !== id)));
+    }
     logAudit('DELETE_GHE' as any, 'CLIENT' as any, id, 'GHE removido');
-  }, [logAudit]);
+  }, [logAudit, ghes]);
 
   const addEnvironmentalRisk = useCallback((data: Omit<SSTEnvironmentalRisk, 'id' | 'organization_id' | 'created_at' | 'updated_at'>): SSTEnvironmentalRisk => {
     const now = new Date().toISOString();
@@ -5985,7 +6026,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
   /** Prazo sugerido: hoje + o prazo da faixa, com a regra dos expostos (secao 5.7 do PGR). */
   const prazoSugeridoDoRisco = useCallback((risco: { severity: any; probability: any; ghe_id: string; client_id: string }) => {
     const classificado = classificarRisco(risco.severity, risco.probability);
-    const expostos = employees.filter(e => e.ghe_id === risco.ghe_id).length;
+    const expostos = employees.filter(e => trabalhadorNoGrupo(e, risco.ghe_id)).length;
     const efetivo = employees.filter(e => e.client_id === risco.client_id).length;
     const prazo = prazoDaClassificacao(classificado, expostos, efetivo);
     return prazo?.dias != null ? somarDias(dataDeHoje(), prazo.dias) : null;
@@ -6274,6 +6315,35 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
       'Itens do sistema do catálogo de riscos restaurados à versão padrão; itens criados pelo usuário mantidos');
   }, [logAudit]);
 
+  /** Localiza ou monta (sem gravar) o inventario proprio de cada cargo. */
+  const prepararInventariosDosCargos = useCallback((clientId: string, jobIds: string[]) => {
+    const agora = new Date().toISOString();
+    const { gheIds, novos } = inventariosDosCargos(
+      ghes, hierarchyJobs, hierarchySectors, clientId, jobIds, () => novoId('ghe')
+    );
+    return {
+      gheIds,
+      novos: novos.map((n): SSTGroupHomogeneousExposure => ({
+        ...n, organization_id: organization.id, created_at: agora, updated_at: agora
+      }))
+    };
+  }, [ghes, hierarchyJobs, hierarchySectors, organization.id]);
+
+  const gravarInventariosDosCargos = useCallback((novos: SSTGroupHomogeneousExposure[]) => {
+    if (novos.length === 0) return;
+    const todos = [...novos, ...ghes];
+    setGhes(prev => [...novos, ...prev]);
+    setEmployees(prev => novos.reduce((acc, n) => propagarCargosDoGrupo(acc, null, n, todos), prev));
+    novos.forEach(n => logAudit('CREATE_GHE' as any, 'CLIENT' as any, n.id, n.name, { code: n.code, kind: n.kind }));
+  }, [ghes, logAudit]);
+
+  /** Abre o inventario por cargo, sem risco nenhum ainda. */
+  const createJobInventories = useCallback((clientId: string, jobIds: string[]): string[] => {
+    const { gheIds, novos } = prepararInventariosDosCargos(clientId, jobIds);
+    gravarInventariosDosCargos(novos);
+    return gheIds;
+  }, [prepararInventariosDosCargos, gravarInventariosDosCargos]);
+
   const applyRisksToTargets = useCallback((payload: {
     client_id: string;
     client_unit_id?: string;
@@ -6303,29 +6373,20 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
 
     // Resolve target GHEs
     let resolvedGheIds: string[] = [];
-    let cargosSemGhe: string[] = [];
+    let cargosSemGrupo: string[] = [];
+    let gruposNovos: SSTGroupHomogeneousExposure[] = [];
     if (payload.target_mode === 'GHE' && payload.target_ghe_ids) {
       resolvedGheIds = [...payload.target_ghe_ids];
     } else if (payload.target_mode === 'JOB' && payload.target_job_ids) {
-      // O cargo cai nos GHE que o LISTAM (lib/ghesDoCargo.ts). Casava tambem
-      // por nome do GHE contendo o nome do cargo, ou por setor em comum - e,
-      // nao achando nada, aplicava no primeiro GHE do cliente dizendo que
-      // deu certo. Coincidencia de texto nao e enquadramento de exposicao.
-      const resolucao = ghesDosCargos(ghes, hierarchyJobs, payload.client_id, payload.target_job_ids);
-      resolvedGheIds = resolucao.gheIds;
-      cargosSemGhe = resolucao.cargosSemGhe;
+      // Aplicar ao cargo e aplicar SO a ele: vai para o inventario proprio do
+      // cargo, e nao para o GHE que ele divide com outros.
+      const proprios = prepararInventariosDosCargos(payload.client_id, payload.target_job_ids);
+      resolvedGheIds = proprios.gheIds;
+      gruposNovos = proprios.novos;
     } else if (payload.target_mode === 'SECTOR_TREE' && payload.target_sector_ids) {
-      // Find all GHEs in the selected sectors
-      const sectorGhes = ghes.filter(g => g.client_id === payload.client_id && g.sector_ids?.some(sid => payload.target_sector_ids?.includes(sid)));
-      sectorGhes.forEach(g => {
-        if (!resolvedGheIds.includes(g.id)) resolvedGheIds.push(g.id);
-      });
-      // Also if any GHE has jobs in that sector
-      const jobsInSectors = hierarchyJobs.filter(j => payload.target_sector_ids?.includes(j.sector_id));
-      const jobIdsInSectors = jobsInSectors.map(j => j.id);
-      ghes.filter(g => g.client_id === payload.client_id && g.job_ids?.some(jid => jobIdsInSectors.includes(jid))).forEach(g => {
-        if (!resolvedGheIds.includes(g.id)) resolvedGheIds.push(g.id);
-      });
+      const doSetor = gruposDosSetores(ghes, hierarchyJobs, payload.client_id, payload.target_sector_ids);
+      resolvedGheIds = doSetor.gheIds;
+      cargosSemGrupo = doSetor.cargosSemGrupo;
     }
 
     if (resolvedGheIds.length === 0) {
@@ -6334,9 +6395,8 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
       return {
         created_risks_count: 0,
         created_exams_count: 0,
-        message: cargosSemGhe.length > 0
-          ? avisoDeCargosSemGhe(cargosSemGhe)
-          : 'Nenhum GHE de destino: selecione o GHE, ou vincule o cargo a um GHE antes de aplicar.'
+        message: avisoDeCargosSemGrupo(cargosSemGrupo)
+          || 'Nenhum destino marcado: selecione o GHE, o cargo ou o setor antes de aplicar.'
       };
     }
 
@@ -6346,7 +6406,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     const newActions: PgrActionPlanItem[] = [];
 
     resolvedGheIds.forEach(gheId => {
-      const targetGhe = ghes.find(g => g.id === gheId);
+      const targetGhe = [...gruposNovos, ...ghes].find(g => g.id === gheId);
       if (!targetGhe) return;
 
       selectedCatalogRisks.forEach(catRisk => {
@@ -6418,6 +6478,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
       });
     });
 
+    gravarInventariosDosCargos(gruposNovos);
     if (newRisks.length > 0) {
       setEnvironmentalRisks(prev => [...newRisks, ...prev]);
     }
@@ -6445,7 +6506,8 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
       // O que ficou de fora vai junto: aplicacao parcial anunciada como
       // sucesso e a forma mais silenciosa de perder um cargo.
       message: `Sucesso: ${newRisks.length} risco(s) e ${newExams.length} exame(s) aplicados em `
-        + `${resolvedGheIds.length} GHE(s).`
+        + `${resolvedGheIds.length} grupo(s) de exposição.`
+        + (gruposNovos.length > 0 ? ` ${gruposNovos.length} inventário(s) por cargo criado(s).` : '')
         + (newActions.length > 0
           ? ` ${newActions.length} medida(s) recomendada(s) pelo catálogo entraram no plano de ação como `
             + 'sugestão: o risco fica sem controle implantado até a medida ser aceita, concluída e aferida.'
@@ -6457,9 +6519,9 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
         + (desativadosNaSelecao > 0
           ? ` ${desativadosNaSelecao} risco(s) desativado(s) no catálogo ficaram de fora.`
           : '')
-        + (cargosSemGhe.length > 0 ? ` ${avisoDeCargosSemGhe(cargosSemGhe)}` : '')
+        + (cargosSemGrupo.length > 0 ? ` ${avisoDeCargosSemGrupo(cargosSemGrupo)}` : '')
     };
-  }, [occupationalRisksCatalog, ghes, hierarchyJobs, examProtocols, organization.id, logAudit, prazoSugeridoDoRisco, montarAcaoDoPlano]);
+  }, [occupationalRisksCatalog, ghes, hierarchyJobs, examProtocols, organization.id, logAudit, prepararInventariosDosCargos, gravarInventariosDosCargos, prazoSugeridoDoRisco, montarAcaoDoPlano]);
 
   const applyExamsToTargets = useCallback((payload: {
     client_id: string;
@@ -6479,27 +6541,23 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     }
 
     let targetGheIds: string[] = [];
-    let cargosSemGhe: string[] = [];
+    let gruposNovos: SSTGroupHomogeneousExposure[] = [];
     if (payload.target_ghe_ids && payload.target_ghe_ids.length > 0) {
       targetGheIds = [...payload.target_ghe_ids];
     }
     if (payload.target_job_ids && payload.target_job_ids.length > 0) {
-      // Mesma regra da aplicacao de riscos (lib/ghesDoCargo.ts): o cargo cai
-      // nos GHE que o listam, em TODOS eles, e cargo sem GHE volta pelo nome
-      // em vez de cair no primeiro GHE do cliente.
-      const resolucao = ghesDosCargos(ghes, hierarchyJobs, payload.client_id, payload.target_job_ids);
-      resolucao.gheIds.forEach(id => {
+      // Mesma regra dos riscos: o exame do cargo vai para o inventario dele.
+      const proprios = prepararInventariosDosCargos(payload.client_id, payload.target_job_ids);
+      proprios.gheIds.forEach(id => {
         if (!targetGheIds.includes(id)) targetGheIds.push(id);
       });
-      cargosSemGhe = resolucao.cargosSemGhe;
+      gruposNovos = proprios.novos;
     }
 
     if (targetGheIds.length === 0) {
       return {
         created_exams_count: 0,
-        message: cargosSemGhe.length > 0
-          ? avisoDeCargosSemGhe(cargosSemGhe)
-          : 'Nenhum GHE de destino: selecione o GHE, ou vincule o cargo a um GHE antes de aplicar.'
+        message: 'Nenhum destino marcado: selecione o GHE ou o cargo antes de aplicar.'
       };
     }
 
@@ -6529,6 +6587,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
       });
     });
 
+    gravarInventariosDosCargos(gruposNovos);
     if (newProtocols.length > 0) {
       setExamProtocols(prev => [...newProtocols, ...prev]);
     }
@@ -6538,10 +6597,10 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     return {
       created_exams_count: newProtocols.length,
       message: `Sucesso: ${newProtocols.length} protocolo(s) de exame(s) PCMSO aplicado(s) a `
-        + `${targetGheIds.length} GHE(s).`
-        + (cargosSemGhe.length > 0 ? ` ${avisoDeCargosSemGhe(cargosSemGhe)}` : '')
+        + `${targetGheIds.length} grupo(s) de exposição.`
+        + (gruposNovos.length > 0 ? ` ${gruposNovos.length} inventário(s) por cargo criado(s).` : '')
     };
-  }, [ghes, hierarchyJobs, examProtocols, organization.id, logAudit]);
+  }, [examProtocols, organization.id, logAudit, prepararInventariosDosCargos, gravarInventariosDosCargos]);
 
   const addEmployee = useCallback((data: Omit<Employee, 'id' | 'organization_id' | 'created_at' | 'updated_at'>): Employee => {
     const now = new Date().toISOString();
@@ -6896,9 +6955,8 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
      * "agente" que o Anexo IV nao preve. O S-2240 por colaborador ja filtrava
      * assim (montarCondicoesAmbientais, em lib/esocialDados.ts).
      */
-    const risks = environmentalRisks.filter(
-      r => r.ghe_id === gheId && r.status !== 'INACTIVE' && codigoExisteNaTabela24(r.risk_code_table_24)
-    );
+    const nocivo = (r: SSTEnvironmentalRisk) =>
+      r.status !== 'INACTIVE' && codigoExisteNaTabela24(r.risk_code_table_24);
 
     /**
      * O trabalhador tem de ser DESTE GHE.
@@ -6910,7 +6968,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
      * trabalhador cadastrado, o CPF saia como 12345678900.
      */
     const trabalhador = employees.find(
-      e => e.ghe_id === gheId && e.client_id === ghe.client_id && e.status !== 'DISMISSED'
+      e => trabalhadorNoGrupo(e, gheId) && e.client_id === ghe.client_id && e.status !== 'DISMISSED'
     );
     if (!trabalhador) {
       return {
@@ -6938,6 +6996,14 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
         motivo: `${trabalhador.name} está sem data de admissão. É ela que abre a condição `
           + 'de exposição no campo {dtIniCondicao} do S-2240.'
       };
+    }
+
+    // O evento declara a exposicao do TRABALHADOR, somando todos os grupos
+    // dele. So os riscos deste grupo seria declarar exposicao a menos.
+    const risks = riscosDoColaborador(trabalhador, environmentalRisks).filter(nocivo);
+    const repetidos = agentesRepetidos(risks);
+    if (repetidos.length > 0) {
+      return { evento: null, motivo: `${trabalhador.name}: ${avisoDeAgentesRepetidos(repetidos)}` };
     }
 
     if (risks.length === 0) {
@@ -7337,7 +7403,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
       employee_unit: unit?.name || 'Não informado',
       employee_admission_date: emp.admission_date,
       employee_ghe_id: emp.ghe_id,
-      employee_ghe_name: ghe?.name || 'GHE não atribuído',
+      employee_ghe_name: nomesDosGrupos(emp, ghes) || 'GHE não atribuído',
       job_description: conteudo.job_description,
       routine_activities: conteudo.routine_activities,
       physical_risks: conteudo.physical_risks,
@@ -7504,7 +7570,6 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     const today = dataDeHoje();
 
     const attendees: TrainingAttendee[] = targetEmployees.map(emp => {
-      const ghe = ghes.find(g => g.id === emp.ghe_id);
       return {
         employee_id: emp.id,
         employee_name: emp.name,
@@ -7512,7 +7577,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
         employee_registration: emp.registration_number,
         employee_job_title: emp.job_title,
         employee_sector: emp.sector_name,
-        employee_ghe_name: ghe?.name || 'GHE Operacional',
+        employee_ghe_name: nomesDosGrupos(emp, ghes) || 'GHE não atribuído',
         // A turma nasce VAZIA: presenca, nota, conclusao, assinatura e
         // certificado sao preenchidos quando o treinamento acontece de fato.
         // Antes vinham 100%, nota 10,0 e assinatura pronta para todo mundo,
@@ -7711,7 +7776,6 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     if (!targetCat) return null;
 
     const emp = employees.find(e => e.id === targetCat.employee_id);
-    const ghe = emp ? ghes.find(g => g.id === emp.ghe_id) : undefined;
     const client = clients.find(cl => cl.id === targetCat.client_id);
 
     return {
@@ -7738,7 +7802,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
       cid_10: targetCat.cid_10,
       title: `Acidente de Trabalho - ${targetCat.employee_name} (${targetCat.accident_date})`
     };
-  }, [catRecords, employees, ghes, clients]);
+  }, [catRecords, employees, clients]);
 
   // SST Electronic Signatures & Digital Acceptance Engine (Lei 14.063/2020 & MP 2.200-2/2001)
   const createSSTSignatureEnvelope = useCallback((data: Omit<SSTDocumentSignature, 'id' | 'created_at' | 'updated_at' | 'audit_trail'> & { initial_audit?: string }): SSTDocumentSignature => {
@@ -8598,6 +8662,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     updateOccupationalRiskCatalogItem,
     deleteOccupationalRiskCatalogItem,
     resetOccupationalRisksCatalogToDefault,
+    createJobInventories,
     applyRisksToTargets,
     applyExamsToTargets,
     addEmployee,
@@ -8911,6 +8976,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     updateOccupationalRiskCatalogItem,
     deleteOccupationalRiskCatalogItem,
     resetOccupationalRisksCatalogToDefault,
+    createJobInventories,
     applyRisksToTargets,
     applyExamsToTargets,
     addEmployee,

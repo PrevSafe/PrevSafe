@@ -1,5 +1,6 @@
 'use client';
 
+import { nomesDosGrupos } from '@/lib/ghesDoCargo';
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { SSTIntegrationTraining, TrainingAttendee } from '@/types';
@@ -149,7 +150,6 @@ export const IntegrationTrainingTab: React.FC<IntegrationTrainingTabProps> = ({ 
 
     const attendees: TrainingAttendee[] = selectedEmployeesForNewTraining.map(empId => {
       const emp = employees.find(e => e.id === empId);
-      const ghe = ghes.find(g => g.id === emp?.ghe_id);
       return {
         employee_id: empId,
         employee_name: emp?.name || 'Colaborador',
@@ -157,7 +157,7 @@ export const IntegrationTrainingTab: React.FC<IntegrationTrainingTabProps> = ({ 
         employee_registration: emp?.registration_number,
         employee_job_title: emp?.job_title || 'Cargo',
         employee_sector: emp?.sector_name || 'Setor',
-        employee_ghe_name: ghe?.name || 'GHE Operacional',
+        employee_ghe_name: nomesDosGrupos(emp, ghes) || 'GHE não atribuído',
         attendance_rate_percent: 100,
         grade_score: 10.0,
         completed: true,

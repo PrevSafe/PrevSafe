@@ -37,6 +37,7 @@
  * declarar ao eSocial exame que ninguem realizou.
  */
 
+import { trabalhadorNoGrupo } from '@/lib/ghesDoCargo';
 import {
   consultarProcedimento,
   normalizarCodigoTabela27,
@@ -260,6 +261,9 @@ export function montarCondicoesAmbientais(entrada: EntradaAmbiental): MontagemAm
     fatores.push(fator);
     pendencias.push(...p);
   });
+
+  const repetidos = agentesRepetidos(comAgente);
+  if (repetidos.length > 0) pendencias.push({ motivo: avisoDeAgentesRepetidos(repetidos), onde });
 
   // Codigo PREENCHIDO que nao existe na tabela e erro e precisa aparecer.
   // Codigo vazio e o estado normal de um risco ergonomico ou de acidente.
@@ -633,10 +637,9 @@ export function riscosDoColaborador(
 ): SSTEnvironmentalRisk[] {
   const doCliente = inventario.filter((r) => r.client_id === colaborador.client_id);
 
-  if (colaborador.ghe_id) {
-    const porGhe = doCliente.filter((r) => r.ghe_id === colaborador.ghe_id);
-    if (porGhe.length > 0) return porGhe;
-  }
+  // Todos os grupos do colaborador, somados: o GHE comum e o inventario do cargo.
+  const porGrupo = doCliente.filter((r) => trabalhadorNoGrupo(colaborador, r.ghe_id));
+  if (porGrupo.length > 0) return porGrupo;
 
   if (colaborador.job_id) {
     const porCargo = doCliente.filter((r) => r.job_id === colaborador.job_id);
@@ -644,6 +647,29 @@ export function riscosDoColaborador(
   }
 
   return [];
+}
+
+/**
+ * Agentes da Tabela 24 que o trabalhador recebe por mais de um grupo. O S-2240
+ * identifica o agente pelo codigo, e duas avaliacoes do mesmo nao cabem: qual
+ * delas vale e decisao de quem avaliou, nao do sistema.
+ */
+export function agentesRepetidos(riscos: SSTEnvironmentalRisk[]): string[] {
+  const porCodigo = new Map<string, SSTEnvironmentalRisk[]>();
+  riscos
+    .filter((r) => r?.status !== 'INACTIVE' && codigoExisteNaTabela24(r?.risk_code_table_24))
+    .forEach((r) => {
+      const codigo = String(r.risk_code_table_24).trim().split(/\s/)[0];
+      porCodigo.set(codigo, [...(porCodigo.get(codigo) || []), r]);
+    });
+  return [...porCodigo.values()]
+    .filter((rs) => new Set(rs.map((r) => r.ghe_id)).size > 1)
+    .map((rs) => rs[0].agent_name || rs[0].risk_code_table_24);
+}
+
+export function avisoDeAgentesRepetidos(agentes: string[]): string {
+  return `${agentes.join(', ')} está em mais de um grupo de exposição deste trabalhador. `
+    + 'Deixe cada agente em um só dos grupos dele (GHE ou inventário do cargo) antes de gerar o S-2240.';
 }
 
 /**
@@ -704,7 +730,9 @@ export function exameSugeridosParaAso(
         procedure_type: sugerirTipoDeProcedimento(nome),
         protocol_id: p.id,
       };
-    });
+    })
+    // O mesmo exame vindo de dois grupos do trabalhador se faz uma vez.
+    .filter((e, i, todos) => todos.findIndex((o) => o.exam_code_table_27 === e.exam_code_table_27) === i);
 }
 
 /** Junta pendencias iguais, para a tela nao repetir a mesma frase N vezes. */

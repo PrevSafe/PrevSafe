@@ -130,7 +130,10 @@ try {
 } catch (e) {
   inconclusivo('não foi possível carregar ghesDoCargo', e.message);
 }
-const { ghesDosCargos, avisoDeCargosSemGhe } = cargosLib;
+const {
+  avisoDeCargosSemGrupo, camposDeGrupo, ehGrupoDeCargo, gruposDoTrabalhador, gruposDosSetores,
+  inventariosDosCargos, propagarCargosDoGrupo, proximoCodigo, trabalhadorNoGrupo,
+} = cargosLib;
 
 let falhas = 0;
 let casos = 0;
@@ -519,80 +522,86 @@ console.log('\n--- ligação com as telas (conferência no código) ---');
 }
 
 // ===========================================================================
-// CARGO -> GHE: O ATALHO SILENCIOSO
+// INVENTARIO POR CARGO E POR GHE, E CARGO EM MAIS DE UM GRUPO
 //
-// Risco e exame ligam-se a GHE, nao a cargo. Quando a tela deixava marcar
-// CARGOS e o cargo nao estava em GHE nenhum, o sistema aplicava no PRIMEIRO
-// GHE do cliente e dizia "sucesso": exame num grupo que ninguem escolheu, e
-// dali para o ASO daqueles trabalhadores e para o S-2220.
+// "Aplicar ao cargo" ja caiu no primeiro GHE do cliente, e depois no GHE
+// inteiro que listava o cargo. Agora atinge so o cargo, no inventario proprio.
 // ===========================================================================
-console.log('\n--- de qual GHE faz parte o cargo ---');
+console.log('\n--- inventário por cargo e por GHE ---');
 {
-  const RECEPCIONISTA = 'job-recep';
-  const SOLDADOR = 'job-sold';
-  const AUXILIAR = 'job-aux';
-
+  const setores = [{ id: 'sec-prod', client_id: CLIENTE_A, name: 'Produção' }];
   const cargos = [
-    { id: RECEPCIONISTA, client_id: CLIENTE_A, name: 'Recepcionista' },
-    { id: SOLDADOR, client_id: CLIENTE_A, name: 'Soldador' },
-    { id: AUXILIAR, client_id: CLIENTE_A, name: 'Auxiliar de produção' },
-    { id: 'job-outro', client_id: CLIENTE_B, name: 'Recepcionista' },
+    { id: 'job-sold', client_id: CLIENTE_A, sector_id: 'sec-prod', name: 'Soldador', activities_description: 'Solda MIG' },
+    { id: 'job-aux', client_id: CLIENTE_A, sector_id: 'sec-prod', name: 'Ajudante' },
+    { id: 'job-outro', client_id: CLIENTE_B, sector_id: 'sec-b', name: 'Soldador' },
   ];
+  const producao = { id: GHE_A, client_id: CLIENTE_A, code: 'GHE-01', name: 'Produção geral', job_ids: ['job-sold', 'job-aux'], sector_ids: ['sec-prod'] };
+  let n = 0;
+  const id = () => `novo-${++n}`;
 
-  const ghesDoCenario = [
-    { id: 'ghe-adm', client_id: CLIENTE_A, name: 'Administrativo', job_ids: [RECEPCIONISTA] },
-    { id: 'ghe-sold', client_id: CLIENTE_A, name: 'Soldagem', job_ids: [SOLDADOR, AUXILIAR] },
-    { id: 'ghe-mont', client_id: CLIENTE_A, name: 'Montagem', job_ids: [AUXILIAR] },
-    { id: 'ghe-b', client_id: CLIENTE_B, name: 'Recepção B', job_ids: ['job-outro'] },
+  const r = inventariosDosCargos([producao], cargos, setores, CLIENTE_A, ['job-sold'], id);
+  check(r.novos.length === 1 && r.gheIds[0] === r.novos[0].id && r.gheIds[0] !== GHE_A,
+    'aplicar ao cargo cria o inventário dele, e NÃO atinge o GHE que ele divide');
+  const proprio = r.novos[0];
+  check(ehGrupoDeCargo(proprio) && proprio.job_ids.join() === 'job-sold', 'com aquele cargo só');
+  check(proprio.name === 'Produção / Soldador' && proprio.code === 'CG-01', 'com nome de setor e cargo, e código próprio');
+  check(proprio.work_schedule_description === '' && proprio.environment_description === '', 'sem jornada nem ambiente inventados');
+  check(!ehGrupoDeCargo(producao), 'grupo antigo, sem o tipo, continua sendo GHE');
+
+  const todos = [producao, proprio];
+  const de_novo = inventariosDosCargos(todos, cargos, setores, CLIENTE_A, ['job-sold', 'job-sold'], id);
+  check(de_novo.novos.length === 0 && de_novo.gheIds.join() === proprio.id, 'na segunda vez reaproveita, sem duplicar');
+  check(inventariosDosCargos([], cargos, setores, CLIENTE_A, ['job-outro'], id).gheIds.length === 0,
+    'cargo de outro cliente não entra, mesmo com nome idêntico');
+  const dois = inventariosDosCargos([], cargos, setores, CLIENTE_A, ['job-sold', 'job-aux'], id).novos;
+  check(dois.map((g) => g.code).join() === 'CG-01,CG-02', 'dois cargos de uma vez: códigos distintos');
+  check(proximoCodigo([{ client_id: CLIENTE_A, code: 'GHE-07' }], CLIENTE_A, 'GHE') === 'GHE-08', 'código novo não repete um existente');
+
+  // Quem ocupa o cargo acompanha.
+  const antigo = { id: 'e1', client_id: CLIENTE_A, job_id: 'job-sold', ghe_id: GHE_A, status: 'ACTIVE' };
+  const ajudante = { id: 'e2', client_id: CLIENTE_A, job_id: 'job-aux', ghe_id: GHE_A, status: 'ACTIVE' };
+  check(gruposDoTrabalhador(antigo).join() === GHE_A, 'cadastro antigo, só com ghe_id, continua valendo');
+  const [sold, aux] = propagarCargosDoGrupo([antigo, ajudante], null, proprio, todos);
+  check(gruposDoTrabalhador(sold).length === 2 && sold.ghe_id === GHE_A, 'o soldador fica nos DOIS grupos');
+  check(gruposDoTrabalhador(aux).join() === GHE_A, 'o ajudante continua só no GHE');
+
+  const riscos = [
+    { id: 'r1', client_id: CLIENTE_A, ghe_id: GHE_A, risk_code_table_24: '02.01.001', agent_name: 'Ruído', status: 'ACTIVE' },
+    { id: 'r2', client_id: CLIENTE_A, ghe_id: proprio.id, risk_code_table_24: '01.18.001', agent_name: 'Fumos', status: 'ACTIVE' },
   ];
+  check(riscosDoColaborador(sold, riscos).length === 2, 'o soldador soma os riscos do GHE e os do cargo');
+  check(riscosDoColaborador(aux, riscos).map((x) => x.id).join() === 'r1', 'o ajudante NÃO recebe o risco do soldador');
 
-  const r1 = ghesDosCargos(ghesDoCenario, cargos, CLIENTE_A, [RECEPCIONISTA]);
-  check(r1.gheIds.length === 1 && r1.gheIds[0] === 'ghe-adm',
-    'o cargo cai no GHE que o lista, e só nele');
-  check(r1.cargosSemGhe.length === 0, 'e nada fica de fora');
+  check(esocial.agentesRepetidos(riscos).length === 0, 'agentes diferentes: nada repetido');
+  check(esocial.agentesRepetidos([...riscos, { ...riscos[0], id: 'r3', ghe_id: proprio.id }]).join() === 'Ruído',
+    'o mesmo agente em dois grupos é apontado antes do S-2240');
 
-  // `find` devolvia so o primeiro: o segundo GHE ficava sem o exame.
-  const r2 = ghesDosCargos(ghesDoCenario, cargos, CLIENTE_A, [AUXILIAR]);
-  check(r2.gheIds.length === 2,
-    `cargo em dois GHE alcança os DOIS (alcançou ${r2.gheIds.length})`);
+  const p = (pid, ghe_id, code) => ({ id: pid, client_id: CLIENTE_A, ghe_id, exam_code_table_27: code, triggers: ['PERIODICO'], status: 'ACTIVE', periodicity_months: 12 });
+  const protocolos = [p('a', GHE_A, '0281'), p('b', proprio.id, '0281'), p('c', proprio.id, '1057')];
+  check(exameSugeridosParaAso(sold, protocolos, 'PERIODICO').length === 2, 'o exame repetido nos dois grupos se faz uma vez');
+  check(exameSugeridosParaAso(aux, protocolos, 'PERIODICO').length === 1, 'e o ajudante só faz o do GHE');
+  check(exameSugeridosParaAso({ ...aux, ghe_id: undefined, ghe_ids: [] }, protocolos, 'PERIODICO').length === 0,
+    'trabalhador sem grupo não recebe exames dos grupos dos outros');
 
-  // O caso que produzia o defeito.
-  const semGhe = [{ id: 'ghe-sold', client_id: CLIENTE_A, name: 'Soldagem', job_ids: [SOLDADOR] }];
-  const r3 = ghesDosCargos(semGhe, cargos, CLIENTE_A, [RECEPCIONISTA]);
-  check(r3.gheIds.length === 0,
-    'cargo fora de qualquer GHE NÃO cai no primeiro GHE do cliente');
-  check(r3.cargosSemGhe.length === 1 && r3.cargosSemGhe[0] === 'Recepcionista',
-    'ele volta pelo nome, para o usuário ser avisado');
-  check(/Recepcionista/.test(avisoDeCargosSemGhe(r3.cargosSemGhe))
-    && /nenhum GHE/.test(avisoDeCargosSemGhe(r3.cargosSemGhe)),
-    'e o aviso diz qual cargo ficou de fora');
-  check(/[Vv]incule/.test(avisoDeCargosSemGhe(r3.cargosSemGhe)),
-    'dizendo também o que fazer a respeito');
-  check(avisoDeCargosSemGhe([]) === '', 'sem cargo de fora, nenhum aviso');
+  // So a diferenca se propaga.
+  const tirado = { ...sold, ...camposDeGrupo([proprio.id], todos) };
+  const editado = { ...producao, description: 'x' };
+  check(!trabalhadorNoGrupo(propagarCargosDoGrupo([tirado], producao, editado, todos)[0], GHE_A),
+    'quem foi tirado do grupo à mão não volta quando o grupo é editado');
+  const semSold = { ...producao, job_ids: ['job-aux'] };
+  check(gruposDoTrabalhador(propagarCargosDoGrupo([sold], producao, semSold, todos)[0]).join() === proprio.id,
+    'cargo que sai do GHE leva quem o ocupa');
+  check(gruposDoTrabalhador(propagarCargosDoGrupo([sold], proprio, null, [producao])[0]).join() === GHE_A,
+    'inventário excluído sai do trabalhador');
 
-  // Aplicacao parcial: o que entrou entra, o que ficou de fora e dito.
-  const r4 = ghesDosCargos(semGhe, cargos, CLIENTE_A, [SOLDADOR, RECEPCIONISTA]);
-  check(r4.gheIds.length === 1 && r4.cargosSemGhe.length === 1,
-    'aplicação parcial: aplica no que dá e conta o que não deu');
-
-  // Cargo de outro cliente com o MESMO nome nao alcanca GHE deste.
-  const r5 = ghesDosCargos(ghesDoCenario, cargos, CLIENTE_A, ['job-outro']);
-  check(r5.gheIds.length === 0,
-    'cargo de outro cliente não alcança GHE deste — mesmo com nome idêntico');
-
-  // GHE com nome parecido com o cargo nao conta: era um dos casamentos
-  // "espertos" da aplicacao de riscos.
-  const soNome = [{ id: 'ghe-x', client_id: CLIENTE_A, name: 'Recepcionista e portaria', job_ids: [] }];
-  check(ghesDosCargos(soNome, cargos, CLIENTE_A, [RECEPCIONISTA]).gheIds.length === 0,
-    'nome de GHE parecido com o do cargo NÃO vale como vínculo');
-
-  check(ghesDosCargos([], cargos, CLIENTE_A, [RECEPCIONISTA]).gheIds.length === 0,
-    'cliente sem GHE nenhum: nada é aplicado');
-  check(ghesDosCargos(ghesDoCenario, cargos, CLIENTE_A, []).cargosSemGhe.length === 0,
-    'nenhum cargo marcado: nada a avisar');
+  // Por setor.
+  const comSolto = [...cargos, { id: 'job-rec', client_id: CLIENTE_A, sector_id: 'sec-prod', name: 'Recepcionista' }];
+  const ps = gruposDosSetores(todos, comSolto, CLIENTE_A, ['sec-prod']);
+  check(ps.gheIds.length === 2 && ps.cargosSemGrupo.join() === 'Recepcionista', 'por setor: alcança os grupos dele e diz qual cargo ficou de fora');
+  check(/Recepcionista/.test(avisoDeCargosSemGrupo(ps.cargosSemGrupo)) && avisoDeCargosSemGrupo([]) === '', 'e o aviso traz o nome');
 }
 
-console.log('\n--- as duas aplicações em lote usam essa regra ---');
+console.log('\n--- as telas usam essa regra ---');
 {
   const semComentarios = (txt) => txt
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
@@ -600,11 +609,14 @@ console.log('\n--- as duas aplicações em lote usam essa regra ---');
 
   const ctx = semComentarios(fs.readFileSync(path.join(RAIZ, 'context/PrevSafeContext.tsx'), 'utf8'));
   const aba = semComentarios(fs.readFileSync(path.join(RAIZ, 'components/sst/GHERiskInventoryTab.tsx'), 'utf8'));
+  const trab = semComentarios(fs.readFileSync(path.join(RAIZ, 'components/sst/EmployeesTab.tsx'), 'utf8'));
 
-  check((ctx.match(/ghesDosCargos\(/g) || []).length === 2,
-    'riscos e exames resolvem o cargo pela mesma função');
-  check((ctx.match(/avisoDeCargosSemGhe\(/g) || []).length >= 4,
-    'e as duas avisam quando um cargo fica de fora');
+  check((ctx.match(/= prepararInventariosDosCargos\(/g) || []).length === 3,
+    'riscos, exames e a tela montam o inventário do cargo pela mesma função');
+  check(/id="ghe-cargos"/.test(aba), 'o formulário do GHE tem a escolha de setores e cargos');
+  check(/target_mode === 'JOB'\s*\?\s*\[\]/.test(aba), 'exame por cargo não leva junto a lista de GHE');
+  check(!/ghes\[0\]|hierarchyJobs\[0\]|hierarchySectors\[0\]/.test(trab),
+    'trabalhador novo não nasce com o primeiro GHE, cargo ou setor da base');
 
   // O defeito, pela forma: o fallback para o primeiro GHE do cliente.
   check(!/targetGheIds\.push\(clientGhes\[0\]\.id\)/.test(ctx),

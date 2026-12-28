@@ -1,5 +1,6 @@
 'use client';
 
+import { trabalhadorNoGrupo } from '@/lib/ghesDoCargo';
 import React, { useState } from 'react';
 import { nomeDoAmbiente } from '@/lib/ambientesFisicos';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -150,7 +151,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
   const actionPlanRows = acoesDoPlano(
     riscosDoCliente,
     ghesDoPlano,
-    (gheId: string) => clientEmployees.filter(e => e.ghe_id === gheId).length,
+    (gheId: string) => clientEmployees.filter(e => trabalhadorNoGrupo(e, gheId)).length,
     { acoes: pgrActionPlan, efetivo: clientEmployees.length }
   );
   const emissao = dataBR(dataDeHoje());
@@ -589,7 +590,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
 
             {clientGhes.map((ghe) => {
               const risks = environmentalRisks.filter(r => r.ghe_id === ghe.id);
-              const gheEmps = clientEmployees.filter(e => e.ghe_id === ghe.id);
+              const gheEmps = clientEmployees.filter(e => trabalhadorNoGrupo(e, ghe.id));
 
               return (
                 <div key={ghe.id} className="bg-fundo border border-borda rounded-xl p-4 space-y-3">
