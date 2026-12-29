@@ -199,8 +199,8 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   // iguais para todo cliente, e o cliente aprovaria um plano que nao existe.
   const gheDoCliente = client ? ghes.filter((g: any) => !g?.client_id || g.client_id === client.id) : [];
   const idsDeGheDoCliente = new Set(gheDoCliente.map((g: any) => g?.id));
-  // `risks` chega com o inventario de TODOS os clientes. O PGR recorta por
-  // dentro; o PGRTR nao, e por isso recebe este recorte.
+  // `risks` chega com o inventario de TODOS os clientes; PGR e PGRTR
+  // recortam por dentro, e a previa usa este mesmo recorte.
   const riscosDoCliente = client
     ? risks.filter((r: any) => idsDeGheDoCliente.has(r?.ghe_id) || r?.client_id === client.id)
     : [];
@@ -282,7 +282,11 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       exportPGRDocumentPdf({ client, organization, ghes, risks, employees, sectors, units, contractedOrganizations, machinesEquipment, chemicalProducts, trainingRequirements, jobs, ergonomicAssessments, technicalProfessionals, technicalResponsibilities, pgrActionPlan, unitId: unidade?.id, revisao });
       setDownloadSuccess('PGR gerado e baixado em PDF com sucesso!');
     } else if (docType === 'PGRTR') {
-      exportPGRTRDocumentPdf({ client, organization, ghes, risks: riscosDoCliente, employees, technicalProfessionals, technicalResponsibilities });
+      // Modelos-2: emissao registrada (REVnn) e recorte por estabelecimento
+      // rural, como no PGR; o gerador recebe a mesma base de dados.
+      const unidade = (units || []).find((u: any) => u?.id === unitId);
+      const revisao = registrarEmissao('PGRTR', 'pgrtr-nr31', unidade?.name);
+      exportPGRTRDocumentPdf({ client, organization, ghes, risks: riscosDoCliente, employees, sectors, units, jobs, chemicalProducts, machinesEquipment, trainingRequirements, examProtocols, catRecords, ergonomicAssessments, technicalProfessionals, technicalResponsibilities, pgrActionPlan, unitId: unidade?.id, revisao });
       setDownloadSuccess('PGRTR Rural gerado e baixado em PDF com sucesso!');
     } else if (docType === 'PCMSO') {
       // Alinea "c" do relatorio analitico so com o papel Saude.
@@ -323,7 +327,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
     setTimeout(() => setDownloadSuccess(null), 4000);
   };
 
-  // Assinatura qualificada com e-CPF A1 (PGR e LTCAT nesta etapa): gera os
+  // Assinatura qualificada com e-CPF A1 (PGR, PGRTR e LTCAT): gera os
   // bytes sem baixar, o modal assina no navegador e baixa o PDF assinado.
   // A emissao/revisao registra igual ao download comum, uma vez por geracao.
   const gerarPdfParaAssinar = () => {
@@ -335,6 +339,16 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         { retornarBytes: true }
       );
       if (!gerado) throw new Error('Nao foi possivel gerar o PGR.');
+      return gerado;
+    }
+    if (docType === 'PGRTR') {
+      const unidade = (units || []).find((u: any) => u?.id === unitId);
+      const revisao = registrarEmissao('PGRTR', 'pgrtr-nr31', unidade?.name);
+      const gerado = exportPGRTRDocumentPdf(
+        { client, organization, ghes, risks: riscosDoCliente, employees, sectors, units, jobs, chemicalProducts, machinesEquipment, trainingRequirements, examProtocols, catRecords, ergonomicAssessments, technicalProfessionals, technicalResponsibilities, pgrActionPlan, unitId: unidade?.id, revisao },
+        { retornarBytes: true }
+      );
+      if (!gerado) throw new Error('Nao foi possivel gerar o PGRTR.');
       return gerado;
     }
     const gerado = exportLTCATDocumentPdf({
@@ -465,7 +479,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
               Baixar PDF
             </button>
 
-            {(docType === 'PGR' || docType === 'LTCAT') && (
+            {(docType === 'PGR' || docType === 'PGRTR' || docType === 'LTCAT') && (
               <button
                 type="button"
                 id="modal-btn-download-signed-pdf"
@@ -797,10 +811,10 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
                     </table>
                   </div>
                   <p className="text-[11px] text-amber-900 italic">
-                    Escopo deste documento: o inventário acima reproduz os riscos registrados no sistema. A verificação
-                    específica dos itens 31.7 (agrotóxicos), 31.10 (trabalho a céu aberto), 31.12 (máquinas, implementos e
-                    tomada de força) e 31.14 (agentes biológicos e animais peçonhentos) da NR-31 depende de inspeção em
-                    campo e não está registrada neste sistema — a ausência de apontamento não significa conformidade.
+                    O PDF do PGRTR traz inventário, plano de ação aceito, medidas do item 31.3.5, saúde ocupacional
+                    (31.3.6 a 31.3.12), verificação temática dos itens 31.6 a 31.17 na numeração vigente, SESTR/CIPATR
+                    e revisão de 3 anos (31.3.4). O que não estiver cadastrado sai como pendência nomeada e o documento
+                    sai como minuta — ausência de apontamento não significa conformidade.
                   </p>
                 </div>
               )}

@@ -18,7 +18,7 @@ import type { Document } from '@/types';
  * emissoes registradas do mesmo documento.
  *
  * LIMITES DECLARADOS:
- * - O cadastro nao tem campo de unidade (client_unit_id) nem tipos AEP /
+ * - O cadastro nao tem campo de unidade (client_unit_id) nem tipos PGRTR, AEP /
  *   PSICOSSOCIAL no enum document_type. A identidade do documento e,
  *   portanto, cliente + tipo do cadastro + nome deterministico (que carrega
  *   o estabelecimento, quando o PGR e recortado por unidade). AEP e
@@ -31,7 +31,7 @@ import type { Document } from '@/types';
  *   imprimindo a declaracao de revisao nao controlada.
  */
 
-export type TipoDocumentoTecnico = 'PGR' | 'AEP' | 'PCMSO' | 'PSICOSSOCIAL';
+export type TipoDocumentoTecnico = 'PGR' | 'PGRTR' | 'AEP' | 'PCMSO' | 'PSICOSSOCIAL';
 
 /** Uma emissao anterior, para a tabela de controle de revisoes do PDF. */
 export interface EmissaoAnterior {
@@ -57,12 +57,13 @@ export function rotuloDaRevisao(numero: number): string {
 
 const TITULO: Record<TipoDocumentoTecnico, string> = {
   PGR: 'PGR (NR-01)',
+  PGRTR: 'PGRTR (NR-31)',
   AEP: 'AEP (NR-17)',
   PCMSO: 'PCMSO (NR-07)',
   PSICOSSOCIAL: 'Relatório de fatores psicossociais'
 };
 
-/** Tipo no enum do cadastro: AEP e psicossocial nao tem tipo proprio. */
+/** Tipo no enum do cadastro: PGRTR, AEP e psicossocial nao tem tipo proprio. */
 export function tipoNoCadastro(tipo: TipoDocumentoTecnico): Document['document_type'] {
   if (tipo === 'PGR') return 'PGR';
   if (tipo === 'PCMSO') return 'PCMSO';

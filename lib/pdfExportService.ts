@@ -175,6 +175,16 @@ import {
   PGR_STATUS_DO_PLANO,
   PGR_CHECKLIST
 } from '@/lib/pgrModelo';
+import {
+  PGRTR_NORMA_DE_REGENCIA,
+  MEDIDAS_31_3_5,
+  TEMAS_31_6_A_31_17,
+  EXAMES_31_3_7,
+  coberturaDosTipos,
+  tipoDoRiscoNR31,
+  dimensionarSestr,
+  dimensionarCipatr
+} from '@/lib/pgrtrModelo';
 
 /**
  * POR QUE NAO HA SINAL DE CONFERIDO EM NENHUM TEXTO DESTE ARQUIVO
@@ -5599,160 +5609,1070 @@ export function exportPGRDocumentPdf(
 
 
 /**
- * Export full PGRTR (Programa de Gerenciamento de Riscos no Trabalho Rural - NR-31)
+ * PGRTR — Programa de Gerenciamento de Riscos no Trabalho Rural (NR-31,
+ * item 31.3).
+ *
+ * MODELOS-2 — PGRTR DE VERDADE (29/12/2026, aprovado pelo responsavel
+ * tecnico). Reaproveita a maquina do PGR enxuto (Modelos-1): inventario
+ * rastreavel, plano de acao so com acao aceita (lib/planoDeAcao.ts),
+ * criterios S x P declarados (lib/pgrModelo.ts), pendencia nomeada, minuta
+ * com marca d'agua em duas montagens, revisao ancorada na emissao
+ * registrada (REVnn, lib/revisaoDocumento.ts) e assinatura A1 pelos bytes.
+ * O conteudo e o da NR-31, nao o da NR-01 com capa rural (subitem
+ * 31.2.1.1): documentos minimos do subitem 31.3.3.2 (inventario + plano),
+ * inventario pelas alineas "a" a "f" do 31.3.3.2.1, cinco tipos do 31.3.2,
+ * medidas do item 31.3.5, saude ocupacional dos itens 31.3.6 a 31.3.12,
+ * verificacao tematica dos itens 31.6 a 31.17, SESTR/CIPATR (31.4/31.5),
+ * capacitacao (31.2.6.1 a 31.2.6.2.1), comunicacao aos trabalhadores
+ * (31.3.1.3) e revisao a cada 3 anos (31.3.4). Numeracao e redacao
+ * conferidas no texto vigente gov.br/MTE (ver lib/pgrtrModelo.ts).
+ *
+ * O QUE ESTE GERADOR NAO FAZ
+ *
+ * Nao inventa vigencia, data de avaliacao, conformidade tematica nem
+ * rotina. Estabelecimento rural e frentes, vinculo por prazo determinado
+ * ou indeterminado, medidas do item 31.3.5, unidade de saude indicada
+ * (31.3.10.1), SESTR/CIPATR constituidos, verificacao tematica com
+ * evidencia, data de campo e avaliador, comunicacao aos trabalhadores e
+ * medico responsavel nao tem campo proprio no cadastro: saem como
+ * pendencia nomeada por alinea/tema na secao 10.3 e o documento sai como
+ * MINUTA — nunca "concluido" vazio, nunca paragrafo generico no presente
+ * do indicativo.
  */
-export function exportPGRTRDocumentPdf({
+function montarPgrtr({
   client,
   organization,
   ghes = [],
   risks = [],
   employees = [],
+  sectors = [],
+  units = [],
+  jobs = [],
+  chemicalProducts = [],
+  machinesEquipment = [],
+  trainingRequirements = [],
+  examProtocols = [],
+  catRecords = [],
+  ergonomicAssessments = [],
   technicalProfessionals = [],
-  technicalResponsibilities = []
+  technicalResponsibilities = [],
+  pgrActionPlan = [],
+  unitId,
+  revisao
 }: {
   client: Client;
   organization: Organization;
   ghes: any[];
   risks: any[];
   employees: Employee[];
+  sectors?: any[];
+  units?: any[];
+  jobs?: any[];
+  chemicalProducts?: any[];
+  machinesEquipment?: any[];
+  trainingRequirements?: any[];
+  examProtocols?: any[];
+  catRecords?: any[];
+  ergonomicAssessments?: any[];
   technicalProfessionals?: TechnicalProfessional[];
   technicalResponsibilities?: TechnicalResponsibility[];
-}) {
+  /** Colecao pgrActionPlan (lib/planoDeAcao.ts), a mesma do PGR. */
+  pgrActionPlan?: PgrActionPlanItem[];
+  /** Estabelecimento rural deste PGRTR (subitem 31.3.1: por estabelecimento). */
+  unitId?: string;
+  /** Revisao registrada no cadastro de documentos (lib/revisaoDocumento.ts). */
+  revisao?: RevisaoRegistrada;
+}, pendenciasDaMinuta = 0): { doc: jsPDF; pendencias: number; arquivo: string } {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const minuta = pendenciasDaMinuta > 0;
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
+  const util = pageWidth - margin * 2;
+  const VERDE: [number, number, number] = [5, 150, 105];
+  const AMBAR = { textColor: [180, 83, 9] as [number, number, number], fontStyle: 'bold' as const };
 
+  // ------------------------------------------------------------------
+  // Apuracao — mesmo recorte do PGR: cliente, e unidade quando escolhida.
+  // ------------------------------------------------------------------
+  const unidadesDoCliente = (units || []).filter(
+    (u: any) => u?.client_id === client.id && u?.status !== 'INACTIVE'
+  );
+  const estabelecimentoSelecionado = unitId
+    ? unidadesDoCliente.find((u: any) => u?.id === unitId) || null
+    : null;
+  const recortePorUnidade = Boolean(estabelecimentoSelecionado);
+  const daUnidade = (registro: any) =>
+    !recortePorUnidade || registro?.client_unit_id === unitId;
+
+  const gheDoCliente = (ghes || []).filter(
+    (g: any) => (!g?.client_id || g.client_id === client.id) && daUnidade(g)
+  );
+  const idsDeGhe = new Set(gheDoCliente.map((g: any) => g?.id));
+  const riscosDoCliente = (risks || []).filter(
+    (r: any) => r?.status !== 'INACTIVE'
+      && (idsDeGhe.has(r?.ghe_id) || r?.client_id === client.id) && daUnidade(r)
+  );
+  const empregados = (employees || []).filter(
+    (e: any) => e?.status !== 'DISMISSED' && daUnidade(e)
+  );
+  const setores = (sectors || []).filter(daUnidade);
+  const quimicos = (chemicalProducts || []).filter(
+    (q: any) => q?.client_id === client.id && q?.status !== 'INACTIVE' && daUnidade(q)
+  );
+  const maquinas = (machinesEquipment || []).filter(
+    (m: any) => m?.client_id === client.id && m?.status !== 'INACTIVE' && daUnidade(m)
+  );
+  const matrizCapacitacao = (trainingRequirements || []).filter(
+    (t: any) => t?.client_id === client.id && t?.status !== 'INACTIVE' && daUnidade(t)
+  );
+  const protocolos = (examProtocols || []).filter(
+    (p: any) => p?.client_id === client.id && p?.status !== 'INACTIVE'
+  );
+  const cats = (catRecords || []).filter((c: any) => c?.client_id === client.id);
+  const aeps = (ergonomicAssessments || []).filter(
+    (a: any) => a?.client_id === client.id && a?.status !== 'INACTIVE'
+  );
+  const estabelecimento = estabelecimentoSelecionado || unidadesDoCliente[0] || null;
+  const multiplasUnidadesSemRecorte = !recortePorUnidade && unidadesDoCliente.length > 1;
+
+  const expostosDoGhe = (gheId: string) =>
+    empregados.filter((e: any) => trabalhadorNoGrupo(e, gheId)).length;
+  const emissao = dataDeHoje();
+  // Revisao a cada 3 anos (31.3.4), ancorada na PRIMEIRA emissao registrada
+  // — reemitir o PDF nao reinicia o prazo, e sem emissao registrada nao ha
+  // data calculada. Nunca "vigencia do ano corrente".
+  const primeiraEmissaoRegistrada = revisao?.historico?.[0]?.data?.slice(0, 10)
+    || (revisao && revisao.numero === 0 ? emissao : null);
+  const proximaRevisao = primeiraEmissaoRegistrada
+    ? somarMesesISO(primeiraEmissaoRegistrada, 36)
+    : null;
+  const codigoDoDocumento = codigoDeEmissao('PGRTR', client, emissao, revisao);
+
+  const acoes = acoesDoPlano(riscosDoCliente, gheDoCliente, expostosDoGhe, {
+    acoes: pgrActionPlan, efetivo: empregados.length, hoje: emissao
+  });
+  const aceitas = acoes.filter((a) => a.aceita);
+  const acaoNoPlanoDoRisco = (r: any): string => {
+    const doRisco = acoes.filter((a) => a.risco === r);
+    if (doRisco.length === 0) return 'não consta do plano';
+    return doRisco.some((a) => a.aceita)
+      ? doRisco.map((a) => `${a.numero} — ${a.status}`).join('; ')
+      : `${doRisco.map((a) => a.numero).join(', ')} — sem ação aceita (pendência na seção 5)`;
+  };
+
+  const pendencias: Array<{ secao: string; texto: string }> = [];
+  const pendente = (secao: string, texto: string) => {
+    pendencias.push({ secao, texto });
+    return `PENDENTE — ${texto}`;
+  };
+
+  const assinatura = assinaturaDoCliente(
+    'PGR_RESP', client, organization, emissao, technicalProfessionals, technicalResponsibilities
+  );
+  if (assinatura.pendencia) pendente('1', assinatura.pendencia);
+  if (unitId && !estabelecimentoSelecionado) {
+    pendente('1', 'Estabelecimento selecionado para este PGRTR não encontrado entre as unidades ativas do cliente: nenhum recorte por unidade foi aplicado.');
+  }
+  // Medico responsavel pela saude ocupacional (31.3.6 a 31.3.12): papel
+  // PCMSO_COORD atribuido ao cliente, ou o medico geral da organizacao.
+  const medico = assinaturaDoCliente(
+    'PCMSO_COORD', client, organization, emissao, technicalProfessionals, technicalResponsibilities
+  );
+
+  // ------------------------------------------------------------------
+  // Auxiliares de desenho (os mesmos do PGR enxuto)
+  // ------------------------------------------------------------------
+  let curY = 0;
+  const novaPagina = () => {
+    doc.addPage();
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, pageWidth, 16, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.text(minuta ? 'MINUTA DE PGRTR — COM PENDÊNCIAS (SEÇÃO 10.3)' : 'PGRTR — PROGRAMA DE GERENCIAMENTO DE RISCOS NO TRABALHO RURAL', margin, 10);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(148, 163, 184);
+    doc.text(`${client.trade_name || client.legal_name || ''} · ${codigoDoDocumento}`, pageWidth - margin, 10, { align: 'right' });
+    doc.setFillColor(...VERDE);
+    doc.rect(0, 16, pageWidth, 1, 'F');
+    doc.setTextColor(15, 23, 42);
+    curY = 22;
+  };
+  const garantirEspaco = (mm: number) => {
+    if (pageHeight - 18 - curY < mm) novaPagina();
+  };
+  const tabela = (opcoes: any) => {
+    autoTable(doc, {
+      startY: curY,
+      margin: { left: margin, right: margin, top: 22 },
+      theme: 'grid',
+      styles: { fontSize: 7, cellPadding: 1.8, overflow: 'linebreak' },
+      headStyles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold' },
+      ...opcoes
+    });
+    curY = (doc as any).lastAutoTable.finalY + 4;
+  };
+  const secao = (texto: string) => {
+    garantirEspaco(24);
+    tabela({
+      head: [[{ content: texto, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5, cellPadding: 2.4 } }]],
+      body: []
+    });
+  };
+  const paragrafo = (texto: string, tamanho = 7.2) => {
+    garantirEspaco(14);
+    tabela({ body: [[{ content: texto, styles: { fontSize: tamanho, cellPadding: 2.2, fillColor: [248, 250, 252] } }]] });
+  };
+  const lista = (itens: string[], numerada = false) =>
+    paragrafo(itens.map((t, i) => `${numerada ? `${i + 1}. ` : '• '}${t}`).join('\n'));
+  const duasColunas = (titulo: string, linhas: Array<[string, string]>) => {
+    garantirEspaco(20);
+    tabela({
+      head: [[{ content: titulo, colSpan: 2, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }]],
+      body: linhas.map(([a, b]) => [
+        { content: a, styles: { fontStyle: 'bold', cellWidth: util * 0.34 } },
+        { content: b }
+      ])
+    });
+  };
+  const temMedicao = (r: any) => {
+    const v = String(r?.measured_value ?? '').trim().replace(',', '.');
+    if (v === '') return false;
+    const n = Number(v);
+    return !(Number.isFinite(n) && n === 0);
+  };
+
+  // ==================================================================
+  // CAPA
+  // ==================================================================
   doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, pageWidth, 28, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
-  doc.setFont('helvetica', 'bold');
-  doc.text(organization.name || 'PREVSAFE SST', margin, 12);
-  doc.setFontSize(8.5);
+  doc.rect(0, 0, pageWidth, 46, 'F');
+  doc.setFontSize(7);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('PROGRAMA DE GERENCIAMENTO DE RISCOS NO TRABALHO RURAL (PGRTR - NR-31)', margin, 18);
+  doc.text('ELABORADO POR', margin, 13);
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
   doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.text(`VIGÊNCIA RURAL: ${new Date().getFullYear()}`, pageWidth - margin, 12, { align: 'right' });
-  doc.setFillColor(16, 185, 129); // emerald-500
-  doc.rect(0, 28, pageWidth, 2, 'F');
+  doc.text(organization.name || 'PREVSAFE SST', margin, 21);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(148, 163, 184);
+  if (organization.document_number) doc.text(`CNPJ ${organization.document_number}`, margin, 27);
+  doc.text(`Emitido em ${formatDate(emissao)}`, pageWidth - margin, 27, { align: 'right' });
+  doc.setFillColor(...VERDE);
+  doc.rect(0, 46, pageWidth, 3, 'F');
 
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(margin, 34, pageWidth - (margin * 2), 14, 2, 2, 'F');
   doc.setTextColor(15, 23, 42);
-  doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text('DOCUMENTO BASE: PGRTR RURAL (AGROPECUÁRIA, SILVICULTURA E FLORESTAL)', pageWidth / 2, 41, { align: 'center' });
-  doc.setFontSize(7.5);
+  doc.setFontSize(22);
+  doc.text('PROGRAMA DE GERENCIAMENTO', pageWidth / 2, 76, { align: 'center' });
+  doc.text('DE RISCOS NO TRABALHO RURAL', pageWidth / 2, 87, { align: 'center' });
+  doc.setFontSize(40);
+  doc.setTextColor(...VERDE);
+  doc.text('PGRTR', pageWidth / 2, 106, { align: 'center' });
+  doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
-  doc.text('Elaborado conforme Portaria SEPRT nº 22.677/2020 - Norma Regulamentadora nº 31 (NR-31)', pageWidth / 2, 45.5, { align: 'center' });
-
-  autoTable(doc, {
-    startY: 52,
-    margin: { left: margin, right: margin },
-    theme: 'grid',
-    head: [[
-      { content: '1. DADOS DO ESTABELECIMENTO RURAL OU AGROPECUÁRIO', colSpan: 4, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
-    ]],
-    body: [
-      [
-        { content: 'Propriedade / Fazenda:', styles: { fontStyle: 'bold', cellWidth: 32 } },
-        { content: client.legal_name || client.trade_name },
-        { content: 'CNPJ / CAEPF / NIRF:', styles: { fontStyle: 'bold', cellWidth: 32 } },
-        { content: clientDocumentLine(client) }
-      ],
-      [
-        { content: 'Atividade Rural:', styles: { fontStyle: 'bold' } },
-        { content: `${cnaeLine(client)} - Atividade rural (NR-31)` },
-        { content: 'Trabalhadores Rurais:', styles: { fontStyle: 'bold' } },
-        { content: `${employees.length} trabalhadores no campo` }
-      ],
-      [
-        { content: 'Responsável Técnico:', styles: { fontStyle: 'bold' } },
-        { content: assinaturaDoCliente('PGR_RESP', client, organization, dataDeHoje(), technicalProfessionals, technicalResponsibilities).linha },
-        { content: 'Data Avaliação:', styles: { fontStyle: 'bold' } },
-        { content: formatDate(new Date().toISOString()) }
-      ]
-    ],
-    styles: { fontSize: 7.2, cellPadding: 2 }
-  });
-
-  let curY = (doc as any).lastAutoTable.finalY + 6;
-
-  // Inventario rural montado sobre os riscos reais, como no PGR urbano.
-  const ruralRows: any[] = (risks || [])
-    .filter((r: any) => r && r.status !== 'INACTIVE')
-    .map((r: any) => {
-      const ghe = (ghes || []).find((g: any) => g?.id === r?.ghe_id);
-      const controles = [
-        r.epc_implemented ? `EPC: ${r.epc_description?.trim() || 'sem descrição'}` : '',
-        r.epi_required ? 'EPI exigido' : '',
-        r.ltcat_technical_conclusion?.trim() || ''
-      ].filter(Boolean);
-      return [
-        [ghe?.code, ghe?.name].filter(Boolean).join(' — ') || 'GHE não vinculado',
-        `${r.agent_name || 'Agente não identificado'}\nFonte: ${r.generating_source?.trim() || 'não informada'}`,
-        controles.length > 0 ? controles.join('\n') : 'Nenhuma medida de controle registrada',
-        r.epc_implemented && r.epc_effective
-          ? 'Controle implantado e avaliado como eficaz'
-          : r.epc_implemented
-            ? 'Controle implantado, eficácia não confirmada'
-            : 'PENDENTE — sem controle coletivo registrado'
-      ];
-    });
-
-  autoTable(doc, {
-    startY: curY,
-    margin: { left: margin, right: margin },
-    theme: 'grid',
-    head: [[
-      { content: '2. INVENTÁRIO DE RISCOS DO ESTABELECIMENTO RURAL (NR-31)', colSpan: 4, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
-    ], [
-      'GHE / Frente de trabalho', 'Perigo / Agente de risco inventariado', 'Medidas de controle registradas', 'Situação'
-    ]],
-    // Antes saiam quatro linhas fixas declarando CONFORME em agrotoxicos,
-    // maquinas, calor e animais peconhentos - para qualquer propriedade, sem
-    // que nada disso tivesse sido verificado. Declarar conformidade que
-    // ninguem apurou e o pior tipo de dado inventado: passa na fiscalizacao
-    // ate o dia do acidente. Agora a tabela vem do inventario real.
-    body: ruralRows.length > 0 ? ruralRows : [
-      [{
-        content:
-          'INVENTÁRIO DE RISCOS VAZIO. Não há agente de risco cadastrado para este estabelecimento rural. ' +
-          'Este documento não avalia conformidade com os itens 31.7 (agrotóxicos), 31.10 (trabalho a céu ' +
-          'aberto), 31.12 (máquinas e implementos) e 31.14 (agentes biológicos e animais peçonhentos) da ' +
-          'NR-31 — nenhum deles foi verificado. Levante os perigos antes de emitir o PGRTR.',
-        colSpan: 4,
-        styles: { textColor: [180, 83, 9], fontStyle: 'bold' }
-      }]
-    ],
-    styles: { fontSize: 7, cellPadding: 2.2 },
-    headStyles: { fillColor: [5, 150, 105], textColor: [255, 255, 255], fontStyle: 'bold' }
-  });
-
-  curY = (doc as any).lastAutoTable.finalY + 6;
-
-  // O sistema nao guarda checklist tematico da NR-31. Dizer isso e obrigatorio:
-  // sem a ressalva, a ausencia do tema poderia ser lida como conformidade.
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(7);
-  doc.setTextColor(120, 53, 15);
+  doc.text(PGRTR_NORMA_DE_REGENCIA, pageWidth / 2, 117, { align: 'center', maxWidth: util });
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(`${client.legal_name || client.trade_name || ''}`, pageWidth / 2, 166, { align: 'center', maxWidth: util });
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(15, 23, 42);
   doc.text(
-    doc.splitTextToSize(
-      'Escopo deste documento: o inventário acima reproduz os riscos registrados no sistema. A verificação ' +
-      'específica dos itens 31.7 (agrotóxicos), 31.10 (trabalho a céu aberto), 31.12 (máquinas, implementos ' +
-      'e tomada de força) e 31.14 (agentes biológicos e animais peçonhentos) da NR-31 depende de inspeção ' +
-      'em campo e não está registrada neste sistema — a ausência de apontamento não significa conformidade.',
-      pageWidth - margin * 2
-    ),
-    margin,
-    curY
+    estabelecimento?.name || ((client.trade_name && client.trade_name !== client.legal_name) ? client.trade_name : ''),
+    pageWidth / 2, 173, { align: 'center', maxWidth: util }
+  );
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(clientDocumentLine(client), pageWidth / 2, 180, { align: 'center' });
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.4);
+  doc.line(pageWidth / 2 - 30, 190, pageWidth / 2 + 30, 190);
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(15, 23, 42);
+  doc.text(`Emitido em ${formatDate(emissao)}`, pageWidth / 2, 198, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(codigoDoDocumento, pageWidth / 2, 204, { align: 'center' });
+  doc.text(
+    proximaRevisao
+      ? `Revisão periódica (subitem 31.3.4): até ${formatDate(proximaRevisao)}`
+      : 'Revisão periódica (subitem 31.3.4): não registrada (seção 10.1)',
+    pageWidth / 2, 210, { align: 'center' }
+  );
+  doc.setFontSize(7.5);
+  doc.text(
+    revisao
+      ? `${rotuloDaRevisao(revisao.numero)} — emissão registrada no cadastro de documentos.`
+      : 'Revisão não controlada pelo sistema — confira o histórico de emissões.',
+    pageWidth / 2, 216, { align: 'center', maxWidth: util }
+  );
+  if (minuta) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(180, 83, 9);
+    doc.text(
+      `MINUTA — ${pendenciasDaMinuta} pendência(s) na seção 10.3. Não entregar como PGRTR concluído.`,
+      pageWidth / 2, 226, { align: 'center', maxWidth: util }
+    );
+  }
+
+  // ==================================================================
+  // 1. IDENTIFICACAO DO ESTABELECIMENTO RURAL (31.3.1)
+  // ==================================================================
+  novaPagina();
+  secao('1. IDENTIFICAÇÃO DO ESTABELECIMENTO RURAL (subitem 31.3.1)');
+  const localizacao = [
+    estabelecimento?.address || client.address,
+    (estabelecimento?.city || client.city)
+      && `${estabelecimento?.city || client.city}/${estabelecimento?.state || client.state || ''}`
+  ].filter(Boolean).join(' — ');
+  duasColunas('1.1 Empregador rural ou equiparado e estabelecimento', [
+    ['Empregador rural ou equiparado', client.legal_name || client.trade_name || NAO_INFORMADO],
+    ['CNPJ / CAEPF', estabelecimento?.document_number?.trim()
+      ? `${estabelecimento.document_number} (estabelecimento)`
+      : clientDocumentLine(client)],
+    ['Estabelecimento rural', multiplasUnidadesSemRecorte
+      ? pendente('1', `MÚLTIPLOS estabelecimentos cadastrados (${unidadesDoCliente.length}) sem recorte por unidade: o PGRTR é por estabelecimento rural (subitem 31.3.1). Selecione o estabelecimento na tela geradora e emita um PGRTR por estabelecimento; este documento mistura os dados de todos.`)
+      : (estabelecimento?.name
+        || pendente('1', 'Nenhum estabelecimento cadastrado em Hierarquia > Estabelecimentos: sem ele não há estabelecimento rural identificado para este PGRTR (subitem 31.3.1).'))],
+    ['Localização', localizacao
+      || pendente('1', 'Localização do estabelecimento rural não cadastrada (endereço, município/UF).')],
+    ['Atividades rurais (subitem 31.2.1)', `${cnaeLine(client)}${estabelecimento?.cnae_description?.trim() ? ` — ${estabelecimento.cnae_description.trim()}` : ''}. O enquadramento na NR-31 (agricultura, pecuária, silvicultura, exploração florestal e aquicultura) é decisão do responsável técnico ao assinar; este documento não o presume pelo CNAE.`],
+    ['Trabalhadores no estabelecimento', `${empregados.length} trabalhador(es) cadastrado(s)${recortePorUnidade ? ' neste estabelecimento' : ' no cliente (sem recorte por estabelecimento)'}. ` +
+      pendente('1', 'O cadastro não distingue contrato por prazo determinado de indeterminado, nem frentes de trabalho: o número por vínculo — que decide SESTR (31.4.6), CIPATR (31.5.2) e a ferramenta do subitem 31.3.1.1 — não consta deste documento.')],
+    ['Frentes de trabalho', estabelecimento?.external_work_fronts?.trim()
+      || pendente('1', 'Frentes de trabalho não cadastradas (Hierarquia > Estabelecimentos): sem elas não se sabe onde cada grupo trabalha, nem onde ficam material de primeiros socorros e pessoa treinada nas frentes com 10 ou mais trabalhadores (subitem 31.3.9.1).')],
+    ['Turnos de trabalho', estabelecimento?.work_shifts_description?.trim() || NAO_INFORMADO],
+    ['Terceirizados no local', estabelecimento?.outsourced_worker_count?.trim() || NAO_INFORMADO]
+  ]);
+  duasColunas('1.2 Documento, elaboração e responsáveis', [
+    ['Código do documento', codigoDoDocumento],
+    ['Revisão', textoDaRevisao(revisao)],
+    ['Data de emissão', `${formatDate(emissao)} (data em que este PDF foi gerado; não é, por si, a data de elaboração, de avaliação de campo nem de revisão do conteúdo)`],
+    ['Data de elaboração / última revisão', primeiraEmissaoRegistrada
+      ? `Primeira emissão registrada em ${formatDate(primeiraEmissaoRegistrada)}; a data da última revisão da avaliação não está registrada (seção 10.1)`
+      : pendente('1', 'Data de elaboração e da última revisão não registradas: sem emissão no cadastro de documentos, este PGRTR não tem data de elaboração que o sustente.')],
+    ['Próxima revisão periódica', proximaRevisao
+      ? `Até ${formatDate(proximaRevisao)} — 3 anos da primeira emissão registrada (${formatDate(primeiraEmissaoRegistrada as string)}), subitem 31.3.4; reemitir o PDF não reinicia o prazo`
+      : 'Não calculada: sem emissão registrada (seção 10.1)'],
+    ['Composição (subitem 31.3.3.2)', `Inventário de riscos ocupacionais (seção 4): ${riscosDoCliente.length} registro(s) · Plano de ação (seção 5): ${aceitas.length} ação(ões) aceita(s)`],
+    ['Elaborador / responsável técnico', assinatura.linha],
+    ['Responsável legal pelo empregador', estabelecimento?.legal_representative?.trim()
+      || pendente('1', 'Responsável legal pelo empregador rural não cadastrado (Hierarquia > Estabelecimentos): é quem assina pela organização na seção 10.4.')],
+    ['Ferramenta de avaliação da SEPRT (31.3.1.1)', 'Não consta uso de ferramenta de avaliação de risco disponibilizada pela SEPRT neste documento; se for usada (até 50 empregados por estabelecimento), registre qual e anexe o relatório — o uso não desobriga das demais disposições da NR-31 (subitem 31.3.1.2).']
+  ]);
+
+  // ==================================================================
+  // 2. CRITERIOS (31.3.3.2.1 "f"; parametros NR-09, 31.3.3.1)
+  // ==================================================================
+  novaPagina();
+  secao('2. CRITÉRIOS DE AVALIAÇÃO E TOMADA DE DECISÃO (alínea "f" do subitem 31.3.3.2.1)');
+  paragrafo(
+    'Nível de risco = severidade (S, 1 a 5) x probabilidade (P, 1 a 5), com gradações por tipo ' +
+    'de perigo. Os critérios são os mesmos adotados no PGR desta organização (lib/pgrModelo.ts), ' +
+    'reaproveitados e declarados aqui porque a NR-31 pede os critérios adotados (alínea "f" do ' +
+    'subitem 31.3.3.2.1) e não fixa matriz própria. Os parâmetros de avaliação das exposições a ' +
+    'agentes físicos, químicos e biológicos seguem os Anexos da NR-09 (subitem 31.3.3.1). ' +
+    'Critério que não for o aplicado na avaliação deve ser corrigido antes da assinatura.'
+  );
+  paragrafo(
+    pendente('2', 'Levantamento preliminar de perigos (alínea "a" do subitem 31.3.3) sem registro no sistema: não constam data de realização, responsáveis, perigos eliminados e riscos evidentes com medidas imediatas. Registre a realização e anexe a evidência a este PGRTR.'),
+    7
+  );
+  secao('2.1 Gradação da severidade');
+  paragrafo(PGR_SEVERIDADE_CABECALHO.replace('subitem 1.5.4.4.4.1', 'critério adotado'));
+  tabela({
+    head: [['S', 'Grau', 'Acidentes', 'Físicos, químicos e biológicos', 'Ergonômicos e psicossociais']],
+    body: PGR_SEVERIDADE.map((l) => [...l]),
+    columnStyles: { 0: { cellWidth: 8, halign: 'center', fontStyle: 'bold' }, 1: { cellWidth: util * 0.15 } },
+    styles: { fontSize: 6.2, cellPadding: 1.4, overflow: 'linebreak' }
+  });
+  secao('2.2 Gradação da probabilidade');
+  lista(PGR_PROBABILIDADE_REGRAS.map((r) => r.replace(', conforme subitem 1.5.4.4.5.1 e Manual do GRO do MTE', '')), true);
+  garantirEspaco(40);
+  tabela({
+    head: [[{ content: 'Agentes físicos e químicos (NA = nível de ação; LEO = limite de exposição — Anexos da NR-09, subitem 31.3.3.1)', colSpan: 3, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' } }],
+      ['P', 'Critério quantitativo', 'Critério qualitativo']],
+    body: PGR_PROBABILIDADE_FISICO_QUIMICO.map((l) => [...l]),
+    columnStyles: { 0: { cellWidth: 8, halign: 'center', fontStyle: 'bold' } },
+    styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
+  });
+  paragrafo(PGR_PROBABILIDADE_REFERENCIAS, 6.2);
+  garantirEspaco(36);
+  tabela({
+    head: [[{ content: 'Agentes biológicos', colSpan: 2, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' } }], ['P', 'Critério']],
+    body: PGR_PROBABILIDADE_BIOLOGICO.map((l) => [...l]),
+    columnStyles: { 0: { cellWidth: 8, halign: 'center', fontStyle: 'bold' } },
+    styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
+  });
+  garantirEspaco(36);
+  tabela({
+    head: [[{ content: 'Acidentes (exposição ao perigo + eficácia das medidas)', colSpan: 3, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' } }],
+      ['P', 'Exposição', 'Medidas existentes']],
+    body: PGR_PROBABILIDADE_ACIDENTE.map((l) => [...l]),
+    columnStyles: { 0: { cellWidth: 8, halign: 'center', fontStyle: 'bold' } },
+    styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
+  });
+  garantirEspaco(40);
+  tabela({
+    head: [[{ content: 'Aspectos ergonômicos (duração x intensidade + eficácia; avaliação nos termos do item 31.8)', colSpan: 4, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' } }],
+      ['P', 'Duração da exigência', 'Intensidade', 'Medidas existentes']],
+    body: PGR_PROBABILIDADE_ERGONOMICO.map((l) => [...l]),
+    columnStyles: { 0: { cellWidth: 8, halign: 'center', fontStyle: 'bold' } },
+    styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
+  });
+  garantirEspaco(50);
+  secao('2.3 Matriz de risco, classificação e decisão');
+  const matriz = matrizDoModelo();
+  tabela({
+    head: [['S \\ P', 'P1', 'P2', 'P3', 'P4', 'P5']],
+    body: matriz.map((linha) => [
+      { content: `S${linha.severidade}`, styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
+      ...linha.celulas.map((c) => ({ content: `${c.score} ${c.rotulo}`, styles: { halign: 'center' as const } }))
+    ]),
+    styles: { fontSize: 7, cellPadding: 2, overflow: 'linebreak' }
+  });
+  paragrafo('Faixas: ' + FAIXAS_DO_MODELO.map((f) => `${f.rotulo} ${f.de}–${f.ate}`).join('; ') + '.', 7);
+  tabela({
+    head: [['Nível', 'Classificação', 'Decisão', 'Prazo máximo']],
+    body: (['MUITO_ALTO', 'ALTO', 'MEDIO', 'BAIXO'] as const).map((n) => {
+      const d = DECISAO_POR_NIVEL[n];
+      return [d.rotulo, d.classificacao, d.decisao, d.prazo];
+    }),
+    columnStyles: { 0: { cellWidth: util * 0.13, fontStyle: 'bold' }, 3: { cellWidth: util * 0.2 } },
+    styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+  });
+  lista(PGR_REGRAS_DE_DECISAO.map((r) => r
+    .replace(' (subitem 1.5.5.2.1.1)', '')
+    .replace(' (item 1.4.3)', ' (subitem 31.2.5.1 da NR-31)')));
+
+  // ==================================================================
+  // 3. CARACTERIZACAO (31.3.3.2.1 "a" e "b")
+  // ==================================================================
+  novaPagina();
+  secao('3. CARACTERIZAÇÃO DE PROCESSOS, AMBIENTES, ATIVIDADES E GRUPOS (alíneas "a" e "b" do subitem 31.3.3.2.1)');
+  duasColunas('3.1 Estabelecimento rural', [
+    ['Estabelecimento', estabelecimento?.name || NAO_INFORMADO],
+    ...(estabelecimento?.buildings_description?.trim()
+      ? [['Edificações', estabelecimento.buildings_description.trim()] as [string, string]] : []),
+    ...(estabelecimento?.utilities_description?.trim()
+      ? [['Utilidades', estabelecimento.utilities_description.trim()] as [string, string]] : []),
+    ['Entorno', estabelecimento?.external_hazards?.trim()
+      || pendente('3', 'Entorno do estabelecimento rural não cadastrado (vias, vizinhança, áreas alagáveis, linhas de energia): complete em Hierarquia > Estabelecimentos.')],
+    ['Sazonalidade e trabalho a céu aberto', pendente('3', 'Sazonalidade das atividades e frentes a céu aberto sem registro no sistema: são fato do local a caracterizar (alíneas "a" e "b"), não item citado de memória. Registre culturas/safras, períodos de pico e onde o trabalho é a céu aberto.')]
+  ]);
+  secao('3.2 Processos e ambientes de trabalho');
+  tabela({
+    head: [['Setor / ambiente', 'Descrição física', 'Processo e etapas']],
+    body: setores.length > 0
+      ? setores.map((st: any) => [
+          st?.name || 'Setor sem nome',
+          [st?.environment_label || nomeDoAmbiente([], null, st?.environment_type), st?.building_features?.trim()]
+            .filter(Boolean).join(' — ')
+            || pendente('3', `Características do setor "${st?.name || 's/ nome'}" não preenchidas (Hierarquia > Setores).`),
+          st?.description?.trim()
+            || pendente('3', `Descrição do setor e processos de "${st?.name || 's/ nome'}" não preenchida (Hierarquia > Setores).`)
+        ])
+      : [[{
+          content: pendente('3', 'Nenhum setor cadastrado: a caracterização dos processos e ambientes (alínea "a" do subitem 31.3.3.2.1) não pode ser emitida.'),
+          colSpan: 3, styles: AMBAR
+        }]],
+    styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+  });
+  secao('3.3 Atividades e grupos de trabalhadores expostos');
+  tabela({
+    head: [['Grupo (GHE)', 'Setor', 'Funções / cargos', 'Nº expostos', 'Jornada', 'Atividades']],
+    body: gheDoCliente.length > 0
+      ? gheDoCliente.map((g: any) => {
+          const nomesSetores = setores
+            .filter((st: any) => (g?.sector_ids || []).includes(st?.id))
+            .map((st: any) => st?.name).filter(Boolean).join(', ');
+          const nomesCargos = (jobs || [])
+            .filter((j: any) => (g?.job_ids || []).includes(j?.id))
+            .map((j: any) => j?.name).filter(Boolean).join(', ');
+          return [
+            `${g?.name || 'Grupo sem nome'}${g?.code ? ` (${g.code})` : ''}`,
+            nomesSetores || g?.sector_name || 'não registrado',
+            nomesCargos || 'não registrado',
+            String(expostosDoGhe(g?.id)),
+            g?.work_schedule_description?.trim() || 'não registrada',
+            g?.environment_description?.trim() || g?.description?.trim()
+              || pendente('3', `Atividades do grupo "${g?.name || 's/ nome'}" não descritas (alínea "b" do subitem 31.3.3.2.1).`)
+          ];
+        })
+      : [[{
+          content: pendente('3', 'Nenhum grupo de trabalhadores (GHE) cadastrado: sem grupo não há a quem atribuir os perigos do inventário (alínea "c" do subitem 31.3.3.2.1).'),
+          colSpan: 6, styles: AMBAR
+        }]],
+    styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
+  });
+
+  // ==================================================================
+  // 4. INVENTARIO (31.3.3.2.1 "c" a "e"; tipos do 31.3.2)
+  // ==================================================================
+  novaPagina();
+  secao('4. INVENTÁRIO DE RISCOS OCUPACIONAIS (alíneas "c" a "e" do subitem 31.3.3.2.1)');
+  const cobertura = coberturaDosTipos(riscosDoCliente);
+  tabela({
+    head: [['Tipo contemplado (subitem 31.3.2)', 'Registros no inventário', 'Situação']],
+    body: cobertura.map((c) => [
+      c.rotulo,
+      String(c.registros),
+      c.registros > 0
+        ? 'Perigo(s) inventariado(s) na seção 4.1'
+        : pendente('4', `${c.rotulo}: nenhum perigo inventariado. Tipo sem perigo exige declaração fundamentada de inexistência, assinada por quem avaliou, ou o levantamento do perigo — silêncio não é declaração (subitem 31.3.2).`)
+    ]),
+    columnStyles: { 0: { cellWidth: util * 0.3, fontStyle: 'bold' }, 1: { cellWidth: 24, halign: 'center' } },
+    styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+  });
+  const foraDosTipos = riscosDoCliente.filter((r: any) => !tipoDoRiscoNR31(r?.risk_category));
+  if (foraDosTipos.length > 0) {
+    paragrafo(
+      `${foraDosTipos.length} registro(s) do inventário com categoria fora dos cinco tipos do subitem 31.3.2 ` +
+      `(${foraDosTipos.map((r: any) => r?.agent_name || 's/ nome').join(', ')}): não contam como cobertura de tipo nenhum.`,
+      6.8
+    );
+  }
+
+  secao('4.1 Registros do inventário');
+  if (riscosDoCliente.length === 0) {
+    paragrafo(
+      pendente('4', 'Inventário vazio: nenhum perigo cadastrado para este estabelecimento rural. Sem inventário e plano de ação não há PGRTR (subitem 31.3.3.2). Levante os perigos em campo antes de emitir este documento como concluído.'),
+      8
+    );
+  } else {
+    const semDataOuAvaliador: string[] = [];
+    const semJustificativa: string[] = [];
+    const semMedidaAdministrativa: string[] = [];
+    const semMedidaImplementada: string[] = [];
+    riscosDoCliente.forEach((r: any, indice: number) => {
+      const ghe = gheDoCliente.find((g: any) => g?.id === r?.ghe_id);
+      const codigoDoRisco = `R-${ghe?.code || 'SEM-GHE'}-${String(indice + 1).padStart(2, '0')}`;
+      const classificado = classificarRisco(r?.severity, r?.probability);
+      const nivel = classificado
+        ? `${classificado.score} — ${classificado.rotulo} — ${classificado.classificacao}`
+        : pendente('4', `Risco "${r?.agent_name || 's/ nome'}" sem severidade e probabilidade avaliadas: não há classificação para o plano de ação (alínea "e" do subitem 31.3.3.2.1).`);
+      const setorDoRisco = setores.find((st: any) => st?.id === r?.sector_id)?.name
+        || setores.filter((st: any) => (ghe?.sector_ids || []).includes(st?.id))
+          .map((st: any) => st?.name).filter(Boolean).join(', ')
+        || ghe?.sector_name || '';
+      const atividade = ghe?.environment_description?.trim()
+        || (jobs || []).find((j: any) => j?.id === r?.job_id)?.name || '';
+      const medidaAdministrativa = String(
+        r?.administrative_measures || r?.administrative_measure || r?.control_measures || ''
+      ).trim();
+      if (!medidaAdministrativa) semMedidaAdministrativa.push(codigoDoRisco);
+      const medidas = [
+        r?.epc_implemented ? `Proteção coletiva: ${r?.epc_description?.trim() || 'descrição não informada'}` : '',
+        r?.epc_implemented && !r?.epc_effective ? '(eficácia ainda não verificada)' : '',
+        medidaAdministrativa ? `Administrativa / organização do trabalho: ${medidaAdministrativa}` : '',
+        r?.epi_required
+          ? `EPI: ${(r?.epis || []).map((e: any) => `${e?.epi_name || 's/ nome'}${e?.ca_number ? ` (CA ${e.ca_number})` : ''}`).join('; ') || 'exigido, sem EPI cadastrado'}`
+          : ''
+      ].filter(Boolean).join('\n');
+      if (!medidas) semMedidaImplementada.push(codigoDoRisco);
+      const monitoramento = [
+        r?.evaluation_type ? `Tipo: ${r.evaluation_type}` : '',
+        temMedicao(r) ? `Resultado: ${r.measured_value} ${r?.measurement_unit || ''}`.trim() : '',
+        r?.measurement_methodology ? `Método: ${r.measurement_methodology}` : '',
+        r?.action_level ? `NA: ${r.action_level}` : '',
+        r?.tolerance_limit ? `LEO: ${r.tolerance_limit}` : ''
+      ].filter(Boolean).join('\n');
+      const dataDaAvaliacao = String(r?.evaluation_date || r?.assessment_date || '').trim();
+      const avaliador = String(r?.evaluated_by || r?.assessor || '').trim();
+      if (!dataDaAvaliacao || !avaliador) semDataOuAvaliador.push(codigoDoRisco);
+      const justificativa = [
+        String(r?.severity_justification || '').trim() ? `S: ${String(r.severity_justification).trim()}` : '',
+        String(r?.probability_justification || '').trim() ? `P: ${String(r.probability_justification).trim()}` : ''
+      ].filter(Boolean).join('\n');
+      if (!justificativa) semJustificativa.push(codigoDoRisco);
+      garantirEspaco(64);
+      tabela({
+        head: [[{
+          content: `${codigoDoRisco} · ${r?.agent_name || 'Perigo não identificado'}`,
+          colSpan: 2,
+          styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 }
+        }]],
+        body: [
+          ['Grupo e atividade', [
+            `${ghe?.name || 'GHE não vinculado'}${ghe?.code ? ` (${ghe.code})` : ''}`,
+            setorDoRisco ? `Setor/ambiente: ${setorDoRisco}` : 'Setor/ambiente: não registrado',
+            atividade ? `Atividade: ${atividade}` : 'Atividade: não registrada'
+          ].join('\n')],
+          ['Situação operacional',
+            descreverSituacao(r?.operational_situation, r?.operational_situation_note)
+              || pendente('4', `Situação operacional (rotineira, não rotineira ou emergência) do risco "${r?.agent_name || ''}" não registrada.`)],
+          ['Tipo (subitem 31.3.2)', r?.risk_category || 'não informado'],
+          ['Perigo, fonte ou circunstância', r?.generating_source?.trim()
+            || pendente('4', `Fonte ou circunstância do perigo "${r?.agent_name || ''}" não descrita (alínea "c" do subitem 31.3.3.2.1).`)],
+          ['Possíveis lesões ou agravos', r?.health_effects?.trim()
+            || pendente('4', `Possíveis lesões ou agravos do risco "${r?.agent_name || ''}" não descritos (alínea "c").`)],
+          ['Nº de expostos', String(expostosDoGhe(r?.ghe_id))],
+          ['Medidas de prevenção implementadas', medidas || 'Nenhuma medida de controle registrada'],
+          ['Caracterização da exposição', r?.propagation_path?.trim()
+            || pendente('4', `Caracterização da exposição do risco "${r?.agent_name || ''}" não registrada.`)],
+          ['Análise preliminar / monitoramento (alínea "d")', monitoramento
+            || pendente('4', `Dados de análise preliminar ou monitoramento do risco "${r?.agent_name || ''}" não registrados: método, resultado e nível de ação quando aplicável, pelos Anexos da NR-09 (subitem 31.3.3.1).`)],
+          ['Severidade (S) e probabilidade (P)',
+            classificado
+              ? `S${classificado.severidade} x P${classificado.probabilidade} (critérios na seção 2)`
+                + (justificativa ? `\nJustificativa: ${justificativa}` : '\nJustificativa individual: não registrada')
+              : 'não avaliadas'],
+          ['Avaliação e classificação (alínea "e")', nivel],
+          ['Data e avaliador', [
+            dataDaAvaliacao ? `Data da avaliação: ${formatDate(dataDaAvaliacao.slice(0, 10))}` : 'Data da avaliação: não registrada',
+            avaliador ? `Avaliador: ${avaliador}` : 'Avaliador: não registrado',
+            r?.created_at ? `Registro no cadastro: criado em ${formatDate(String(r.created_at).slice(0, 10))} (data do cadastro, não da avaliação de campo)` : ''
+          ].filter(Boolean).join('\n')],
+          ['Ação no plano (seção 5)', acaoNoPlanoDoRisco(r)]
+        ].map(([a, b]) => [
+          { content: a, styles: { fontStyle: 'bold' as const, cellWidth: util * 0.28 } },
+          { content: b }
+        ]),
+        styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
+      });
+    });
+    if (semDataOuAvaliador.length > 0) {
+      pendente('4', `${semDataOuAvaliador.length} de ${riscosDoCliente.length} registro(s) do inventário sem data da avaliação e/ou avaliador (${semDataOuAvaliador.join(', ')}). O cadastro do risco não tem esses campos: registre a data da avaliação de campo e quem avaliou, ou anexe a evidência. A data de emissão deste PDF não é a data da avaliação.`);
+    }
+    if (semJustificativa.length > 0) {
+      pendente('4', `${semJustificativa.length} de ${riscosDoCliente.length} registro(s) sem justificativa individual de severidade e probabilidade (${semJustificativa.join(', ')}): constam S, P e os critérios da seção 2, mas não o porquê da gradação naquele grupo.`);
+    }
+    if (semMedidaAdministrativa.length > 0) {
+      pendente('4', `${semMedidaAdministrativa.length} de ${riscosDoCliente.length} registro(s) sem medida administrativa ou de organização do trabalho registrada (${semMedidaAdministrativa.join(', ')}): o cadastro só guarda proteção coletiva e EPI.`);
+    }
+    if (semMedidaImplementada.length > 0) {
+      pendente('4', `${semMedidaImplementada.length} registro(s) sem nenhuma medida de controle registrada (${semMedidaImplementada.join(', ')}): se a medida existe, cadastre-a; se não existe, a ação aceita do plano (seção 5) é o registro da decisão.`);
+    }
+  }
+  secao('4.2 Monitoramento e ergonomia (alínea "d" do subitem 31.3.3.2.1)');
+  const comMedicao = riscosDoCliente.filter(temMedicao);
+  paragrafo(
+    comMedicao.length > 0
+      ? `${comMedicao.length} avaliação(ões) quantitativa(s) registrada(s) no inventário (seção 4.1), com método, resultado e NA/LEO quando cadastrados.`
+      : 'Nenhuma avaliação quantitativa registrada no inventário deste estabelecimento.',
+    7
+  );
+  paragrafo(
+    aeps.length > 0
+      ? `Avaliação ergonômica registrada: ${aeps.map((a: any) => `${a?.situation_name || 'situação sem nome'}${a?.assessment_date ? ` (${formatDate(String(a.assessment_date).slice(0, 10))})` : ''}`).join('; ')}. Resultado detalhado no documento de avaliação ergonômica; aqui consta a existência e a data.`
+      : pendente('4', 'Nenhum resultado de avaliação de ergonomia registrado (item 31.8 da NR-31, alínea "d" do subitem 31.3.3.2.1): avalie as situações de trabalho e registre método, data e avaliador.'),
+    7
+  );
+
+  // ==================================================================
+  // 5. PLANO DE ACAO (31.3.3 "c"/"d"; 31.3.3.2 "b")
+  // ==================================================================
+  novaPagina();
+  secao('5. PLANO DE AÇÃO (alínea "b" do subitem 31.3.3.2)');
+  paragrafo(
+    'Compõe o plano somente a ação aceita, com cronograma, responsável e acompanhamento ' +
+    'definidos por quem a aceitou (alíneas "c" e "e" do subitem 31.3.3). A implementação segue ' +
+    'a ordem de prioridade da alínea "d" do subitem 31.3.3: I eliminação dos fatores de risco; ' +
+    'II minimização e controle com proteção coletiva; III medidas administrativas ou de ' +
+    'organização do trabalho; IV proteção individual. Sugestão não aceita aparece marcada como ' +
+    'sugestão, sem responsável nem prazo, e como pendência na seção 10.3 — sugestão não é plano.'
+  );
+  const pendenteNaCelula = (content: string) => ({ content, styles: AMBAR });
+  const linhaDoQuadro = (a: AcaoDoPlano) => {
+    const risco = [
+      a.risco?.agent_name || 'Perigo não identificado',
+      a.classificado ? `${a.classificado.rotulo} (${a.classificado.score})` : 'não classificado'
+    ].join('\n');
+    const marca = a.aceita ? '' : a.registro ? 'Sugestão não aceita: ' : 'Ação não definida — sugestão do sistema: ';
+    const medida = `${marca}${a.medida}\n${a.hierarquia} · ${a.tipo}`;
+    if (!a.aceita) {
+      return [a.numero, risco, String(a.expostos), medida,
+        pendenteNaCelula('PENDENTE — a definir no aceite'),
+        pendenteNaCelula('PENDENTE — a definir no aceite'),
+        pendenteNaCelula(a.status)];
+    }
+    const prazo = dataBR(a.prazo);
+    const responsavelEPrazo = `${a.responsavel || 'PENDENTE — responsável'}\n${prazo || 'PENDENTE — prazo'}`;
+    const acompanhamento = `${a.acompanhamento || 'PENDENTE — acompanhamento'}\nAferição: ${a.afericao || 'PENDENTE'}`;
+    const status = a.faltas.length > 0 ? `${a.status}\nCom pendência (seção 10.3)` : a.status;
+    return [a.numero, risco, String(a.expostos), medida,
+      a.responsavel && prazo ? responsavelEPrazo : pendenteNaCelula(responsavelEPrazo),
+      a.acompanhamento && a.afericao ? acompanhamento : pendenteNaCelula(acompanhamento),
+      a.atrasada || a.faltas.length > 0 ? pendenteNaCelula(status) : status];
+  };
+  tabela({
+    head: [['Nº', 'Risco · nível', 'Exp.', 'Medida · prioridade (31.3.3, "d") · tipo', 'Responsável · cronograma', 'Acompanhamento · aferição', 'Status']],
+    body: acoes.length > 0
+      ? acoes.map(linhaDoQuadro)
+      : [[{
+          content: pendente('5', 'Plano de ação vazio: sem inventário não há plano, e sem os dois não há PGRTR (subitem 31.3.3.2).'),
+          colSpan: 7, styles: AMBAR
+        }]],
+    columnStyles: {
+      0: { cellWidth: 19 }, 1: { cellWidth: util * 0.17 }, 2: { cellWidth: 8, halign: 'center' },
+      4: { cellWidth: util * 0.14 }, 6: { cellWidth: util * 0.11 }
+    },
+    styles: { fontSize: 5.8, cellPadding: 1.2, overflow: 'linebreak' }
+  });
+  const semAceite = acoes.filter((a) => !a.aceita);
+  if (semAceite.length > 0) {
+    pendente('5',
+      `${new Set(semAceite.map((a) => a.id)).size} risco(s) do inventário sem ação aceita no plano ` +
+      `(${semAceite.map((a) => a.numero).join(', ')}). Cada risco precisa de medida aceita, com ` +
+      'cronograma, responsável e acompanhamento (alíneas "c" e "e" do subitem 31.3.3).');
+  }
+  aceitas.filter((a) => a.faltas.length > 0).forEach((a) => {
+    pendente('5', `Ação ${a.numero}: ${a.faltas.join('; ')}.`);
+  });
+  if (acoes.length > 0) {
+    paragrafo(
+      `Situação do plano na emissão (${formatDate(emissao)}): ${aceitas.length} ação(ões) aceita(s), ` +
+      `${aceitas.filter((a) => a.atrasada).length} atrasada(s); ` +
+      `${new Set(semAceite.map((a) => a.id)).size} de ${riscosDoCliente.length} risco(s) sem ação aceita. ` +
+      PGR_STATUS_DO_PLANO.replace('seção 5.2', 'seção 5'),
+      6.8
+    );
+  }
+  const concluidas = aceitas.filter(
+    (a) => a.registro?.status === 'CONCLUIDA' || a.registro?.status === 'EFICACIA_VERIFICADA'
+  );
+  secao('5.1 Registro da implementação e do acompanhamento (alínea "e" do subitem 31.3.3)');
+  if (concluidas.length === 0) {
+    paragrafo('Nenhuma ação do plano concluída até a emissão.', 7);
+  } else {
+    tabela({
+      head: [['Nº', 'Medida', 'Conclusão · evidência', 'Aferição da eficácia']],
+      body: concluidas.map((a) => {
+        const r = a.registro as PgrActionPlanItem;
+        const conclusao = `${dataBR(r.completed_at) || 'PENDENTE — data'}\n${String(r.evidence || '').trim() || 'PENDENTE — evidência'}`;
+        const afericao = r.status === 'EFICACIA_VERIFICADA'
+          ? `${dataBR(r.effectiveness_checked_at) || 'PENDENTE — data'}: ${String(r.effectiveness_result || '').trim() || 'PENDENTE — resultado'}`
+          : 'Não aferida até a emissão.';
+        return [a.numero, a.medida, conclusao, afericao];
+      }),
+      styles: { fontSize: 6.2, cellPadding: 1.3, overflow: 'linebreak' }
+    });
+  }
+
+  // ==================================================================
+  // 6. MEDIDAS DO ITEM 31.3.5
+  // ==================================================================
+  novaPagina();
+  secao('6. MEDIDAS DO ITEM 31.3.5 DA NR-31');
+  paragrafo(
+    'O PGRTR deve estabelecer medidas para cada alínea abaixo. O sistema não tem campo para ' +
+    'registrá-las: cada uma sai como pendência nomeada até existir o registro do estabelecimento ' +
+    '(o que é feito, onde, quem responde) ou a declaração fundamentada de não aplicabilidade, ' +
+    'assinada por quem avaliou. Parágrafo genérico não é medida estabelecida.'
+  );
+  tabela({
+    head: [['Alínea', 'Tema', 'Medida a estabelecer / registro']],
+    body: MEDIDAS_31_3_5.map((m) => [
+      `31.3.5, "${m.alinea}"`,
+      m.tema,
+      pendente('6', `Medida da alínea "${m.alinea}" do item 31.3.5 (${m.tema.toLowerCase()}) não registrada: ${m.exigencia}. Registre a medida deste estabelecimento ou declare a não aplicabilidade com fundamento.`)
+    ]),
+    columnStyles: { 0: { cellWidth: 20, fontStyle: 'bold' }, 1: { cellWidth: util * 0.24, fontStyle: 'bold' } },
+    styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+  });
+
+  // ==================================================================
+  // 7. SAUDE OCUPACIONAL (31.3.6 a 31.3.12)
+  // ==================================================================
+  novaPagina();
+  secao('7. SAÚDE OCUPACIONAL (itens 31.3.6 a 31.3.12)');
+  paragrafo(
+    'As ações de preservação da saúde ocupacional são planejadas a partir dos perigos ' +
+    'identificados (item 31.3.6) — no trabalho rural elas vivem dentro do próprio PGRTR; não ' +
+    'há PCMSO separado que cubra esta seção.'
+  );
+  duasColunas('7.1 Médico responsável e exames (itens 31.3.6 e 31.3.7)', [
+    ['Médico responsável', medico.pendencia
+      ? pendente('7', 'Médico responsável pela saúde ocupacional não atribuído a este cliente: atribua o papel em Configurações > Responsabilidade Técnica. Sem médico nomeado, exames complementares e condutas dos itens 31.3.7 a 31.3.11 não têm quem os defina.')
+      : medico.linha],
+    ...EXAMES_31_3_7.map((e) => [`Exame ${e.ocasiao.toLowerCase()}`, e.regra] as [string, string])
+  ]);
+  secao('7.2 Exames complementares a partir dos perigos (subitens 31.3.7.1 a 31.3.7.1.3)');
+  const protocolosDoInventario = protocolos.filter(
+    (p: any) => idsDeGhe.has(p?.ghe_id) || riscosDoCliente.some((r: any) => r?.id === p?.risk_id)
+  );
+  if (protocolosDoInventario.length > 0) {
+    tabela({
+      head: [['Exame complementar', 'Grupo / risco', 'Periodicidade', 'Ocasiões', 'Fundamento']],
+      body: protocolosDoInventario.map((p: any) => {
+        const ghe = gheDoCliente.find((g: any) => g?.id === p?.ghe_id);
+        const risco = riscosDoCliente.find((r: any) => r?.id === p?.risk_id);
+        return [
+          p?.exam_name || p?.exam_code_table_27 || 'Exame sem nome',
+          [ghe?.code || ghe?.name, risco?.agent_name].filter(Boolean).join(' · ') || 'não vinculado',
+          p?.periodicity_months ? `${p.periodicity_months} meses` : 'não registrada',
+          (p?.triggers || []).join(', ') || 'não registradas',
+          p?.technical_justification?.trim() || p?.mandatory_by_standard || 'não registrado'
+        ];
+      }),
+      styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
+    });
+    paragrafo(
+      'Exames complementares são obrigatórios quando houver exposição acima dos níveis de ação ' +
+      'dos Anexos da NR-09 ou quando a classificação dos riscos assim indicar (subitem ' +
+      '31.3.7.1.1); os dos Quadros 1 e 2 do Anexo I da NR-07 são semestrais (subitem 31.3.7.1.2). ' +
+      'A definição por perigo é do médico responsável.',
+      6.8
+    );
+  } else {
+    paragrafo(
+      pendente('7', 'Nenhum exame complementar vinculado aos perigos do inventário: defina, com o médico responsável, os exames por perigo e periodicidade (subitens 31.3.7.1 a 31.3.7.1.3; Anexos da NR-07) e cadastre os protocolos. Sem inventário classificado, esta definição também não pode ser feita.'),
+      7
+    );
+  }
+  duasColunas('7.3 ASO, primeiros socorros, remoção e condutas (itens 31.3.8 a 31.3.12)', [
+    ['ASO (item 31.3.8)', 'Para cada exame clínico ocupacional deve ser emitido ASO em duas vias, com os perigos classificados neste PGRTR que necessitem de controle médico (ou a inexistência), exames e datas, apto/inapto, data, assinatura e CRM do médico. A primeira via fica à disposição da fiscalização; a segunda é entregue ao trabalhador mediante recibo (subitem 31.3.8.2). Registro de emissão dos ASO: não consta deste documento.'],
+    ['Primeiros socorros (item 31.3.9)', estabelecimento?.emergency_resources?.trim()
+      ? `Recursos cadastrados: ${estabelecimento.emergency_resources.trim()}. Pessoa treinada responsável pelo material, inclusive nas frentes com 10 ou mais trabalhadores (31.3.9.1): não registrada.`
+      : pendente('7', 'Material de primeiros socorros e pessoa treinada não registrados (item 31.3.9; nas frentes com 10 ou mais trabalhadores, o material fica sob os cuidados da pessoa treinada, subitem 31.3.9.1). Cadastre o material, onde fica e quem é a pessoa treinada em cada frente.')],
+    ['Remoção do acidentado (item 31.3.10)', pendente('7', 'Forma de remoção do acidentado em urgência, sem ônus ao trabalhador (item 31.3.10), não registrada: veículo, responsável e destino. O sistema não tem campo para isso.')],
+    ['Unidade de saúde indicada (31.3.10.1)', pendente('7', 'Unidade de saúde de encaminhamento em acidente com animal peçonhento não indicada neste PGRTR, como manda o subitem 31.3.10.1 (unidade mais próxima ou local indicado no PGRTR): indique nome, endereço e telefone. O sistema não tem campo para isso — escreva na via assinada e cadastre quando o campo existir.')],
+    ['CAT, afastamento e Previdência (item 31.3.11)', cats.length > 0
+      ? `${cats.length} CAT registrada(s) para este cliente no sistema (seção 10.2). A conduta do item 31.3.11 — emitir CAT, afastar da exposição e encaminhar à Previdência, mediante orientação formal do médico — é decisão médica por caso, não rotina presumida.`
+      : 'Nenhuma CAT registrada para este cliente no sistema. A conduta do item 31.3.11 (emitir CAT, afastar da exposição, encaminhar à Previdência, mediante orientação formal do médico) é decisão médica por caso.'],
+    ['Vacinas e doenças endêmicas (item 31.3.12)', pendente('7', 'Acesso dos trabalhadores aos órgãos de saúde para prevenção de doenças endêmicas e vacina antitetânica e outras (item 31.3.12) sem registro: órgão de referência, campanhas e controle de vacinação não constam do sistema.')]
+  ]);
+
+  // ==================================================================
+  // 8. VERIFICACAO TEMATICA (31.6 a 31.17)
+  // ==================================================================
+  novaPagina();
+  secao('8. VERIFICAÇÃO TEMÁTICA DA NR-31 (itens 31.6 a 31.17)');
+  paragrafo(
+    'Tabela curta por tema, na numeração vigente. Evidência é o que o cadastro mostra ' +
+    '(produtos químicos e máquinas cadastrados, por exemplo); tema sem evidência sai como ' +
+    'pendência de verificação em campo ou não-aplicável fundamentado — nunca como conformidade ' +
+    'presumida. A ausência de apontamento não significa conformidade.'
+  );
+  const epiCadastrados = riscosDoCliente.filter((r: any) => r?.epi_required);
+  const evidenciaDoTema = (item: string): string => {
+    switch (item) {
+      case '31.6':
+        return epiCadastrados.length > 0
+          ? `${epiCadastrados.length} risco(s) do inventário com EPI exigido e cadastrado por risco (seção 4.1). Entrega, treinamento e fiscalização do uso (item 31.6) sem registro neste documento.`
+          : pendente('8', 'Nenhum EPI cadastrado nos riscos do inventário: verifique as medidas de proteção pessoal do item 31.6 em campo ou declare a não aplicabilidade fundamentada.');
+      case '31.7':
+        return quimicos.length > 0
+          ? `${quimicos.length} produto(s) químico(s) cadastrado(s): ${quimicos.map((q: any) => q?.name || 's/ nome').join('; ')}. Armazenamento, aplicação, reentrada, EPI, lavagem e descarte (item 31.7) dependem de verificação em campo, sem registro neste documento.`
+          : pendente('8', 'Nenhum produto químico cadastrado: se há agrotóxicos, aditivos ou afins no estabelecimento, cadastre os produtos e verifique o item 31.7 em campo; se não há, declare a não aplicabilidade fundamentada.');
+      case '31.8':
+        return aeps.length > 0
+          ? `Avaliação ergonômica registrada (${aeps.length} situação(ões), seção 4.2).`
+          : pendente('8', 'Ergonomia (item 31.8) sem avaliação registrada: ver pendência da seção 4.2.');
+      case '31.12':
+        return maquinas.length > 0
+          ? `${maquinas.length} máquina(s)/equipamento(s) cadastrado(s): ${maquinas.map((m: any) => m?.name || 's/ nome').join('; ')}. Proteções, tomada de força, manutenção e operadores (item 31.12) dependem de verificação em campo, sem registro neste documento.`
+          : pendente('8', 'Nenhuma máquina ou implemento cadastrado: se há máquinas no estabelecimento, cadastre-as e verifique o item 31.12 em campo; se não há, declare a não aplicabilidade fundamentada.');
+      default:
+        return pendente('8', `Tema do item ${item} sem verificação registrada no sistema: verifique em campo e registre a evidência (data e quem verificou), ou declare a não aplicabilidade com fundamento.`);
+    }
+  };
+  tabela({
+    head: [['Item', 'Tema', 'Evidência do cadastro / pendência']],
+    body: TEMAS_31_6_A_31_17.map((t) => [t.item, t.tema, evidenciaDoTema(t.item)]),
+    columnStyles: { 0: { cellWidth: 16, fontStyle: 'bold' }, 1: { cellWidth: util * 0.3, fontStyle: 'bold' } },
+    styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+  });
+
+  // ==================================================================
+  // 9. SESTR, CIPATR, CAPACITACAO E COMUNICACAO
+  // ==================================================================
+  novaPagina();
+  secao('9. SESTR, CIPATR, CAPACITAÇÃO E COMUNICAÇÃO');
+  const sestr = dimensionarSestr(empregados.length);
+  const cipatr = dimensionarCipatr(empregados.length);
+  duasColunas('9.1 SESTR (item 31.4) e CIPATR (item 31.5)', [
+    ['Efetivo considerado', `${empregados.length} trabalhador(es) cadastrado(s)${recortePorUnidade ? ' neste estabelecimento' : ' no cliente, sem recorte por estabelecimento'}. O cadastro não distingue contrato por prazo determinado de indeterminado — e é o indeterminado que decide os subitens 31.4.6 e 31.5.2. O dimensionamento abaixo é sobre o efetivo cadastrado e deve ser confirmado com o vínculo real antes da assinatura.`],
+    ['SESTR — dimensionamento', sestr.texto],
+    ['SESTR — constituição', pendente('9', 'Constituição do SESTR sem registro no sistema (modalidade individual ou coletiva, profissionais, registro e carga horária — subitens 31.4.4, 31.4.12 e 31.4.19 a 31.4.21; ou, na dispensa do subitem 31.4.10, a capacitação do empregador ou preposto). Dimensionamento calculado não é serviço constituído.')],
+    ['CIPATR — dimensionamento', cipatr.texto],
+    ['CIPATR — constituição', cipatr.obrigatoria
+      ? pendente('9', 'Constituição da CIPATR sem registro no sistema (atas de eleição e posse e calendário de reuniões no estabelecimento, subitem 31.5.8). Dimensionamento calculado não é comissão constituída.')
+      : 'Sem obrigação neste efetivo; se o vínculo real mudar o enquadramento, a constituição passa a ser devida (subitem 31.5.2).']
+  ]);
+  secao('9.2 Capacitação (subitens 31.2.6.1 a 31.2.6.2.1)');
+  if (matrizCapacitacao.length > 0) {
+    tabela({
+      head: [['Capacitação', 'Norma', 'Carga inicial', 'Periodicidade']],
+      body: matrizCapacitacao.map((t: any) => [
+        t?.name || 'Sem nome',
+        [t?.norm, t?.norm_reference].filter(Boolean).join(' ') || 'não registrada',
+        t?.initial_hours ? `${t.initial_hours} h` : 'não registrada',
+        t?.periodic_months
+          ? `${t.periodic_months} meses${t?.periodic_hours ? ` (${t.periodic_hours} h)` : ''}`
+          : pendente('9', `Periodicidade da capacitação "${t?.name || 's/ nome'}" não definida: quando a NR não fixa, quem define é este PGRTR (subitem 31.2.6.2.1).`)
+      ]),
+      styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
+    });
+    paragrafo(
+      'Treinamento inicial antes de o trabalhador iniciar as funções (subitem 31.2.6.2); ' +
+      'certificado com nome, conteúdo programático, carga horária, data, local, instrutores e ' +
+      'assinatura do responsável técnico (subitem 31.2.6.1.1). Realização e certificados: sem ' +
+      'registro neste documento.',
+      6.8
+    );
+  } else {
+    paragrafo(
+      pendente('9', 'Matriz de capacitação vazia: nenhuma capacitação cadastrada para este cliente. Defina as capacitações exigidas pelas atividades e riscos, com periodicidade neste PGRTR quando a NR não a fixa (subitens 31.2.6.1 a 31.2.6.2.1).'),
+      7
+    );
+  }
+  secao('9.3 Comunicação e consulta aos trabalhadores (subitens 31.3.1.3 e 31.2.5, "b")');
+  paragrafo(
+    pendente('9', 'Comunicação aos trabalhadores sobre os riscos do inventário e as medidas do plano de ação (subitem 31.3.1.3) e consulta por meio da CIPATR (alínea "b" do subitem 31.2.5) sem registro no sistema: não constam data, meio e participantes. Registre a comunicação e a consulta, ou anexe a evidência a este PGRTR.'),
+    7
+  );
+
+  // ==================================================================
+  // 10. REVISAO, INVESTIGACAO, PENDENCIAS E ASSINATURAS
+  // ==================================================================
+  novaPagina();
+  secao('10. REVISÃO, INVESTIGAÇÃO, PENDÊNCIAS E ASSINATURAS');
+  secao('10.1 Revisão do PGRTR (subitem 31.3.4)');
+  paragrafo(
+    (proximaRevisao
+      ? `Revisão periódica até ${formatDate(proximaRevisao)} — 3 anos da primeira emissão registrada ` +
+        `(${formatDate(primeiraEmissaoRegistrada as string)}). `
+      : pendente('10', 'Sem emissão registrada no cadastro de documentos, não há âncora para o prazo de revisão de 3 anos do subitem 31.3.4: registre a emissão e a data da última revisão da avaliação.') + ' ')
+    + 'O PGRTR também é revisto quando ocorrerem inovações e modificações em tecnologias, ambientes, ' +
+    'processos, condições, procedimentos e organização do trabalho, ou quando identificadas ' +
+    'inadequações ou insuficiência na avaliação dos perigos e nas medidas de prevenção (subitem ' +
+    '31.3.4). A data da última revisão da avaliação não está registrada no sistema; reemitir este ' +
+    'PDF não é revisar o PGRTR e não reinicia o prazo.',
+    7
+  );
+  if (revisao && revisao.historico.length > 0) {
+    tabela({
+      head: [['Rev.', 'Data da emissão registrada', 'Nota']],
+      body: revisao.historico.map((h) => [
+        rotuloDaRevisao(h.numero),
+        formatDate(String(h.data).slice(0, 10)),
+        h.descricao || ''
+      ]),
+      styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+    });
+  }
+  secao('10.2 Investigação e análise de acidentes e doenças (alínea "f" do subitem 31.3.3)');
+  if (cats.length > 0) {
+    tabela({
+      head: [['CAT', 'Data do acidente', 'Tipo', 'Trabalhador', 'Afastamento']],
+      body: cats.map((c: any) => [
+        c?.cat_number || 'sem número',
+        c?.accident_date ? formatDate(String(c.accident_date).slice(0, 10)) : 'não registrada',
+        c?.accident_type || 'não registrado',
+        c?.worker_name || c?.employee_name || 'não registrado',
+        c?.days_away != null ? `${c.days_away} dia(s)` : 'não registrado'
+      ]),
+      styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
+    });
+    paragrafo(
+      pendente('10', 'Investigação e análise das causas dos acidentes e doenças acima (alínea "f" do subitem 31.3.3) sem registro no sistema: a CAT registra o evento, não a análise de causas nem as medidas decorrentes. Registre a investigação de cada caso.'),
+      7
+    );
+  } else {
+    paragrafo(
+      pendente('10', 'Nenhuma CAT registrada para este cliente no sistema e nenhuma investigação de acidente ou doença do período registrada (alínea "f" do subitem 31.3.3): registre as análises realizadas ou a ausência de ocorrência com a fonte consultada. Ausência de registro não é ausência de acidente.'),
+      7
+    );
+  }
+
+  secao('10.3 Pendências');
+  if (pendencias.length === 0) {
+    paragrafo('Nenhuma pendência apurada na emissão.', 7.5);
+  } else {
+    paragrafo(
+      `Este documento é MINUTA: ${pendencias.length} pendência(s) abaixo. Resolva-as e emita de ` +
+      'novo antes de entregá-lo como PGRTR concluído.',
+      7.5
+    );
+    tabela({
+      head: [['Seção', 'Pendência']],
+      body: pendencias.map((p) => [p.secao, p.texto]),
+      columnStyles: { 0: { cellWidth: 16, fontStyle: 'bold', halign: 'center' } },
+      styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+    });
+  }
+
+  secao('10.4 Assinaturas');
+  paragrafo(
+    `Emitido em ${formatDate(emissao)}. Ao assinar, o responsável técnico confirma que os critérios ` +
+    'da seção 2 são os aplicados na avaliação e que o enquadramento deste estabelecimento na ' +
+    'NR-31 foi conferido; o empregador rural ou equiparado responde por elaborar, implementar e ' +
+    'custear o PGRTR (subitem 31.3.1).' +
+    (minuta ? ' Documento em MINUTA, com as pendências da seção 10.3: a assinatura não o conclui.' : ''),
+    7
+  );
+  const linhasAssinatura: Array<[string, string]> = [
+    ['Responsável técnico pela elaboração', assinatura.linha],
+    ['Médico responsável pela saúde ocupacional', medico.pendencia ? 'Não atribuído (pendência na seção 7.1)' : medico.linha],
+    ['Empregador rural ou equiparado (responsável legal)', estabelecimento?.legal_representative?.trim() || 'Não cadastrado (pendência na seção 1.2)']
+  ];
+  tabela({
+    head: [['Papel', 'Nome / registro', 'Assinatura e data']],
+    body: linhasAssinatura.map(([papel, nome]) => [
+      papel, nome, '________________________________________\nData: ____/____/________'
+    ]),
+    columnStyles: { 0: { cellWidth: util * 0.3, fontStyle: 'bold' }, 2: { cellWidth: util * 0.34 } },
+    styles: { fontSize: 7, cellPadding: 3, overflow: 'linebreak' }
+  });
+  paragrafo(
+    'Disponibilidade: este PGRTR, o inventário e o plano de ação devem estar acessíveis aos ' +
+    'trabalhadores e à fiscalização no estabelecimento rural; a comunicação dos riscos e das ' +
+    'medidas aos trabalhadores é a da seção 9.3 (subitem 31.3.1.3).',
+    6.8
   );
 
   applyPageNumbers(doc);
-  doc.save(`pgrtr-nr31-${(client.trade_name || client.legal_name || 'rural').replace(/\s+/g, '_').toLowerCase()}.pdf`);
+  if (minuta) {
+    const GState = (doc as any).GState;
+    for (let p = 1; p <= doc.getNumberOfPages(); p++) {
+      doc.setPage(p);
+      doc.saveGraphicsState();
+      if (GState) doc.setGState(new GState({ opacity: 0.12 }));
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(72);
+      doc.setTextColor(180, 83, 9);
+      doc.text('MINUTA', pageWidth / 2 - 48, pageHeight / 2 + 30, { angle: 45 });
+      doc.restoreGraphicsState();
+    }
+  }
+  return {
+    doc,
+    pendencias: pendencias.length,
+    arquivo: `${minuta ? 'minuta-' : ''}pgrtr-nr31-${(client.trade_name || client.legal_name || 'rural').replace(/\s+/g, '_').toLowerCase()}.pdf`
+  };
+}
+
+/**
+ * PGRTR — Programa de Gerenciamento de Riscos no Trabalho Rural (NR-31,
+ * item 31.3). Monta duas vezes quando precisa, como o PGR: as pendencias so
+ * se conhecem no fim, e capa, cabecalho e marca d'agua dizem MINUTA desde a
+ * primeira pagina. Com `retornarBytes`, devolve os bytes para a assinatura
+ * A1 (mesmo fluxo do PGR, components/sst/AssinarPdfA1Modal.tsx).
+ */
+export function exportPGRTRDocumentPdf(
+  dados: Parameters<typeof montarPgrtr>[0],
+  opcoes?: { retornarBytes?: boolean }
+): PdfGerado | void {
+  let montado = montarPgrtr(dados);
+  if (montado.pendencias > 0) montado = montarPgrtr(dados, montado.pendencias);
+  if (opcoes?.retornarBytes) {
+    return {
+      bytes: new Uint8Array(montado.doc.output('arraybuffer')),
+      arquivo: montado.arquivo
+    };
+  }
+  montado.doc.save(montado.arquivo);
 }
 
 /**
