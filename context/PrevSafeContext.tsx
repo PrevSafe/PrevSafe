@@ -230,7 +230,8 @@ import {
   definicaoDoPapel,
   responsaveisDoCliente,
   respMonitDoCliente,
-  codigoDoOrgaoDeClasse
+  codigoDoOrgaoDeClasse,
+  atribuicaoVigente
 } from '@/lib/responsabilidadeTecnica';
 import {
   INATIVIDADE_MINUTOS,
@@ -2354,12 +2355,37 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
         || clients.find(c => c.id === clientId)?.legal_name
         || 'cliente';
 
+      // Mesmo vinculo vigente no periodo da nova atribuicao. A checagem
+      // antiga exigia end_date vazio: atribuicao com fim futuro nao
+      // contava como existente e a mesma pessoa entrava de novo no
+      // mesmo papel e cliente. Tambem conta o cadastro duplicado da
+      // mesma pessoa (outro professional_id, mesmo CPF ou mesmo
+      // conselho+registro).
+      const identidade = (p: TechnicalProfessional) => {
+        const cpf = String(p.cpf || '').replace(/\D/g, '');
+        const registro = [
+          String(p.council || '').toUpperCase(),
+          String(p.council_number || '').replace(/\D/g, ''),
+          String(p.council_uf || '').toUpperCase()
+        ].join(':');
+        return { cpf, registro: registro.replace(/:/g, '') ? registro : '' };
+      };
+      const identidadeDoProfissional = identidade(profissional);
+      const mesmaPessoa = (professionalId: string) => {
+        if (professionalId === entrada.professional_id) return true;
+        const outro = technicalProfessionals.find(p => p.id === professionalId);
+        if (!outro) return false;
+        const outra = identidade(outro);
+        return Boolean(
+          (identidadeDoProfissional.cpf && outra.cpf === identidadeDoProfissional.cpf)
+          || (identidadeDoProfissional.registro && outra.registro === identidadeDoProfissional.registro)
+        );
+      };
       const mesmoVinculo = technicalResponsibilities.some(
         r => r.client_id === clientId
           && r.role === entrada.role
-          && r.professional_id === entrada.professional_id
-          && r.status !== 'INACTIVE'
-          && !r.end_date
+          && mesmaPessoa(r.professional_id)
+          && atribuicaoVigente(r, entrada.start_date)
       );
       if (mesmoVinculo) {
         jaTinham.push(nomeDoCliente);
