@@ -230,9 +230,9 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       case 'AEP':
         return 'AVALIAÇÃO ERGONÔMICA PRELIMINAR (AEP - NR-17, ITEM 17.3)';
       case 'INSALUBRIDADE':
-        return 'LAUDO TÉCNICO PERICIAL DE INSALUBRIDADE (NR-15 / ART. 189 A 192 CLT)';
+        return 'LAUDO DE INSALUBRIDADE (NR-15) — MINUTA';
       case 'PERICULOSIDADE':
-        return 'LAUDO TÉCNICO PERICIAL DE PERICULOSIDADE (NR-16 / ART. 193 CLT)';
+        return 'LAUDO DE PERICULOSIDADE (NR-16) — MINUTA';
       case 'ORDEM_SERVICO':
         return 'ORDEM DE SERVIÇO DE SEGURANÇA E SAÚDE NO TRABALHO (OS - NR-01)';
       case 'FICHA_EPI':
@@ -327,7 +327,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
     setTimeout(() => setDownloadSuccess(null), 4000);
   };
 
-  // Assinatura qualificada com e-CPF A1 (PGR, PGRTR e LTCAT): gera os
+  // Assinatura qualificada com e-CPF A1 (PGR, PGRTR, LTCAT e laudos): gera os
   // bytes sem baixar, o modal assina no navegador e baixa o PDF assinado.
   // A emissao/revisao registra igual ao download comum, uma vez por geracao.
   const gerarPdfParaAssinar = () => {
@@ -350,6 +350,13 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       );
       if (!gerado) throw new Error('Nao foi possivel gerar o PGRTR.');
       return gerado;
+    }
+    if (docType === 'INSALUBRIDADE' || docType === 'PERICULOSIDADE') {
+      const geradoLaudo = docType === 'INSALUBRIDADE'
+        ? exportInsalubridadeLaudoPdf({ client, organization, risks, ghes, employees, technicalProfessionals, technicalResponsibilities, retornarBytes: true })
+        : exportPericulosidadeLaudoPdf({ client, organization, risks, ghes, employees, technicalProfessionals, technicalResponsibilities, retornarBytes: true });
+      if (!geradoLaudo) throw new Error('Nao foi possivel gerar o laudo.');
+      return geradoLaudo;
     }
     const gerado = exportLTCATDocumentPdf({
       client, organization, risks, ghes, employees,
@@ -479,7 +486,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
               Baixar PDF
             </button>
 
-            {(docType === 'PGR' || docType === 'PGRTR' || docType === 'LTCAT') && (
+            {(docType === 'PGR' || docType === 'PGRTR' || docType === 'LTCAT' || docType === 'INSALUBRIDADE' || docType === 'PERICULOSIDADE') && (
               <button
                 type="button"
                 id="modal-btn-download-signed-pdf"
