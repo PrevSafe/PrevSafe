@@ -248,12 +248,17 @@ export function montarCondicoesAmbientais(entrada: EntradaAmbiental): MontagemAm
   const pendencias: PendenciaESocial[] = [];
   const onde = `Colaborador ${entrada.colaborador.name}`;
 
+  // Risco inativo nao alcanca mais o trabalhador: declara-lo no S-2240 seria
+  // afirmar exposicao encerrada como vigente. O filtro faltava aqui (so
+  // agentesRepetidos o tinha) - auditoria 28/12/2026.
+  const riscosAtivos = entrada.riscos.filter((r) => r?.status !== 'INACTIVE');
+
   // O S-2240 declara AGENTES NOCIVOS do Anexo IV do Decreto 3.048/1999, nao o
   // inventario do PGR inteiro. Risco ergonomico e de acidente entram no PGR
   // pela NR-01 e NAO tem codigo na Tabela 24 - manda-los para o evento seria
   // declarar ao governo agente nocivo que a norma nao preve.
-  const comAgente = entrada.riscos.filter((r) => codigoExisteNaTabela24(r?.risk_code_table_24));
-  const semAgente = entrada.riscos.filter((r) => !codigoExisteNaTabela24(r?.risk_code_table_24));
+  const comAgente = riscosAtivos.filter((r) => codigoExisteNaTabela24(r?.risk_code_table_24));
+  const semAgente = riscosAtivos.filter((r) => !codigoExisteNaTabela24(r?.risk_code_table_24));
 
   const fatores: ESocialAmbientRiskFactor[] = [];
   comAgente.forEach((r) => {
@@ -278,6 +283,30 @@ export function montarCondicoesAmbientais(entrada: EntradaAmbiental): MontagemAm
       });
     });
 
+  // Codigo VAZIO em risco fisico, quimico ou biologico NAO e o estado normal:
+  // e justamente a familia de agentes do Anexo IV (MOS S-1.3, S-2240, itens
+  // 1.1 e 3.1 - a exposicao a agente do Anexo IV deve ser informada). Sem
+  // esta pendencia, um ruido real sem codigo sumia do evento e, nao havendo
+  // outro agente, o S-2240 declarava 09.01.001 (ausencia) com justificativa
+  // falsa - o trabalhador perde o registro que fundamenta o PPP e a
+  // aposentadoria especial. Nem todo fisico/quimico/biologico consta do
+  // Anexo IV (frio e radiacao nao-ionizante nao constam), por isso a
+  // pendencia pede confirmacao, nao afirma o enquadramento.
+  const semCodigoDaFamiliaDoAnexoIV = semAgente.filter((r) =>
+    !(r?.risk_code_table_24 || '').trim() &&
+    ['FÍSICO', 'QUÍMICO', 'BIOLÓGICO'].includes(normalizarCategoriaRisco(r?.risk_category))
+  );
+  semCodigoDaFamiliaDoAnexoIV.forEach((r) => {
+    pendencias.push({
+      motivo:
+        `O risco ${normalizarCategoriaRisco(r?.risk_category).toLowerCase()} "${r?.agent_name || r?.id}" ` +
+        'está sem código da Tabela 24 e ficou de fora do evento. Confirme se o agente consta do ' +
+        'Anexo IV do Decreto 3.048/1999: se constar, informe o código no inventário; se não ' +
+        'constar (é o caso de frio e radiação não-ionizante), registre a justificativa no risco.',
+      onde,
+    });
+  });
+
   if (fatores.length === 0) {
     // Sem nenhum agente do Anexo IV, o que se declara e a AUSENCIA de agente
     // nocivo - inclusive quando o PGR do colaborador tem riscos, desde que
@@ -296,14 +325,22 @@ export function montarCondicoesAmbientais(entrada: EntradaAmbiental): MontagemAm
 
     pendencias.push({
       motivo:
-        entrada.riscos.length === 0
+        riscosAtivos.length === 0
           ? 'Nenhum risco inventariado alcança este colaborador. O evento foi montado com ' +
             `${CODIGO_AUSENCIA_DE_RISCO} (ausência de agente nocivo) — confirme se o inventário ` +
             'do PGR está completo antes de transmitir.'
-          : `Os ${entrada.riscos.length} risco(s) deste colaborador não constam do Anexo IV do ` +
-            'Decreto 3.048/1999 (é o caso de riscos ergonômicos e de acidente). O evento foi ' +
-            `montado com ${CODIGO_AUSENCIA_DE_RISCO} (ausência de agente nocivo), que é o ` +
-            'correto — eles permanecem no PGR.',
+          : semCodigoDaFamiliaDoAnexoIV.length > 0
+            // A ausencia aqui e PROVISORIA: ha risco fisico/quimico/biologico
+            // sem codigo, e afirmar que nenhum consta do Anexo IV seria
+            // declarar fato nao conferido (ver pendencias acima).
+            ? `O evento foi montado com ${CODIGO_AUSENCIA_DE_RISCO} (ausência de agente nocivo), ` +
+              `mas ${semCodigoDaFamiliaDoAnexoIV.length} risco(s) físico(s)/químico(s)/biológico(s) ` +
+              'deste colaborador está(ão) sem código da Tabela 24. Não transmita a ausência antes ' +
+              'de confirmar o enquadramento de cada um no Anexo IV do Decreto 3.048/1999.'
+            : `Os ${riscosAtivos.length} risco(s) deste colaborador não constam do Anexo IV do ` +
+              'Decreto 3.048/1999 (é o caso de riscos ergonômicos e de acidente). O evento foi ' +
+              `montado com ${CODIGO_AUSENCIA_DE_RISCO} (ausência de agente nocivo), que é o ` +
+              'correto — eles permanecem no PGR.',
       onde,
     });
   }
@@ -635,7 +672,10 @@ export function riscosDoColaborador(
   colaborador: Employee,
   inventario: SSTEnvironmentalRisk[]
 ): SSTEnvironmentalRisk[] {
-  const doCliente = inventario.filter((r) => r.client_id === colaborador.client_id);
+  // Inativo nao alcanca o trabalhador (ver montarCondicoesAmbientais).
+  const doCliente = inventario.filter(
+    (r) => r.client_id === colaborador.client_id && r.status !== 'INACTIVE'
+  );
 
   // Todos os grupos do colaborador, somados: o GHE comum e o inventario do cargo.
   const porGrupo = doCliente.filter((r) => trabalhadorNoGrupo(colaborador, r.ghe_id));

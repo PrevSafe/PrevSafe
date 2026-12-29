@@ -1,5 +1,6 @@
 'use client';
-import { diasAte } from '@/lib/datas';
+import { dataDeHoje, diasAte } from '@/lib/datas';
+import { prazoDoEvento, eventoAguardandoTransmissao } from '@/lib/esocialPrazos';
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
@@ -23,12 +24,13 @@ interface SSTDeadlineAlertBannerProps {
 }
 
 export const SSTDeadlineAlertBanner: React.FC<SSTDeadlineAlertBannerProps> = ({ onNavigate }) => {
-  const { 
-    employees = [], 
-    serviceOrders = [], 
-    clients = [], 
-    esocialConfig, 
-    checkSSTDeadlinesAndNotify 
+  const {
+    employees = [],
+    serviceOrders = [],
+    clients = [],
+    esocialEvents = [],
+    esocialConfig,
+    checkSSTDeadlinesAndNotify
   } = usePrevSafe();
 
   const [isExpanded, setIsExpanded] = useState(false);
@@ -52,7 +54,20 @@ export const SSTDeadlineAlertBanner: React.FC<SSTDeadlineAlertBannerProps> = ({ 
     return diffDays !== null && diffDays <= docWarningDays;
   });
 
-  const totalUrgent = urgentExams.length + urgentDocs.length;
+  // Prazos LEGAIS de envio (MOS S-1.3): S-2210 no primeiro dia util seguinte
+  // ao acidente (obito: imediato), S-2220/S-2240 ate o dia 15 do mes
+  // seguinte. Antes este monitor so olhava vencimento de ASO e de OS - um
+  // evento em rascunho passava do prazo sem alerta (auditoria 28/12/2026).
+  // Dia util = seg-sex; feriado nao e considerado (ver lib/esocialPrazos.ts).
+  const hoje = dataDeHoje();
+  const eventosNoPrazoLegal = (esocialEvents || [])
+    .filter(evt => evt && eventoAguardandoTransmissao(evt.status))
+    .map(evt => ({ evt, prazo: prazoDoEvento(evt, hoje) }))
+    .filter((x): x is { evt: typeof x.evt; prazo: NonNullable<typeof x.prazo> } =>
+      !!x.prazo && x.prazo.situacao !== 'NO_PRAZO')
+    .sort((a, b) => a.prazo.diasRestantes - b.prazo.diasRestantes);
+
+  const totalUrgent = urgentExams.length + urgentDocs.length + eventosNoPrazoLegal.length;
 
   if (totalUrgent === 0 || isDismissed) return null;
 
@@ -73,6 +88,9 @@ export const SSTDeadlineAlertBanner: React.FC<SSTDeadlineAlertBannerProps> = ({ 
               </span>
             </div>
             <p className="text-xs text-tinta mt-0.5">
+              {eventosNoPrazoLegal.length > 0 && (
+                <><strong>{eventosNoPrazoLegal.length} evento(s) do eSocial</strong> com prazo legal de envio vencido ou vencendo. </>
+              )}
               Exames periódicos (S-2220) em <strong>{examWarningDays} dias</strong> e laudos técnicos (PGR/PCMSO) em <strong>{docWarningDays} dias</strong>.
             </p>
           </div>
@@ -147,6 +165,45 @@ export const SSTDeadlineAlertBanner: React.FC<SSTDeadlineAlertBannerProps> = ({ 
               })}
             </div>
           </div>
+
+          {/* Prazos legais de envio dos eventos SST */}
+          {eventosNoPrazoLegal.length > 0 && (
+            <div className="bg-fundo p-4 rounded-2xl border border-rose-200 space-y-2.5 md:col-span-2">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-rose-800 flex items-center space-x-1.5">
+                  <Zap className="w-4 h-4 text-rose-700" />
+                  <span>Eventos eSocial com prazo legal vencido/vencendo ({eventosNoPrazoLegal.length})</span>
+                </span>
+                <span className="text-[11px] font-mono text-tinta-2">S-2210 · S-2220 · S-2240</span>
+              </div>
+              <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                {eventosNoPrazoLegal.map(({ evt, prazo }) => (
+                  <div key={evt.id} className="p-2 bg-superficie rounded-xl border border-borda flex items-center justify-between">
+                    <div>
+                      <div className="font-semibold text-tinta">
+                        {evt.event_type} · {evt.worker_name || 'Trabalhador não identificado'}
+                      </div>
+                      <div className="text-[11px] text-tinta-2">{prazo.descricao}</div>
+                    </div>
+                    <div className="text-right">
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full font-mono ${
+                        prazo.situacao === 'VENCIDO' || prazo.situacao === 'IMEDIATO'
+                          ? 'bg-rose-500/20 text-rose-800 border border-rose-500/30'
+                          : 'bg-amber-500/20 text-amber-800 border border-amber-500/30'
+                      }`}>
+                        {prazo.situacao === 'VENCIDO'
+                          ? `VENCIDO HÁ ${Math.abs(prazo.diasRestantes)}d`
+                          : prazo.situacao === 'IMEDIATO'
+                            ? 'IMEDIATO'
+                            : `VENCE EM ${prazo.diasRestantes}d`}
+                      </span>
+                      <div className="text-[11px] text-tinta-2 mt-0.5">{formatDate(prazo.dataLimite)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Urgent Technical Documents (PGR/PCMSO) */}
           <div className="bg-fundo p-4 rounded-2xl border border-borda space-y-2.5">
