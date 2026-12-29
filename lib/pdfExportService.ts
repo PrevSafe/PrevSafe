@@ -4393,8 +4393,12 @@ Data: ${data}`;
             || pendente('7.2', `Possíveis lesões ou agravos do risco "${r?.agent_name || ''}" não descritos (alínea "d").`)],
           ['Nº de expostos', String(expostosDoGhe(r?.ghe_id))],
           ['Medidas implementadas', medidas || 'Nenhuma medida de controle registrada'],
-          ['Caracterização da exposição', r?.propagation_path?.trim() || 'não caracterizada'],
-          ['Avaliação / monitoramento', avaliacao || 'Sem avaliação registrada'],
+          // Sem pendencia, o PGR saia sem minuta faltando requisito do
+          // subitem 1.5.7.3.2 (auditoria 28/12/2026).
+          ['Caracterização da exposição', r?.propagation_path?.trim()
+            || pendente('7.2', `Caracterização da exposição do risco "${r?.agent_name || ''}" não registrada (alínea "g").`)],
+          ['Avaliação / monitoramento', avaliacao
+            || pendente('7.2', `Avaliação do risco "${r?.agent_name || ''}" não registrada: metodologia, resultado e nível de ação quando aplicável (alínea "h").`)],
           ['Severidade (S)', classificado ? String(classificado.severidade) : 'não avaliada'],
           ['Probabilidade (P)', classificado ? String(classificado.probabilidade) : 'não avaliada'],
           ['Nível e classificação', nivel],

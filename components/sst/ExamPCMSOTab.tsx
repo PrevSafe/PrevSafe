@@ -116,7 +116,9 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
     doctor_name: string;
     doctor_crm: string;
     doctor_crm_state: string;
-    result: 'APTO' | 'INAPTO' | 'APTO_COM_RESTRICAO';
+    // '' = ainda nao lancado. Nascer 'APTO' declarava aptidao que nenhum
+    // medico tinha atestado (auditoria 28/12/2026).
+    result: '' | 'APTO' | 'INAPTO' | 'APTO_COM_RESTRICAO';
     restrictions_description: string;
   }>({
     aso_type: 'PERIODICO',
@@ -128,7 +130,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
     doctor_name: '',
     doctor_crm: '',
     doctor_crm_state: '',
-    result: 'APTO',
+    result: '',
     restrictions_description: ''
   });
 
@@ -424,6 +426,10 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
           : `${incompletos.length} exame(s) sem nome ou data. Preencha os dois campos, ` +
             'ou remova a linha do exame que não foi realizado.'
       );
+      return;
+    }
+    if (!asoForm.result) {
+      alert('Informe o resultado de aptidão do ASO (apto ou inapto). Ele não nasce preenchido: quem declara é o médico examinador.');
       return;
     }
     if (acessoAResultadosDeExame && asoForm.result === 'APTO_COM_RESTRICAO' && !asoForm.restrictions_description.trim()) {
@@ -1025,6 +1031,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
                     onChange={(e) => setAsoForm({ ...asoForm, result: e.target.value as any })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500 font-bold text-teal-700"
                   >
+                    <option value="">Selecione o resultado</option>
                     <option value="APTO">1 - APTO</option>
                     <option value="INAPTO">2 - INAPTO</option>
                     {/* A existencia da restricao ja e dado de saude: so a Saude a registra. */}

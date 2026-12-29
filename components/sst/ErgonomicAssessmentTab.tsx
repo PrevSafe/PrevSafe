@@ -500,6 +500,20 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
             },
           ]}
           acoes={[
+            // Os modais existiam e os icones estavam importados, mas nenhum
+            // botao os abria: o psicossocial era cobrado como pendencia sem
+            // tela para preencher, e fator presente nunca chegava ao
+            // inventario (auditoria 28/12/2026).
+            {
+              rotulo: 'Psicossocial',
+              icone: Brain,
+              aoClicar: (a: ErgonomicAssessment) => setPsicossocialDe(a),
+            },
+            {
+              rotulo: 'Fotos',
+              icone: Camera,
+              aoClicar: (a: ErgonomicAssessment) => setFotosDe(a),
+            },
             acaoEditar<ErgonomicAssessment>((a) => abrirModal(a)),
             acaoExcluir<ErgonomicAssessment>((a) => {
               if (confirm(`Remover a avaliação de ${a.situation_name}?`)) {
