@@ -1771,6 +1771,18 @@ export interface FinancialTransaction {
   document_number?: string; // Nota Fiscal / Recibo / Fatura
   barcode_or_pix?: string;
   notes?: string;
+  /**
+   * Correcoes de baixa ja aplicadas (data/valor/forma), com antes/depois,
+   * motivo e autor. Historico nunca e apagado pela correcao seguinte.
+   */
+  settlement_corrections?: Array<{
+    corrected_at: string;
+    corrected_by: string;
+    corrected_by_role: string;
+    reason: string;
+    before: { payment_date?: string; payment_method?: FinancialPaymentMethod; amount: number; discount?: number; fine_interest?: number; final_amount: number };
+    after: { payment_date: string; payment_method?: FinancialPaymentMethod; amount: number; discount?: number; fine_interest?: number; final_amount: number };
+  }>;
   created_at: string;
   updated_at: string;
 }
