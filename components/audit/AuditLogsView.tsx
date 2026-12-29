@@ -589,21 +589,15 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
             <div className="p-4 bg-fundo rounded-2xl border border-borda flex items-center justify-between">
               <div>
                 <div className="font-bold text-tinta">Eventos de SST (S-2210, S-2220, S-2240)</div>
-                <div className="text-tinta-2 text-[11px] mt-0.5">Transmissão direta com Certificado Digital A1</div>
+                <div className="text-tinta-2 text-[11px] mt-0.5">Geração e conferência dos eventos no módulo eSocial</div>
               </div>
-              <span className="text-[11px] bg-marca-suave text-marca-escura border border-marca-borda font-bold px-2.5 py-1 rounded-full">
-                ATIVO
-              </span>
             </div>
 
             <div className="p-4 bg-fundo rounded-2xl border border-borda flex items-center justify-between">
               <div>
-                <div className="font-bold text-tinta">WhatsApp Business API (Meta Cloud)</div>
-                <div className="text-tinta-2 text-[11px] mt-0.5">Disparo automatizado de avisos de SLA e cobranças D-3/D-1/D0</div>
+                <div className="font-bold text-tinta">Mensagens ao cliente</div>
+                <div className="text-tinta-2 text-[11px] mt-0.5">Compartilhamento manual por WhatsApp/e-mail a partir das telas; sem disparo automatizado conectado aqui</div>
               </div>
-              <span className="text-[11px] bg-marca-suave text-marca-escura border border-marca-borda font-bold px-2.5 py-1 rounded-full">
-                CONECTADO
-              </span>
             </div>
           </div>
         </div>

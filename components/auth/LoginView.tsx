@@ -62,12 +62,14 @@ interface LoginViewProps {
  *    `role="alert"`.
  */
 export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp }) => {
-  const { login, encerradaPorInatividade } = usePrevSafe();
+  const { login, encerradaPorInatividade, mfaPendente, verificarCodigoMfa, cancelarMfa } = usePrevSafe();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [codigoMfa, setCodigoMfa] = useState('');
+  const [isVerificandoMfa, setIsVerificandoMfa] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -163,11 +165,33 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
     const res = await login(email.trim(), password);
     setIsLoading(false);
 
+    if (res.mfaRequired) {
+      // Senha aceita, falta o codigo do autenticador: o formulario troca
+      // para a prova do 2FA (mfaPendente no contexto).
+      setCodigoMfa('');
+      setErrorMessage(null);
+      return;
+    }
+
     if (res.success) {
       setSuccessMessage('Login efetuado. Abrindo o sistema…');
       if (onSuccess) onSuccess();
     } else {
       setErrorMessage(res.message || 'E-mail ou senha incorretos.');
+    }
+  };
+
+  const handleMfaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setIsVerificandoMfa(true);
+    const res = await verificarCodigoMfa(codigoMfa);
+    setIsVerificandoMfa(false);
+    if (res.success) {
+      setSuccessMessage('Código aceito. Abrindo o sistema…');
+      if (onSuccess) onSuccess();
+    } else {
+      setErrorMessage(res.message || 'Código não aceito. Tente o código atual do autenticador.');
     }
   };
 
@@ -266,14 +290,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
 
           <div className="relative flex flex-wrap gap-x-6 gap-y-2 text-[11px] text-[#9FBEC4]">
             <span className="inline-flex items-center gap-1.5">
-              <Lock className="w-[15px] h-[15px] text-marca-clara" /> Criptografia AES-256
+              <Lock className="w-[15px] h-[15px] text-marca-clara" /> Sessão encerra por inatividade
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="w-[15px] h-[15px] text-marca-clara" /> Auditoria de acesso
+              <ShieldCheck className="w-[15px] h-[15px] text-marca-clara" /> 2FA por aplicativo autenticador
             </span>
             <span className="inline-flex items-center gap-1.5">
-              {/* Escudo do LGPD: a marca e o texto, sem iconografia oficial. */}
-              <CheckCircle2 className="w-[15px] h-[15px] text-marca-clara" /> LGPD Brasil
+              <CheckCircle2 className="w-[15px] h-[15px] text-marca-clara" /> Entradas e saídas registradas
             </span>
           </div>
         </aside>
@@ -347,6 +370,66 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
               </div>
             )}
 
+            {mfaPendente ? (
+              <form onSubmit={handleMfaSubmit} className="space-y-4">
+                <div className="rounded-xl border border-marca-borda bg-marca-suave px-3.5 py-3 text-[12.5px] text-marca-escura">
+                  Senha aceita. Sua conta tem verificação em duas etapas: digite o código de 6 dígitos do
+                  aplicativo autenticador para entrar.
+                </div>
+                <div>
+                  <label htmlFor="prevsafe-codigo-mfa" className="block text-[12px] font-semibold text-tinta mb-1.5">
+                    Código do autenticador
+                  </label>
+                  <div className={molduraDoCampo}>
+                    <ShieldCheck
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-[17px] h-[17px] text-tinta-3"
+                    />
+                    <input
+                      id="prevsafe-codigo-mfa"
+                      type="text"
+                      required
+                      autoFocus
+                      value={codigoMfa}
+                      onChange={(e) => setCodigoMfa(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="000000"
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      className="w-full h-[46px] bg-transparent pl-11 pr-3.5 text-[18px] tracking-[0.35em] text-tinta placeholder:text-tinta-3 rounded-xl focus:outline-none"
+                    />
+                  </div>
+                  <p className="text-[11.5px] text-tinta-2 mt-2 leading-relaxed">
+                    Perdeu o autenticador? Não há código de recuperação: a remoção do fator é feita pelo
+                    painel do Supabase por quem administra o projeto.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isVerificandoMfa || codigoMfa.length !== 6}
+                  className="w-full h-[46px] rounded-xl bg-marca-escura text-white text-[14px] font-bold shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-escura focus-visible:ring-offset-2 focus-visible:ring-offset-fundo disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {isVerificandoMfa ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      Conferindo…
+                    </>
+                  ) : (
+                    'Confirmar código e entrar'
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cancelarMfa();
+                    setCodigoMfa('');
+                    setPassword('');
+                  }}
+                  className="w-full h-[42px] rounded-xl text-[13px] font-semibold text-tinta-2 hover:text-tinta transition"
+                >
+                  Cancelar e voltar ao login
+                </button>
+              </form>
+            ) : (
             <form onSubmit={handleCredentialsSubmit} className="space-y-4" noValidate={false}>
               <div>
                 <label htmlFor="prevsafe-email" className="block text-[12px] font-semibold text-tinta mb-1.5">
@@ -437,6 +520,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onNavigateHelp 
                 )}
               </button>
             </form>
+            )}
 
             <div className="my-6 flex items-center gap-3">
               <span className="h-px flex-1 bg-borda" />

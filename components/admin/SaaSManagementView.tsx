@@ -42,6 +42,7 @@ import {
   FileText
 } from 'lucide-react';
 import { shareViaChannel } from '@/lib/shareLinks';
+import { ConfirmacaoReforcada } from '@/components/auth/ConfirmacaoReforcada';
 
 export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }> = ({ onNavigate }) => {
   const { 
@@ -67,6 +68,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
   const [activeTab, setActiveTab] = useState<'TENANTS' | 'PLANS' | 'INVITES'>('TENANTS');
   const [copiedTokenId, setCopiedTokenId] = useState<string | null>(null);
   const [inviteSuccessMsg, setInviteSuccessMsg] = useState<string | null>(null);
+  const [tenantParaExcluir, setTenantParaExcluir] = useState<Tenant | null>(null);
 
   // Form State for New Tenant
   const [formData, setFormData] = useState({
@@ -503,7 +505,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                   <div className="flex items-center space-x-2 text-[11px] text-tinta-2">
                     <Database className="w-3.5 h-3.5 text-teal-700" />
-                    <span>Isolamento: <strong>PostgreSQL RLS (tenant_id)</strong></span>
+                    <span>Cadastro comercial nesta organização — ainda não é um ambiente isolado provisionado</span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -549,11 +551,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
 
                     {/* Delete Tenant */}
                     <button
-                      onClick={() => {
-                        if (confirm(`Deseja realmente remover a consultoria ${tenant.trade_name}? Esta ação não pode ser desfeita.`)) {
-                          deleteTenant(tenant.id);
-                        }
-                      }}
+                      onClick={() => setTenantParaExcluir(tenant)}
                       className="p-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-800 border border-rose-500/30 rounded-xl transition"
                       title="Excluir Consultoria"
                     >
@@ -965,7 +963,7 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-tinta">Como Funciona a Separação de Dados no SaaS?</h3>
-                  <p className="text-xs text-tinta-2">Entenda a arquitetura de isolamento seguro (Shared Database vs. tenant_id).</p>
+                  <p className="text-xs text-tinta-2">O que já existe no banco e o que ainda é cadastro comercial sem provisionamento.</p>
                 </div>
               </div>
               <button onClick={() => setIsArchitectureModalOpen(false)} className="text-tinta-2 hover:text-tinta rounded-xl bg-superficie-2 p-1.5">
@@ -975,27 +973,31 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
 
             <div className="space-y-4 text-xs text-tinta leading-relaxed">
               <div className="p-4 bg-fundo border border-borda rounded-2xl">
-                <h4 className="text-sm font-bold text-teal-700 mb-1">1. Banco Compartilhado com Separação Lógica (Row-Level Security)</h4>
+                <h4 className="text-sm font-bold text-teal-700 mb-1">1. O que o banco já separa</h4>
                 <p>
-                  No padrão de ouro da indústria SaaS (usado por Notion, Slack e Salesforce), <strong>todas as consultorias utilizam o mesmo banco de dados relacional (PostgreSQL)</strong>. Cada tabela (clientes, ordens de serviço, laudos, exames, eventos eSocial) possui uma coluna obrigatória: <code className="px-1.5 py-0.5 bg-superficie-2 text-teal-700 rounded font-mono">tenant_id</code> (ou <code className="px-1.5 py-0.5 bg-superficie-2 text-teal-700 rounded font-mono">organization_id</code>).
+                  Os registros do sistema carregam <code className="px-1.5 py-0.5 bg-superficie-2 text-teal-700 rounded font-mono">organization_id</code> e
+                  as políticas do banco (RLS) amarram a leitura e a gravação ao vínculo do usuário com a
+                  organização. Isso vale para as coleções atuais do sistema — não é uma promessa sobre
+                  tabelas antigas ou futuras.
                 </p>
               </div>
 
               <div className="p-4 bg-fundo border border-borda rounded-2xl">
-                <h4 className="text-sm font-bold text-marca-escura mb-1">2. Garantia Absoluta de Privacidade e Impossibilidade de Vazamento</h4>
+                <h4 className="text-sm font-bold text-marca-escura mb-1">2. O que esta tela ainda não faz</h4>
                 <p>
-                  O banco aplica políticas automáticas de segurança a nível de linha (<strong>Row Level Security - RLS</strong>). Quando a consultoria &quot;Alpha SST&quot; consulta dados, o banco só retorna registros onde <code className="px-1.5 py-0.5 bg-superficie-2 text-marca-escura rounded font-mono">tenant_id = &apos;alpha&apos;</code>. Ela nunca conseguirá ver laudos, clientes ou dados da &quot;Beta Medicina&quot;.
+                  Cadastrar uma consultoria aqui grava um registro comercial dentro da organização atual.
+                  <strong> Não cria organização nova, login nem vínculo</strong>, e o link de convite não
+                  provisiona acesso. Suspender, reativar e &quot;acessar como suporte&quot; mudam só este
+                  cadastro e a tela — não bloqueiam nem liberam o acesso de ninguém.
                 </p>
               </div>
 
               <div className="p-4 bg-fundo border border-borda rounded-2xl">
-                <h4 className="text-sm font-bold text-teal-700 mb-1">3. Como Funciona a Liberação do Acesso na Prática?</h4>
+                <h4 className="text-sm font-bold text-teal-700 mb-1">3. Caminho até vender</h4>
                 <ol className="list-decimal pl-4 space-y-1.5 mt-2">
-                  <li><strong>Venda Fechada:</strong> Você entra neste painel Super Admin e clica em <em>&quot;Cadastrar Nova Consultoria&quot;</em>.</li>
-                  <li><strong>Geração do Token:</strong> O sistema cria o registro da consultoria e gera um <strong>Token Criptografado de Primeiro Acesso</strong>.</li>
-                  <li><strong>Envio Automático:</strong> O sistema envia um WhatsApp ou E-mail para o responsável com o link único: <code className="text-teal-700 font-mono text-[11px]">prevsafe.com.br/onboarding?token=xyz</code>.</li>
-                  <li><strong>Primeiro Login:</strong> O administrador da consultoria clica no link, define sua senha mestra e já acessa seu ambiente limpo e personalizado.</li>
-                  <li><strong>Gestão de Técnicos:</strong> Ele mesmo cadastra seus próprios médicos, engenheiros e clientes finais, tudo isolado no ID dele!</li>
+                  <li><strong>Hoje:</strong> esta tela organiza a lista comercial de consultorias, planos e convites registrados.</li>
+                  <li><strong>Antes de vender:</strong> provisionamento real (organização + administrador + vínculo), convite com expiração e super-admin separado, com suporte auditado.</li>
+                  <li><strong>Até lá:</strong> não prometa isolamento, limites de plano ou primeiro acesso automático a partir desta tela.</li>
                 </ol>
               </div>
             </div>
@@ -1010,6 +1012,25 @@ export const SaaSManagementView: React.FC<{ onNavigate: (view: string) => void }
             </div>
           </div>
         </div>
+      )}
+      {tenantParaExcluir && (
+        <ConfirmacaoReforcada
+          titulo="Excluir consultoria do cadastro"
+          descricao={
+            <>
+              Remove o registro comercial de <strong>{tenantParaExcluir.trade_name}</strong> desta
+              organização. Como o cadastro ainda não provisiona ambiente próprio, isto não apaga dados
+              de um tenant separado nem revoga logins — apaga este registro, sem desfazer.
+            </>
+          }
+          textoParaDigitar={tenantParaExcluir.trade_name}
+          rotuloDoBotao="Excluir consultoria"
+          onCancelar={() => setTenantParaExcluir(null)}
+          onConfirmar={() => {
+            deleteTenant(tenantParaExcluir.id);
+            setTenantParaExcluir(null);
+          }}
+        />
       )}
     </div>
   );

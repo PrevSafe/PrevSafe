@@ -167,6 +167,13 @@ import {
   generateAuditProofReceipt
 } from '@/lib/cipaService';
 import { getSupabaseClient } from '@/lib/supabase';
+import {
+  apagarCacheAntigo,
+  chaveCacheDaConta,
+  limparCachesLocais,
+  sessaoPrecisaDeCodigo,
+  verificarCodigoTotp,
+} from '@/lib/segurancaConta';
 import { getClientIp, getCachedClientIp } from '@/lib/clientIp';
 import { getAppUrl, buildDocumentVerificationUrl } from '@/lib/appUrl';
 import {
@@ -331,7 +338,12 @@ interface PrevSafeContextType {
   isAuthenticated: boolean;
   isAuthLoading: boolean;
   setIsAuthenticated: (val: boolean) => void;
-  login: (email: string, password: string) => Promise<{ success: boolean; message?: string; profile?: Profile }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; message?: string; profile?: Profile; mfaRequired?: boolean }>;
+  /** Senha aceita, mas a conta tem 2FA verificado e a sessao ainda nao provou o codigo (AAL2). O app nao libera ate provar. */
+  mfaPendente: boolean;
+  verificarCodigoMfa: (code: string) => Promise<{ success: boolean; message?: string }>;
+  /** Desiste da prova do codigo: encerra a sessao parcial e volta ao login. */
+  cancelarMfa: () => void;
   /** `motivo` ausente = o usuario clicou em sair. */
   logout: (motivo?: MotivoDeEncerramento) => void;
   /** Verdadeiro quando a sessao anterior caiu por inatividade, para a tela de login avisar. */
@@ -987,10 +999,9 @@ interface PrevSafeContextType {
   runDailyJobSimulation: () => { summary: string; alertsGenerated: number };
 }
 
-// Bumped to v2 when the demo data was removed: browsers that had cached the
-// demo database under the v1 key start clean instead of restoring it.
-const STORAGE_KEY = 'prevsafe_sst_v2_database';
-const LEGACY_STORAGE_KEYS = ['prevsafe_sst_v1_database'];
+// Cache local por conta + organizacao (lib/segurancaConta.ts): a chave unica
+// antiga, sem conta, vazava o dado de uma conta para a seguinte neste
+// navegador e sobrevivia ao logout. Ela e apagada sem ser lida.
 
 /** Papeis que o app reconhece em prevsafe_members.role (o banco os confere na gravacao). */
 const PAPEIS_RECONHECIDOS: RoleType[] = [
@@ -1047,6 +1058,12 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   const clienteDaConta = acessoDaConta?.clienteId || null;
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
+  // Conta (auth.users.id) da sessao atual: chave do cache local. Nulo sem sessao.
+  const [contaId, setContaId] = useState<string | null>(null);
+  // Fator TOTP aguardando prova nesta sessao (senha ok, codigo nao). Enquanto
+  // houver, isAuthenticated fica falso e a tela de login pede o codigo.
+  const [mfaFactorPendente, setMfaFactorPendente] = useState<string | null>(null);
+  const mfaPendente = mfaFactorPendente !== null;
   const [encerradaPorInatividade, setEncerradaPorInatividade] = useState<boolean>(false);
   const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
   const [contacts, setContacts] = useState<ClientContact[]>(INITIAL_CONTACTS);
@@ -1236,10 +1253,9 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     ));
   }, []);
 
-  const readLocalCache = useCallback((): any | null => {
+  const readLocalCache = useCallback((authUserId: string, organizationId: string): any | null => {
     try {
-      LEGACY_STORAGE_KEYS.forEach(key => localStorage.removeItem(key));
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(chaveCacheDaConta(authUserId, organizationId));
       return saved ? JSON.parse(saved) : null;
     } catch (e) {
       console.warn('Failed to parse local cache', e);
@@ -1247,13 +1263,13 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Sobe imediatamente o cache local enquanto o servidor responde: a tela nao
-  // pisca vazia em quem ja usava o sistema neste dispositivo.
+  // Sem sessao nao se le cache nenhum: o estado nasce da semente e o dado da
+  // conta so aparece depois do login, do cache DELA (chave com usuario +
+  // organizacao) ou do servidor. O cache antigo, de chave unica, e apagado.
   useEffect(() => {
-    const cached = readLocalCache();
-    if (cached) applySnapshot(cached);
+    apagarCacheAntigo();
     setIsLoaded(true);
-  }, [applySnapshot, readLocalCache]);
+  }, []);
 
   // Estado atual, no mesmo formato usado tanto pelo cache local quanto pelo
   // store do Supabase.
@@ -1368,15 +1384,17 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   // Cache local: nao e mais a fonte da verdade, e sim a copia que permite abrir
-  // o sistema offline e nao perder o que foi digitado sem conexao.
+  // o sistema offline e nao perder o que foi digitado sem conexao. So grava
+  // com sessao e organizacao conhecidas, na chave desta conta nesta
+  // organizacao - nunca numa chave compartilhada entre contas.
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isLoaded || !isAuthenticated || !contaId || !syncOrganizationId) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(liveState));
+      localStorage.setItem(chaveCacheDaConta(contaId, syncOrganizationId), JSON.stringify(liveState));
     } catch (e) {
       console.warn('Failed to write local cache', e);
     }
-  }, [isLoaded, liveState]);
+  }, [isLoaded, isAuthenticated, contaId, syncOrganizationId, liveState]);
 
   // Redefine a sombra (estado ja confirmado pelo servidor) a partir de um
   // snapshot. Depois disso, so o que divergir dela e enviado.
@@ -1457,6 +1475,14 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
 
       setSyncOrganizationId(orgId);
 
+      // Cache DESTA conta nesta organizacao, enquanto o servidor responde: a
+      // tela nao pisca vazia e o offline continua de onde parou. Cache de
+      // outra conta tem outra chave e nunca e lido aqui.
+      if (contaId) {
+        const cached = readLocalCache(contaId, orgId);
+        if (cached) applySnapshot(cached);
+      }
+
       // A fila de entradas e saidas sobe agora: ate aqui a organizacao era
       // desconhecida, e o LOGIN desta sessao esta nela. Antes do snapshot, de
       // proposito: assim o snapshot ja desce com o registro, e a tela de
@@ -1496,7 +1522,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     })();
 
     return () => { active = false; };
-  }, [isAuthenticated, applySnapshot, resetShadowFrom, enviarAuditoriaDeSessao]);
+  }, [isAuthenticated, contaId, applySnapshot, readLocalCache, resetShadowFrom, enviarAuditoriaDeSessao]);
 
   // Envia o delta para o Supabase, com debounce para agrupar rajadas de edicao.
   useEffect(() => {
@@ -1748,7 +1774,28 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
 
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
+    // Libera a sessao somente depois da prova do 2FA, quando a conta tem
+    // fator verificado. Sem fator, libera direto, como sempre foi: ativar o
+    // 2FA e opt-in e ninguem fica trancado fora por nao ter ativado. A trava
+    // e do cliente (a RLS ainda nao exige AAL2 - Fase B); quem confere o
+    // codigo e o Supabase Auth.
+    const liberarSessao = async (user: { id: string; email?: string; user_metadata?: Record<string, any> }) => {
+      const { precisa, factorId } = await sessaoPrecisaDeCodigo();
+      if (!active) return false;
+      setContaId(user.id);
+      setCurrentProfile(buildProfileFromAuthUser(user));
+      if (precisa && factorId) {
+        setMfaFactorPendente(factorId);
+        setIsAuthenticated(false);
+        return false;
+      }
+      setMfaFactorPendente(null);
+      registrarAtividade();
+      setIsAuthenticated(true);
+      return true;
+    };
+
+    supabase.auth.getSession().then(async ({ data }) => {
       if (!active) return;
       if (data.session?.user) {
         // O token do Supabase se renova sozinho, entao ele estar valido nao
@@ -1756,27 +1803,30 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
         // decide e a marca de ultima atividade.
         if (sessaoRestauradaExpirou()) {
           limparUltimaAtividade();
+          limparCachesLocais();
           supabase.auth.signOut();
           setEncerradaPorInatividade(true);
           setIsAuthenticated(false);
           setIsAuthLoading(false);
           return;
         }
-        registrarAtividade();
-        setCurrentProfile(buildProfileFromAuthUser(data.session.user));
-        setIsAuthenticated(true);
+        await liberarSessao(data.session.user);
       }
-      setIsAuthLoading(false);
+      if (active) setIsAuthLoading(false);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || !session) {
         setIsAuthenticated(false);
+        setContaId(null);
+        setMfaFactorPendente(null);
+        // Sessao encerrada (sair, inatividade, token revogado): o cache de
+        // dados nao fica neste navegador para a proxima conta ler.
+        limparCachesLocais();
         return;
       }
-      if (session.user) {
-        setCurrentProfile(buildProfileFromAuthUser(session.user));
-        setIsAuthenticated(true);
+      if (session.user && event !== 'TOKEN_REFRESHED') {
+        void liberarSessao(session.user);
       }
     });
 
@@ -1812,7 +1862,25 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     }
 
     setCurrentProfile(matched);
+    setContaId(data.user.id);
     setEncerradaPorInatividade(false);
+
+    // Conta com 2FA verificado: a senha sozinha nao libera o app. A sessao
+    // fica pendente do codigo (AAL2) e a tela de login pede os 6 digitos.
+    // Sem fator verificado, nada muda em relacao ao login de sempre.
+    const { precisa, factorId } = await sessaoPrecisaDeCodigo();
+    if (precisa && factorId) {
+      setMfaFactorPendente(factorId);
+      setIsAuthenticated(false);
+      return {
+        success: false,
+        mfaRequired: true,
+        message: 'Senha aceita. Digite o código do aplicativo autenticador para entrar.',
+        profile: matched,
+      };
+    }
+
+    setMfaFactorPendente(null);
     registrarAtividade();
     setIsAuthenticated(true);
     if (matched.role === 'CLIENTE_ADMIN' || matched.role === 'CLIENTE_USER') {
@@ -1832,6 +1900,36 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
 
     return { success: true, profile: matched };
   }, [buildProfileFromAuthUser, organization, logAudit]);
+
+  const verificarCodigoMfa = useCallback(async (code: string) => {
+    if (!mfaFactorPendente) return { success: false, message: 'Nenhuma verificação pendente. Faça login novamente.' };
+    const resultado = await verificarCodigoTotp(mfaFactorPendente, code);
+    if (!resultado.success) return resultado;
+    setMfaFactorPendente(null);
+    setEncerradaPorInatividade(false);
+    registrarAtividade();
+    setIsAuthenticated(true);
+    if (currentProfile.role === 'CLIENTE_ADMIN' || currentProfile.role === 'CLIENTE_USER') {
+      setActiveClientId(currentProfile.client_id);
+    }
+    const registroDeEntrada = logAudit('LOGIN', 'ORGANIZATION', organization.id, organization.name, {
+      event: 'USER_AUTHENTICATED',
+      user_name: currentProfile.full_name,
+      user_email: currentProfile.email,
+      role: currentProfile.role,
+      method: 'PASSWORD_TOTP'
+    });
+    enfileirarEventoDeSessao(registroDeEntrada);
+    return { success: true };
+  }, [mfaFactorPendente, currentProfile, organization, logAudit]);
+
+  const cancelarMfa = useCallback(() => {
+    setMfaFactorPendente(null);
+    setContaId(null);
+    setIsAuthenticated(false);
+    limparCachesLocais();
+    getSupabaseClient()?.auth.signOut();
+  }, []);
 
   const logout = useCallback(async (motivo: MotivoDeEncerramento = 'USUARIO') => {
     const registroDeSaida = logAudit('LOGOUT', 'ORGANIZATION', organization.id, organization.name, {
@@ -1855,10 +1953,24 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     // A marca sai junto: o proximo login comeca a contar do zero, e uma marca
     // velha nao encerra a sessao nova no primeiro segundo.
     limparUltimaAtividade();
+    // O cache integral sai junto com a sessao: dado de saude e financeiro nao
+    // ficam legiveis neste navegador depois de sair, nem para a proxima conta.
+    // O preco e o offline comecar do servidor no proximo login.
+    limparCachesLocais();
     getSupabaseClient()?.auth.signOut();
     setEncerradaPorInatividade(motivo === 'INATIVIDADE');
     setIsAuthenticated(false);
-  }, [currentProfile, organization, logAudit, syncOrganizationId, enviarAuditoriaDeSessao]);
+    setContaId(null);
+    setMfaFactorPendente(null);
+    // Memoria tambem: a tela de login nao pode exibir, nem por um instante,
+    // o estado da conta que acabou de sair.
+    applySnapshot({}, true, new Set());
+    setOrganization(INITIAL_ORGANIZATION);
+    setEsocialConfig(INITIAL_ESOCIAL_CONFIG);
+    setActiveTenantContext(null);
+    setCurrentProfile(INITIAL_PROFILES[0]);
+    setActiveClientId(undefined);
+  }, [currentProfile, organization, logAudit, syncOrganizationId, enviarAuditoriaDeSessao, applySnapshot]);
 
   // User Profile & Access Control Management
   const addProfile = useCallback((data: Omit<Profile, 'id' | 'organization_id' | 'created_at' | 'updated_at'>) => {
@@ -1870,7 +1982,6 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       organization_id: organization.id,
       created_at: now,
       updated_at: now,
-      two_factor_enabled: data.two_factor_enabled ?? false,
       status: data.status || 'ACTIVE'
     };
     setProfiles(prev => [newProfile, ...prev]);
@@ -8637,9 +8748,7 @@ ${respMonit.xml}
     setFieldInspections([]);
     setEsocialConfig(INITIAL_ESOCIAL_CONFIG);
     setActiveTenantContext(null);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem(STORAGE_KEY);
-    }
+    limparCachesLocais();
     // Zera tambem o servidor: senao o proximo carregamento baixaria de volta
     // tudo o que acabou de ser apagado neste dispositivo.
     if (syncOrganizationId) {
@@ -8692,6 +8801,9 @@ ${respMonit.xml}
     setIsAuthenticated,
     login,
     logout,
+    mfaPendente,
+    verificarCodigoMfa,
+    cancelarMfa,
     encerradaPorInatividade,
     currentProfile,
     setCurrentProfile,
@@ -9011,6 +9123,9 @@ ${respMonit.xml}
     encerradaPorInatividade,
     login,
     logout,
+    mfaPendente,
+    verificarCodigoMfa,
+    cancelarMfa,
     updateOrganization,
     setActiveClientId,
     localizarEmpresasAberto,
