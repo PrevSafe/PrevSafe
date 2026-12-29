@@ -189,6 +189,7 @@ import {
   type RemoteSnapshot
 } from '@/lib/supabaseSync';
 import { envioPermitido, ehPapelDeCliente, podeLerResultadosDeExame, type AcessoDaConta } from '@/lib/acessoPorPapel';
+import { empresaPrincipalDe, deveNascerPrincipal } from '@/lib/empresaPrincipal';
 import { asoParaOCadastro, conclusaoCompativel, conclusaoDoAso, semDadoClinico } from '@/lib/resultadosDeExame';
 import { montarTermosDoContrato, resumirServicos, divergenciasDaClausulaDoPagamento } from '@/lib/contratoTermos';
 import { contasAReceberDoContrato, faltasDoPlano, planoInformado, recorrenciaDoPlano } from '@/lib/planoDePagamento';
@@ -384,6 +385,13 @@ interface PrevSafeContextType {
   // Active view filtering for Client role (RLS)
   activeClientId?: string;
   setActiveClientId: (id?: string) => void;
+  /** Empresa contratante do tenant, assumida por padrao ao entrar. */
+  empresaPrincipal?: Client;
+  /**
+   * Marca a empresa como principal do tenant. So ADMIN, so empresa ativa;
+   * devolve false sem gravar nada fora disso. A confirmacao e da tela.
+   */
+  definirEmpresaPrincipal: (clientId: string) => boolean;
 
   // Janela "Localizar empresas". Mora no contexto porque e aberta da barra
   // superior, do Painel e do card da empresa em uso -- passar a funcao por
@@ -1693,6 +1701,42 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     });
   }, [logAudit]);
 
+  const empresaPrincipal = empresaPrincipalDe(clients, organization.principal_client_id);
+
+  /**
+   * Troca a empresa principal do tenant. Ato explicito e so do ADMIN da
+   * conta (papel real, nao o papel visualizado): a principal e a contratante
+   * do sistema, e cliente da consultoria nao vira principal por acidente --
+   * nem por clique de quem nao administra o tenant.
+   */
+  const definirEmpresaPrincipal = useCallback((clientId: string): boolean => {
+    const papelReal = papelDaConta || currentProfile.role;
+    if (papelReal !== 'ADMIN') return false;
+    const alvo = clients.find(c => c.id === clientId);
+    if (!alvo || alvo.status !== 'ACTIVE') return false;
+    updateOrganization({ principal_client_id: alvo.id });
+    setActiveClientId(alvo.id);
+    logAudit('ORGANIZATION_UPDATED' as any, 'ORGANIZATION', organization.id, alvo.trade_name || alvo.legal_name, {
+      empresa_principal: alvo.id
+    });
+    return true;
+  }, [papelDaConta, currentProfile.role, clients, organization.id, updateOrganization, logAudit]);
+
+  // Ao entrar, a equipe assume a empresa principal. Uma vez por sessao e
+  // organizacao: depois disso a escolha da janela "Localizar empresas" vale
+  // ate sair. Conta de cliente nao passa por aqui -- ela esta fixada na
+  // propria empresa pelo vinculo.
+  const principalAssumidaRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated || !contaId) { principalAssumidaRef.current = null; return; }
+    if (ehPapelDeCliente(papelDaConta || currentProfile.role)) return;
+    const chave = `${contaId}:${organization.id}`;
+    if (principalAssumidaRef.current === chave) return;
+    if (!empresaPrincipal) return; // snapshot ainda nao desceu; tenta de novo
+    principalAssumidaRef.current = chave;
+    setActiveClientId(empresaPrincipal.id);
+  }, [isAuthenticated, contaId, papelDaConta, currentProfile.role, organization.id, empresaPrincipal]);
+
   // Hierarquia de papeis, do mais amplo ao mais restrito. Usada para impedir
   // que a troca de perfil AUMENTE o alcance de quem esta logado.
   const NIVEL_DO_PAPEL: Record<RoleType, number> = {
@@ -1742,9 +1786,9 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     setCurrentProfile({ ...currentProfile, role });
 
     if (role === 'CLIENTE_ADMIN' || role === 'CLIENTE_USER') {
-      setActiveClientId(clients[0]?.id);
+      setActiveClientId(empresaPrincipalDe(clients, organization.principal_client_id)?.id);
     }
-  }, [papelDaConta, currentProfile, clients]);
+  }, [papelDaConta, currentProfile, clients, organization.principal_client_id]);
 
   // Authentication Actions (backed by real Supabase Auth — auth.users)
   const buildProfileFromAuthUser = useCallback((user: { id: string; email?: string; user_metadata?: Record<string, any> }): Profile => {
@@ -2219,19 +2263,35 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       updated_at: new Date().toISOString()
     };
     setClients(prev => [newClient, ...prev]);
+    // A contratante nasce principal: sem principal valida no tenant, a
+    // primeira empresa cadastrada assume o posto e ja entra em uso. Com
+    // principal marcada, cliente novo nunca rouba o posto.
+    if (deveNascerPrincipal(clients, organization.principal_client_id, newClient.status)) {
+      updateOrganization({ principal_client_id: newClient.id });
+      setActiveClientId(newClient.id);
+    }
     logAudit('STATUS_CHANGED', 'CLIENT', newClient.id, newClient.trade_name, { client: newClient.trade_name });
     return newClient;
-  }, [organization.id, logAudit]);
+  }, [organization.id, organization.principal_client_id, clients, updateOrganization, logAudit]);
 
   const updateClient = useCallback((id: string, updates: Partial<Client>) => {
     setClients(prev => prev.map(c => c.id === id ? { ...c, ...updates, updated_at: new Date().toISOString() } : c));
-  }, []);
+    // Principal inativada deixa de ser principal: marcacao pendurada faria
+    // a empresa em uso cair na primeira da lista sem ninguem perceber.
+    if (updates.status && updates.status !== 'ACTIVE' && organization.principal_client_id === id) {
+      updateOrganization({ principal_client_id: undefined });
+    }
+  }, [organization.principal_client_id, updateOrganization]);
 
   const deleteClient = useCallback((id: string) => {
     const target = clients.find(c => c.id === id);
     setClients(prev => prev.filter(c => c.id !== id));
+    if (organization.principal_client_id === id) {
+      updateOrganization({ principal_client_id: undefined });
+    }
+    if (activeClientId === id) setActiveClientId(undefined);
     logAudit('STATUS_CHANGED', 'CLIENT', id, target?.trade_name, { action: 'DELETED' });
-  }, [clients, logAudit]);
+  }, [clients, organization.principal_client_id, updateOrganization, activeClientId, logAudit]);
 
   const addContact = useCallback((contactData: Omit<ClientContact, 'id' | 'organization_id'>): ClientContact => {
     const newContact: ClientContact = {
@@ -8909,6 +8969,8 @@ ${respMonit.xml}
     cashFlowSummary,
     activeClientId,
     setActiveClientId,
+    empresaPrincipal,
+    definirEmpresaPrincipal,
     localizarEmpresasAberto,
     abrirLocalizarEmpresas,
     papelDaConta,
