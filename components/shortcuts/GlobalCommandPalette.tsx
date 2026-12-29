@@ -94,7 +94,11 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
   }, [isOpen]);
 
   // Catalog of system navigation modules
-  const moduleItems: CommandItem[] = useMemo(() => [
+  // A lista nasce tipada e so depois filtra: encadear .filter() direto no
+  // literal perde a tipagem contextual e category vira string, que nao e
+  // atribuivel a uniao de CommandItem (erro de tipo do build).
+  const moduleItems: CommandItem[] = useMemo(() => {
+    const itens: CommandItem[] = [
     {
       id: 'mod-dashboard-exec',
       viewId: 'dashboard-exec',
@@ -308,10 +312,13 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
       badge: 'Segurança',
       action: () => { onNavigate('audit-logs'); onClose(); }
     }
-  ].filter(visivelParaPapel), [onNavigate, onClose, visivelParaPapel]);
+    ];
+    return itens.filter(visivelParaPapel);
+  }, [onNavigate, onClose, visivelParaPapel]);
 
-  // Quick Action items
-  const actionItems: CommandItem[] = useMemo(() => [
+  // Quick Action items (mesma tipagem da lista de modulos, acima)
+  const actionItems: CommandItem[] = useMemo(() => {
+    const itens: CommandItem[] = [
     {
       id: 'act-new-os',
       viewId: 'quick-new-os',
@@ -365,7 +372,9 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
         onNavigate('help-center');
       }
     }
-  ].filter(visivelParaPapel), [onClose, onOpenNewOS, onOpenCopilot, onOpenFastTrack, onNavigate, visivelParaPapel]);
+    ];
+    return itens.filter(visivelParaPapel);
+  }, [onClose, onOpenNewOS, onOpenCopilot, onOpenFastTrack, onNavigate, visivelParaPapel]);
 
   // Filtered Service Orders items
   const osItems: CommandItem[] = useMemo(() => {

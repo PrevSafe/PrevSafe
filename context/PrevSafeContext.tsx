@@ -9015,6 +9015,7 @@ ${respMonit.xml}
     setActiveClientId,
     localizarEmpresasAberto,
     abrirLocalizarEmpresas,
+    papelDaConta,
     fecharLocalizarEmpresas,
     setCurrentProfile,
     setIsAuthenticated,
