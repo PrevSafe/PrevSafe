@@ -14,6 +14,12 @@ import {
   type GrupoDoSeletor
 } from '@/lib/catalogoDeRiscos';
 import { SeletorTabela27 } from './SeletorTabela27';
+import { SeletorTabela24 } from './SeletorTabela24';
+import {
+  CODIGO_AUSENCIA_DE_RISCO,
+  consultarAgente,
+  formatoDoCodigoTabela24
+} from '@/lib/tabela24';
 import { consultarProcedimento, codigoExisteNaTabela27 } from '@/lib/tabela27';
 import { classificarRisco } from '@/lib/classificacaoDeRisco';
 import { acaoAceita, estaAtrasada } from '@/lib/planoDeAcao';
@@ -607,6 +613,38 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
     // A Tabela 24 so vale para os agentes do Anexo IV do Decreto 3.048/1999.
     // Risco ergonomico e de acidente entram no inventario do PGR e NAO tem
     // codigo - por isso o campo deixou de ser obrigatorio.
+    //
+    // VAZIO E A RESPOSTA CERTA para o risco sem agente do Anexo IV. O codigo
+    // 09.01.001 (ausencia de agente nocivo) NAO e o codigo desse risco: ele
+    // declara, no S-2240, que o TRABALHADOR nao esta exposto a nenhum agente
+    // da tabela, e o leiaute proibe informa-lo junto de outro agente. Quem o
+    // gera e a montagem do evento (lib/esocialDados.ts), uma unica vez,
+    // quando nenhum risco do colaborador tem codigo. Grava-lo num risco
+    // ergonomico faria o evento declarar ausencia e exposicao ao mesmo tempo.
+    // Excecao: o registro cuja categoria e a propria ausencia de risco.
+    const codigoTabela24 = formatoDoCodigoTabela24(riskForm.risk_code_table_24).codigo;
+    if (riskForm.risk_code_table_24.trim() && !consultarAgente(codigoTabela24)) {
+      alert(
+        `O código "${riskForm.risk_code_table_24.trim()}" não consta na Tabela 24 do eSocial.\n\n` +
+        'Escolha o agente pelo seletor, ou deixe o campo vazio se este risco não ' +
+        'enseja aposentadoria especial (é o caso de riscos ergonômicos, de ' +
+        'acidente, frio e radiação não-ionizante).'
+      );
+      return;
+    }
+    if (
+      codigoTabela24 === CODIGO_AUSENCIA_DE_RISCO &&
+      riskForm.risk_category !== 'AUSÊNCIA_RISCO'
+    ) {
+      alert(
+        'O código 09.01.001 não vai neste risco.\n\n' +
+        'Ele declara a ausência de agente nocivo do trabalhador no evento ' +
+        'S-2240, e o sistema o gera sozinho quando nenhum risco do ' +
+        'colaborador tem agente do Anexo IV do Decreto 3.048/1999.\n\n' +
+        'Para um risco sem enquadramento na Tabela 24, deixe o campo vazio.'
+      );
+      return;
+    }
     // Alinea "b" do subitem 1.5.7.3.2: o inventario tem de dizer em que
     // situacao o perigo existe. O mesmo perigo tem probabilidade diferente na
     // operacao e na manutencao, e a nao rotineira costuma ser a pior.
@@ -707,7 +745,8 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
       client_unit_id: activeGhe.client_unit_id || '',
       ghe_id: activeGhe.id,
       risk_category: riskForm.risk_category,
-      risk_code_table_24: riskForm.risk_code_table_24,
+      // Normalizado NN.NN.NNN, ou vazio: vazio e "sem agente do Anexo IV".
+      risk_code_table_24: codigoTabela24,
       agent_name: riskForm.agent_name,
       generating_source: riskForm.generating_source,
       propagation_path: riskForm.propagation_path,
@@ -1557,14 +1596,24 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                 </div>
 
                 <div>
-                  <label className="block text-tinta-2 font-semibold mb-1">Código Tabela 24 eSocial</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="01.01.001"
-                    value={riskForm.risk_code_table_24}
-                    onChange={(e) => setRiskForm({ ...riskForm, risk_code_table_24: e.target.value })}
-                    className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta font-mono focus:outline-none focus:border-teal-500"
+                  {/* Opcional de proposito: a Tabela 24 so lista os agentes do
+                      Anexo IV do Decreto 3.048/1999 (aposentadoria especial).
+                      Risco ergonomico, de acidente, frio e radiacao
+                      nao-ionizante entram no inventario pela NR-01 sem codigo
+                      nenhum - o `required` que havia aqui obrigava a inventar
+                      um, e o placeholder 01.01.001 e arsenio. O 09.01.001
+                      tambem nao e a saida: ele e gerado no S-2240, nao gravado
+                      no risco (ver handleSaveRisk). */}
+                  <label className="block text-tinta-2 font-semibold mb-1">
+                    Código Tabela 24 eSocial{' '}
+                    <span className="font-normal">(opcional — só agentes do Anexo IV)</span>
+                  </label>
+                  <SeletorTabela24
+                    codigo={riskForm.risk_code_table_24}
+                    onSelecionar={(a) =>
+                      setRiskForm({ ...riskForm, risk_code_table_24: a.codigo })
+                    }
+                    onLimpar={() => setRiskForm({ ...riskForm, risk_code_table_24: '' })}
                   />
                 </div>
 
