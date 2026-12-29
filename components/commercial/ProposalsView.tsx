@@ -9,7 +9,8 @@ import { formatDate, formatCurrency } from '@/lib/utils';
 import { shareViaChannel } from '@/lib/shareLinks';
 import { cronogramaDoPlano, descreverPlano, faltasDoPlano, planoInformado, planoVazio } from '@/lib/planoDePagamento';
 import { exportProposalPdf } from '@/lib/propostaPdf';
-import { dataDeHoje, dataDoRegistro, diaDoRegistro } from '@/lib/datas';
+import { dataDeHoje, dataDoRegistro, dataHoraDoRegistro, diaDoRegistro } from '@/lib/datas';
+import { statusEfetivo, VALIDADES_LINK_DIAS, VALIDADE_PADRAO_LINK_DIAS } from '@/lib/propostaPublica';
 import { PlanoDePagamentoEditor } from './PlanoDePagamentoEditor';
 import { 
   FileSpreadsheet, 
@@ -59,7 +60,9 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
     createProposal, 
     updateProposal,
     deleteProposal,
-    sendProposal, 
+    sendProposal,
+    generateProposalShareLink,
+    revokeProposalShareLink,
     approveProposal, 
     createContractFromProposal,
     rejectProposal,
@@ -75,6 +78,10 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
   // C5: abrir wa.me/mailto nao e enviar. Depois de abrir o link, a proposta
   // continua rascunho ate o usuario confirmar aqui que enviou de fato.
   const [aguardandoConfirmacaoEnvio, setAguardandoConfirmacaoEnvio] = useState<{ proposalId: string; channel: 'WHATSAPP' | 'EMAIL' } | null>(null);
+  // CRM-3: link publico recem-gerado. O token nao fica gravado no sistema,
+  // entao ele so existe neste estado, ate a tela fechar ou gerar outro.
+  const [linkGerado, setLinkGerado] = useState<{ proposalId: string; url: string; expiresAt: string } | null>(null);
+  const [validadeLinkDias, setValidadeLinkDias] = useState<number>(VALIDADE_PADRAO_LINK_DIAS);
 
   // Proposal Builder State
   // Sem cliente pre-selecionado: com dados reais, o primeiro da lista virava o
@@ -428,7 +435,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
     setSelectedProposal(remaining[0] || null);
   };
 
-  const buildProposalMessage = (prop: Proposal, client?: Client) => {
+  const buildProposalMessage = (prop: Proposal, client?: Client, link?: string) => {
     const greeting = client?.trade_name || client?.legal_name || 'Prezados';
     return [
       `Olá, ${greeting}!`,
@@ -441,19 +448,34 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
         ? ['Forma de pagamento:', ...descreverPlano(prop.payment_plan).map((l) => `• ${l}`)]
         : []),
       `Validade: ${dataDoRegistro(prop.valid_until)}`,
+      ...(link ? ['', 'Veja a proposta completa e aceite pelo link:', link] : []),
       '',
       `Qualquer dúvida estou à disposição.`,
       `${currentProfile.full_name} — ${organization.name}`,
     ].join('\n');
   };
 
+  const garantirLink = (prop: Proposal, forcarNovo = false): string | null => {
+    if (!forcarNovo && linkGerado?.proposalId === prop.id) return linkGerado.url;
+    try {
+      const gerado = generateProposalShareLink(prop.id, validadeLinkDias);
+      setLinkGerado({ proposalId: prop.id, url: gerado.url, expiresAt: gerado.expiresAt });
+      return gerado.url;
+    } catch (err: any) {
+      alert(err?.message || 'Não foi possível gerar o link da proposta.');
+      return null;
+    }
+  };
+
   const handleSendProposal = (prop: Proposal, channel: 'WHATSAPP' | 'EMAIL') => {
     const client = clients.find(c => c.id === prop.client_id);
+    const link = garantirLink(prop);
+    if (!link) return;
     const res = shareViaChannel(channel, {
       phone: client?.whatsapp || client?.phone,
       email: client?.email,
       subject: `Proposta ${prop.proposal_number} - ${prop.title}`,
-      message: buildProposalMessage(prop, client),
+      message: buildProposalMessage(prop, client, link),
       recipientName: client?.trade_name || client?.legal_name,
     });
 
@@ -467,7 +489,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
     setShowSendModal(false);
     alert(
       `${res.message}\n\n` +
-      'A proposta continua como rascunho (link gerado, aguardando confirmação). ' +
+      'A proposta ainda não consta como enviada (link gerado, aguardando confirmação). ' +
       'Depois de enviar de fato no WhatsApp/e-mail, volte aqui e confirme o envio para ela passar a constar como enviada.'
     );
   };
@@ -741,10 +763,10 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
               </div>
             </div>
 
-            {aguardandoConfirmacaoEnvio?.proposalId === selectedProposal.id && selectedProposal.status === 'DRAFT' && (
+            {aguardandoConfirmacaoEnvio?.proposalId === selectedProposal.id && selectedProposal.status !== 'SENT' && selectedProposal.status !== 'VIEWED' && (
               <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl space-y-2">
                 <p className="text-xs text-tinta">
-                  <strong>Link gerado, aguardando confirmação.</strong> O {aguardandoConfirmacaoEnvio.channel === 'WHATSAPP' ? 'WhatsApp' : 'e-mail'} foi aberto com a mensagem pronta, mas o sistema não sabe se você enviou. Esta proposta ainda consta como rascunho.
+                  <strong>Mensagem aberta, aguardando confirmação.</strong> O {aguardandoConfirmacaoEnvio.channel === 'WHATSAPP' ? 'WhatsApp' : 'e-mail'} foi aberto com a mensagem e o link prontos, mas o sistema não sabe se você enviou.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -762,6 +784,83 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                 </div>
               </div>
             )}
+
+            {/* CRM-3: link publico de aceite + linha do tempo */}
+            {(() => {
+              const atual = proposals.find((pp) => pp.id === selectedProposal.id) || selectedProposal;
+              const efetivo = statusEfetivo(atual);
+              const decidida = atual.status === 'APPROVED' || atual.status === 'REJECTED';
+              const eventos: Array<[string, string | undefined]> = [
+                ['Link gerado', atual.share_created_at],
+                ['Envio confirmado por você', atual.share_sent_at],
+                [`Visualizada pelo cliente${atual.share_view_count ? ` (${atual.share_view_count}x)` : ''}`, atual.share_viewed_at],
+                ['Aceita pelo cliente', atual.approval_details?.origin === 'PUBLIC_LINK' && atual.status === 'APPROVED' ? atual.approval_details.created_at : undefined],
+                ['Recusada pelo cliente', atual.approval_details?.origin === 'PUBLIC_LINK' && atual.status === 'REJECTED' ? atual.approval_details.created_at : undefined],
+                ['Link revogado', atual.share_revoked_at],
+              ];
+              return (
+                <div className="p-4 bg-fundo border border-borda rounded-2xl space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-xs text-tinta">Link de aceite do cliente</strong>
+                    <Estado tom={estadoDaProposta({ status: efetivo }).tom}>{estadoDaProposta({ status: efetivo }).rotulo}</Estado>
+                  </div>
+                  {eventos.filter(([, quando]) => quando).map(([rotulo, quando]) => (
+                    <p key={rotulo} className="text-[11px] text-tinta-2">{rotulo}: {dataHoraDoRegistro(quando)}</p>
+                  ))}
+                  {atual.status === 'REJECTED' && atual.rejection_reason && (
+                    <p className="text-[11px] text-tinta-2">Motivo da recusa: {atual.rejection_reason}</p>
+                  )}
+                  {atual.approval_details?.origin === 'PUBLIC_LINK' && (
+                    <p className="text-[11px] text-tinta-2 break-all">
+                      Assinatura de {atual.approval_details.client_name}
+                      {atual.approval_details.signer_document ? ` (${atual.approval_details.signer_document})` : ''}
+                      {' '}· código SHA-256: {atual.approval_details.signature_hash}
+                    </p>
+                  )}
+                  {!decidida && (
+                    <>
+                      {linkGerado?.proposalId === atual.id ? (
+                        <div className="flex flex-wrap gap-2 items-center">
+                          <input readOnly value={linkGerado.url} onFocus={(e) => e.target.select()}
+                            className="flex-1 min-w-[220px] px-3 py-2 bg-superficie border border-borda rounded-xl text-[11px] font-mono text-tinta" />
+                          <button type="button" className="px-3 py-2 bg-teal-700 text-white text-xs font-bold rounded-xl"
+                            onClick={async () => { await navigator.clipboard.writeText(linkGerado.url); alert('Link copiado.'); }}>
+                            Copiar link
+                          </button>
+                          <span className="text-[11px] text-tinta-2">Vence em {dataHoraDoRegistro(linkGerado.expiresAt)}. Guarde: o link não fica salvo no sistema.</span>
+                        </div>
+                      ) : atual.share_token_hash ? (
+                        <p className="text-[11px] text-tinta-2">
+                          Há um link ativo até {dataHoraDoRegistro(atual.share_expires_at)}, mas ele não fica salvo no sistema.
+                          Gerar outro invalida o anterior.
+                        </p>
+                      ) : (
+                        <p className="text-[11px] text-tinta-2">Nenhum link ativo. Gere um para o cliente ver, aceitar ou recusar a proposta.</p>
+                      )}
+                      <div className="flex flex-wrap gap-2 items-center">
+                        <label className="text-[11px] text-tinta-2">Validade do link
+                          <select value={validadeLinkDias} onChange={(e) => setValidadeLinkDias(Number(e.target.value))}
+                            className="ml-2 px-2 py-1.5 bg-superficie border border-borda rounded-lg text-xs text-tinta">
+                            {VALIDADES_LINK_DIAS.map((d) => <option key={d} value={d}>{d} dias</option>)}
+                          </select>
+                        </label>
+                        <button type="button" className="px-3 py-2 bg-superficie-2 hover:bg-superficie-3 text-tinta text-xs font-semibold rounded-xl border border-borda"
+                          onClick={() => garantirLink(atual, true)}>
+                          {atual.share_token_hash ? 'Gerar novo link' : 'Gerar link'}
+                        </button>
+                        {atual.share_token_hash && (
+                          <button type="button" className="px-3 py-2 bg-rose-500/10 text-rose-800 text-xs font-semibold rounded-xl border border-rose-500/30"
+                            onClick={() => { revokeProposalShareLink(atual.id); setLinkGerado(null); }}>
+                            Revogar link
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-tinta-2">Editar a proposta revoga o link ativo. Quem tem o link vê só esta proposta.</p>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Actions Bar */}
             <div className="pt-4 border-t border-borda flex flex-wrap gap-2 justify-between items-center">

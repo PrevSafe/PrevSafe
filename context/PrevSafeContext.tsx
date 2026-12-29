@@ -177,6 +177,7 @@ import {
 } from '@/lib/segurancaConta';
 import { getClientIp, getCachedClientIp } from '@/lib/clientIp';
 import { getAppUrl, buildDocumentVerificationUrl } from '@/lib/appUrl';
+import { hashDoToken, VALIDADE_PADRAO_LINK_DIAS } from '@/lib/propostaPublica';
 import {
   SYNCED_COLLECTIONS,
   SINGLETON_COLLECTIONS,
@@ -507,6 +508,9 @@ interface PrevSafeContextType {
   updateProposal: (id: string, updates: Partial<Proposal>) => void;
   deleteProposal: (id: string) => void;
   sendProposal: (proposalId: string, channel: ChannelType) => void;
+  /** CRM-3: gera o link publico de aceite. O token so existe nesta resposta. */
+  generateProposalShareLink: (proposalId: string, validadeDias?: number) => { url: string; expiresAt: string };
+  revokeProposalShareLink: (proposalId: string) => void;
   approveProposal: (proposalId: string, comment?: string) => void;
   rejectProposal: (proposalId: string, reason?: string) => void;
   createContractFromProposal: (proposalId: string) => Contract;
@@ -2942,7 +2946,24 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
 
   // Proposals & Contracts
   const updateProposal = useCallback((id: string, updates: Partial<Proposal>) => {
-    setProposals(prev => prev.map(p => p.id === id ? { ...p, ...updates, updated_at: new Date().toISOString() } : p));
+    setProposals(prev => prev.map(p => {
+      if (p.id !== id) return p;
+      const next = { ...p, ...updates, updated_at: new Date().toISOString() };
+      // CRM-3: editar o conteudo com link ativo revoga o link - o cliente nao
+      // pode aceitar uma versao diferente da que recebeu. Decisao ja registrada
+      // (APPROVED/REJECTED) nao e tocada.
+      const mexeuNoConteudo = ['client_id','title','description','items','discount','total','payment_plan','valid_until']
+        .some((campo) => campo in updates);
+      if (mexeuNoConteudo && p.share_token_hash && p.status !== 'APPROVED' && p.status !== 'REJECTED'
+          && !('share_token_hash' in updates)) {
+        next.share_token_hash = undefined;
+        next.share_revoked_at = new Date().toISOString();
+        next.share_viewed_at = undefined;
+        next.share_view_count = 0;
+        if (next.status === 'VIEWED' || next.status === 'SENT' || next.status === 'EXPIRED') next.status = 'DRAFT';
+      }
+      return next;
+    }));
   }, []);
 
   const deleteProposal = useCallback((id: string) => {
@@ -3004,7 +3025,13 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     if (!proposal) return;
     const client = clients.find(c => c.id === proposal.client_id);
 
-    setProposals(prev => prev.map(p => p.id === proposalId ? { ...p, status: 'SENT', updated_at: new Date().toISOString() } : p));
+    setProposals(prev => prev.map(p => p.id === proposalId ? {
+      ...p,
+      status: p.status === 'VIEWED' ? 'VIEWED' : 'SENT',
+      share_sent_at: new Date().toISOString(),
+      share_channel: channel === 'WHATSAPP' || channel === 'EMAIL' ? channel : p.share_channel,
+      updated_at: new Date().toISOString()
+    } : p));
     logAudit('PROPOSAL_SENT', 'PROPOSAL', proposal.id, proposal.proposal_number, { channel });
 
     dispatchNotification({
@@ -3031,7 +3058,8 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       client_user_id: currentProfile.id,
       client_name: currentProfile.full_name,
       action: 'APPROVED' as const,
-      comment: comment || 'Proposta aprovada no portal pelo cliente.',
+      comment: comment || 'Aprovacao registrada internamente pela equipe.',
+      origin: 'INTERNAL' as const,
       ip_address: getCachedClientIp(),
       user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Browser Client',
       created_at: new Date().toISOString()
@@ -3066,11 +3094,57 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     setProposals(prev => prev.map(p => p.id === proposalId ? {
       ...p,
       status: 'REJECTED',
+      rejected_at: new Date().toISOString(),
+      rejection_reason: reason || undefined,
       updated_at: new Date().toISOString()
     } : p));
 
     logAudit('PROPOSAL_REJECTED', 'PROPOSAL', proposal.id, proposal.proposal_number, { reason });
   }, [proposals, logAudit]);
+
+  // CRM-3: link publico de aceite. Token de 256 bits gerado no navegador;
+  // so o SHA-256 dele e gravado. O token em si aparece uma unica vez, na
+  // resposta desta funcao - perder o link e gerar outro (o antigo morre).
+  const generateProposalShareLink = useCallback((proposalId: string, validadeDias: number = VALIDADE_PADRAO_LINK_DIAS) => {
+    const proposal = proposals.find(p => p.id === proposalId);
+    if (!proposal) throw new Error('Proposta nao encontrada.');
+    if (proposal.status === 'APPROVED' || proposal.status === 'REJECTED') {
+      throw new Error('Proposta ja decidida: o link existente mostra o comprovante.');
+    }
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const agora = Date.now();
+    const peloLink = agora + Math.max(1, validadeDias) * 24 * 60 * 60 * 1000;
+    const pelaValidade = new Date(proposal.valid_until).getTime();
+    if (Number.isFinite(pelaValidade) && pelaValidade <= agora) {
+      throw new Error('A validade desta proposta ja venceu. Edite a validade antes de gerar o link.');
+    }
+    const expiresAt = new Date(Number.isFinite(pelaValidade) ? Math.min(peloLink, pelaValidade) : peloLink).toISOString();
+    setProposals(prev => prev.map(p => p.id === proposalId ? {
+      ...p,
+      share_token_hash: hashDoToken(token),
+      share_created_at: new Date().toISOString(),
+      share_expires_at: expiresAt,
+      share_revoked_at: undefined,
+      share_viewed_at: undefined,
+      share_view_count: 0,
+      status: p.status === 'EXPIRED' ? 'DRAFT' : p.status,
+      updated_at: new Date().toISOString()
+    } : p));
+    logAudit('PROPOSAL_SENT', 'PROPOSAL', proposal.id, proposal.proposal_number, { action: 'LINK_PUBLICO_GERADO', expires_at: expiresAt });
+    const base = getAppUrl();
+    return { url: `${base}/proposta/${token}`, expiresAt };
+  }, [proposals, logAudit]);
+
+  const revokeProposalShareLink = useCallback((proposalId: string) => {
+    setProposals(prev => prev.map(p => p.id === proposalId ? {
+      ...p,
+      share_token_hash: undefined,
+      share_revoked_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    } : p));
+  }, []);
 
   // RN001: gera o contrato a partir da proposta aceita.
   //
@@ -8978,6 +9052,8 @@ ${respMonit.xml}
     updateProposal,
     deleteProposal,
     sendProposal,
+    generateProposalShareLink,
+    revokeProposalShareLink,
     approveProposal,
     rejectProposal,
     createContractFromProposal,
@@ -9317,6 +9393,8 @@ ${respMonit.xml}
     updateProposal,
     deleteProposal,
     sendProposal,
+    generateProposalShareLink,
+    revokeProposalShareLink,
     approveProposal,
     rejectProposal,
     createContractFromProposal,
