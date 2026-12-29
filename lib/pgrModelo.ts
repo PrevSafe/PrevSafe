@@ -132,13 +132,19 @@ export const PGR_STATUS_DO_PLANO =
  *   1.5.4.4.2.2);
  * - "Com pendencia": ha campo/registro no sistema e ele esta faltando ou
  *   incompleto — a pendencia esta nomeada na secao 7.2;
- * - "A atestar" (`atestar`): nao ha registro no sistema que sustente o
- *   requisito (levantamento preliminar, consulta aos trabalhadores,
- *   integracao com o PCMSO, analise de acidentes, data da ultima revisao,
- *   assinatura e disponibilidade). Sai como "A atestar" E como pendencia
- *   nomeada na 7.2 — nunca como "Atendido" por existir paragrafo generico
- *   sobre o tema. Era assim que o checklist contradizia a propria secao do
- *   levantamento preliminar, que declarava a ausencia de registro.
+ * - "A atestar" (`atestar`): o requisito depende de registro de gestao
+ *   (colecao pgrManagementRecords, Engenharia SST > 175 Gestao do PGR:
+ *   levantamento preliminar, consulta aos trabalhadores, integracao com o
+ *   PCMSO, analise de acidentes, data da ultima revisao, guarda e
+ *   disponibilidade). Com registro ativo completo do tipo certo, a secao
+ *   correspondente nao tem pendencia e o item sai "Atendido", sem o sufixo
+ *   de ausencia. Sem registro, ou com registro incompleto, sai "A atestar"
+ *   E como pendencia nomeada na 7.2 — nunca como "Atendido" por existir
+ *   paragrafo generico sobre o tema. Era assim que o checklist contradizia
+ *   a propria secao do levantamento preliminar, que declarava a ausencia
+ *   de registro. Pendencia de outra natureza na mesma secao (ex.: revisao
+ *   registrada e vencida) sai "Com pendencia", nao "A atestar": o registro
+ *   existe, o que falta e a revisao nova.
  */
 export const PGR_CHECKLIST: Array<{
   requisito: string;
@@ -151,7 +157,11 @@ export const PGR_CHECKLIST: Array<{
    * `norma`) ou hierarquia conferida acao por acao (idem).
    */
   secoes: string[];
-  /** Sem registro no sistema: "A atestar", com pendencia nomeada na 7.2. */
+  /**
+   * Sufixo de ausencia de registro de gestao. So aparece (com a situacao
+   * "A atestar") quando a secao correspondente esta sem registro completo;
+   * com o registro, o item sai "Atendido" e o sufixo sai do texto.
+   */
   atestar?: string;
 }> = [
   { requisito: 'PGR por estabelecimento, abrangendo todos os tipos de risco, inclusive psicossociais', norma: '1.5.3.1.1.1 e 1.5.3.1.4', onde: '1.3, 4', secoes: ['1.3'] },
@@ -177,3 +187,248 @@ export const PGR_CHECKLIST: Array<{
   { requisito: 'Contratadas: medidas no PGR ou programas da contratada, troca de informações nos dois sentidos e riscos de interação', norma: '1.5.8', onde: '6.5', secoes: ['6.5'] },
   { requisito: 'Prevenção e combate ao assédio sexual e às demais formas de violência (organizações obrigadas a constituir CIPA)', norma: '1.4.1.1', onde: '6.8', secoes: ['6.8'] }
 ];
+
+/**
+ * Registros de gestao do PGR (colecao pgrManagementRecords, tela
+ * Engenharia SST > 175 Gestao do PGR) e as regras que o gerador aplica
+ * sobre eles. Ficam aqui, puras e sem dependencia de desenho, para o PGR
+ * nao divergir de quem mais conferir completude — e para serem testaveis
+ * sem montar PDF.
+ *
+ * Um registro so sustenta a secao quando esta ATIVO, e do cliente, e da
+ * unidade do documento (ou sem unidade, valendo para o cliente inteiro),
+ * e esta COMPLETO para o seu `kind`. Registro incompleto nao derruba a
+ * pendencia: a secao nomeia o que falta e onde preencher.
+ */
+export type TipoRegistroGestaoPgr =
+  | 'LEVANTAMENTO_PRELIMINAR'
+  | 'INSPECAO'
+  | 'INTEGRACAO_PCMSO'
+  | 'ANALISE_ACIDENTE'
+  | 'CONSULTA_COMUNICACAO'
+  | 'REVISAO_AVALIACAO'
+  | 'GUARDA';
+
+/** Onde o usuario preenche o registro que falta. */
+export const ONDE_PREENCHER_GESTAO_PGR = 'Engenharia SST > 175 Gestão do PGR';
+
+/** Onde o usuario preenche os campos novos do risco. */
+export const ONDE_PREENCHER_RISCO = 'GHE & Inventário de Riscos (130)';
+
+/** Texto de um campo que pode vir string, lista de nomes ou numero. */
+export function textoDoCampoGestao(valor: any): string {
+  if (Array.isArray(valor)) {
+    return valor.map((v) => textoDoCampoGestao(v)).filter(Boolean).join(', ');
+  }
+  if (typeof valor === 'string') return valor.trim();
+  if (typeof valor === 'number' && Number.isFinite(valor)) return String(valor);
+  return '';
+}
+
+/** Data ISO (AAAA-MM-DD, com ou sem hora) de verdade, e nao texto qualquer. */
+function dataIsoValida(valor: any): boolean {
+  const texto = textoDoCampoGestao(valor).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
+  const [ano, mes, dia] = texto.split('-').map(Number);
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  return data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia;
+}
+
+function afirmativo(valor: any): boolean {
+  return valor === true || valor === 1
+    || (typeof valor === 'string' && /^(true|sim|1)$/i.test(valor.trim()));
+}
+
+/**
+ * O que falta para o registro sustentar a secao, em rotulos para a
+ * pendencia. Lista vazia = completo. Nas alternativas (dispensa do
+ * levantamento, ausencia de acidente), vale o caminho declarado ou o
+ * mais perto de fechar — nunca a soma dos dois.
+ */
+export function faltasDoRegistroGestao(kind: string, registro: any): string[] {
+  const r = registro || {};
+  const faltaTexto = (rotulo: string, valor: any) => (textoDoCampoGestao(valor) ? [] : [rotulo]);
+  const faltaData = (rotulo: string, valor: any) => (dataIsoValida(valor) ? [] : [rotulo]);
+
+  switch (kind) {
+    case 'LEVANTAMENTO_PRELIMINAR': {
+      if (textoDoCampoGestao(r.waiver_justification)) return [];
+      return [
+        ...faltaData('data de realização', r.performed_at),
+        ...faltaTexto('responsáveis', r.responsible_names),
+        ...(textoDoCampoGestao(r.description) || textoDoCampoGestao(r.details)
+          ? [] : ['descrição do levantamento (perigos eliminados/evitados e riscos evidentes)'])
+      ];
+    }
+    case 'INSPECAO':
+      return [
+        ...faltaTexto('forma das inspeções (descrição)', r.description),
+        ...faltaTexto('periodicidade', r.periodicity),
+        ...faltaTexto('responsável pelas inspeções', r.responsible_names)
+      ];
+    case 'INTEGRACAO_PCMSO':
+      return [
+        ...faltaData('data do PCMSO vigente considerado', r.pcmso_date),
+        ...faltaTexto('médico responsável pelo PCMSO', r.pcmso_physician_name),
+        ...faltaTexto('retorno de dados agregados de saúde', r.health_data_feedback)
+      ];
+    case 'ANALISE_ACIDENTE': {
+      const doEvento = [
+        ...faltaData('data do evento', r.event_date),
+        ...faltaTexto('descrição do evento', r.description),
+        ...faltaTexto('causas', r.causes),
+        ...faltaTexto('medidas decorrentes', r.resulting_measures)
+      ];
+      const daAusencia = [
+        ...(afirmativo(r.absence_declared) ? [] : ['declaração de ausência de ocorrência']),
+        ...faltaTexto('fonte consultada', r.source_consulted),
+        ...faltaData('início do período sem ocorrência', r.absence_period_start),
+        ...faltaData('fim do período sem ocorrência', r.absence_period_end)
+      ];
+      if (doEvento.length === 0 || daAusencia.length === 0) return [];
+      // Declarada a ausencia, e esse o caminho a completar; sem declaracao,
+      // nomeia o caminho mais perto de fechar.
+      if (afirmativo(r.absence_declared)) return daAusencia;
+      return doEvento.length <= daAusencia.length ? doEvento : daAusencia;
+    }
+    case 'CONSULTA_COMUNICACAO':
+      return [
+        ...faltaTexto('mecanismo de consulta', r.mechanism),
+        ...faltaData('data da consulta', r.performed_at),
+        ...faltaTexto('participantes', r.participants),
+        ...faltaData('data da comunicação do inventário e do plano', r.communication_date),
+        ...faltaTexto('meio da comunicação', r.communication_means)
+      ];
+    case 'REVISAO_AVALIACAO':
+      return [
+        ...faltaData('data da última revisão da avaliação', r.reviewed_at),
+        ...faltaTexto('hipótese que motivou a revisão', r.review_trigger)
+      ];
+    case 'GUARDA':
+      return [
+        ...faltaTexto('local de guarda', r.storage_location),
+        ...faltaTexto('forma de disponibilidade', r.availability_means),
+        ...faltaTexto('responsável pela guarda', r.custodian_name),
+        ...(afirmativo(r.history_retention_ack)
+          ? [] : ['ciência da guarda do histórico do inventário por 20 anos'])
+      ];
+    default:
+      return ['tipo de registro de gestão não reconhecido'];
+  }
+}
+
+export function registroGestaoCompleto(kind: string, registro: any): boolean {
+  return faltasDoRegistroGestao(kind, registro).length === 0;
+}
+
+/**
+ * Recorte da colecao inteira para este documento: cliente certo, ativo, e
+ * unidade vazia (vale para o cliente) ou igual a unidade do documento.
+ * Sem unidade do documento definida (varias unidades sem recorte), so o
+ * registro sem unidade sustenta a secao — registro de uma unidade nao
+ * atesta pelas outras.
+ */
+export function filtrarRegistrosGestaoPgr(
+  registros: any[] | undefined | null,
+  clientId: string,
+  unidadeDoDocumento?: string | null
+): any[] {
+  return (registros || []).filter((r: any) =>
+    r
+    && r.client_id === clientId
+    && r.status === 'ACTIVE'
+    && (!textoDoCampoGestao(r.client_unit_id)
+      || (Boolean(unidadeDoDocumento) && r.client_unit_id === unidadeDoDocumento))
+  );
+}
+
+/** Registros completos de um tipo, do recorte ja filtrado. */
+export function registrosGestaoCompletos(registrosDoDocumento: any[], kind: TipoRegistroGestaoPgr): any[] {
+  return (registrosDoDocumento || []).filter(
+    (r: any) => r?.kind === kind && registroGestaoCompleto(kind, r)
+  );
+}
+
+/**
+ * Ancora da proxima revisao periodica (subitem 1.5.4.4.6.1): a data da
+ * ultima revisao da avaliacao registrada (reviewed_at mais recente entre
+ * os registros REVISAO_AVALIACAO completos). Sem registro, o fallback
+ * declarado e a primeira emissao registrada do documento — reemitir o PDF
+ * nao reinicia o prazo em nenhum dos dois casos. Quem chama soma os 24
+ * meses na data-base devolvida.
+ */
+export function ancoraDaProximaRevisaoPgr(
+  registrosDoDocumento: any[],
+  primeiraEmissaoRegistrada: string | null
+): { base: string; origem: 'REVISAO_REGISTRADA' | 'PRIMEIRA_EMISSAO' } | null {
+  const revisoes = registrosGestaoCompletos(registrosDoDocumento, 'REVISAO_AVALIACAO')
+    .map((r: any) => textoDoCampoGestao(r.reviewed_at).slice(0, 10))
+    .sort();
+  const ultima = revisoes[revisoes.length - 1];
+  if (ultima) return { base: ultima, origem: 'REVISAO_REGISTRADA' };
+  if (primeiraEmissaoRegistrada) {
+    return { base: primeiraEmissaoRegistrada, origem: 'PRIMEIRA_EMISSAO' };
+  }
+  return null;
+}
+
+/**
+ * Justificativa individual do risco: exige as DUAS, severidade E
+ * probabilidade. Uma so nao explica a graduacao do outro eixo.
+ */
+export function justificativaDoRiscoCompleta(risco: any): boolean {
+  return Boolean(
+    textoDoCampoGestao(risco?.severity_justification)
+    && textoDoCampoGestao(risco?.probability_justification)
+  );
+}
+
+/**
+ * Medida administrativa completa: a medida registrada OU a fundamentacao
+ * de nao se aplicar nenhuma. Sem uma das duas, a alinea "f" fica sem o
+ * nivel administrativo da hierarquia — nem medida, nem decisao registrada.
+ */
+export function medidaAdministrativaCompleta(risco: any): boolean {
+  return Boolean(
+    textoDoCampoGestao(risco?.administrative_measures)
+    || textoDoCampoGestao(risco?.administrative_measures_na_reason)
+  );
+}
+
+/**
+ * Situacao de um item do checklist 7.1.
+ *
+ * "A atestar" e condicional: so quando a secao correspondente esta sem
+ * registro de gestao completo (`secoesSemRegistro`). Com o registro, o
+ * item sai "Atendido" e o sufixo de ausencia sai do texto. Pendencia de
+ * outra natureza na secao (revisao vencida, campo faltando) sai "Com
+ * pendência", sem o sufixo — o registro existe. A hierarquia sem acao
+ * aceita para conferir continua "A atestar" pelo caminho proprio
+ * (`hierarquiaSemAcao`), que nao depende de registro de gestao.
+ */
+export function situacaoDoItemChecklistPgr(
+  item: { secoes: string[]; atestar?: string },
+  contexto: {
+    secoesComPendencia: Set<string>;
+    secoesSemRegistro: Set<string>;
+    naoAplicavel?: boolean;
+    requisitoComPendencia?: boolean;
+    hierarquiaSemAcao?: boolean;
+  }
+): { situacao: 'Não aplicável' | 'A atestar' | 'Com pendência' | 'Atendido'; mostrarSufixoAtestar: boolean } {
+  if (contexto.naoAplicavel) {
+    return { situacao: 'Não aplicável', mostrarSufixoAtestar: false };
+  }
+  const semRegistro = Boolean(
+    item.atestar && item.secoes.some((sec) => contexto.secoesSemRegistro.has(sec))
+  );
+  if (semRegistro || contexto.hierarquiaSemAcao) {
+    return { situacao: 'A atestar', mostrarSufixoAtestar: semRegistro };
+  }
+  const pendente = Boolean(contexto.requisitoComPendencia)
+    || item.secoes.some((sec) => contexto.secoesComPendencia.has(sec));
+  return {
+    situacao: pendente ? 'Com pendência' : 'Atendido',
+    mostrarSufixoAtestar: false
+  };
+}

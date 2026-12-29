@@ -77,6 +77,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
     workAbsences,
     esocialEvents,
     pgrActionPlan = [],
+    pgrManagementRecords = [],
     generateESocialXmlPreview,
     transmitESocialEvent,
     examResults = [],
@@ -249,7 +250,10 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
         ergonomicAssessments: clientAeps,
         technicalProfessionals,
         technicalResponsibilities,
-        pgrActionPlan
+        pgrActionPlan,
+        // Registros de gestao (175 Gestao do PGR): colecao inteira, o
+        // gerador recorta cliente/unidade/status e confere completude.
+        registrosGestao: pgrManagementRecords
       });
       setSuccessToast(`PDF do PGR (NR-01) ${rotuloDaRevisao(revisao.numero)} gerado e emissão registrada!`);
     } else if (activeDocType === 'PGRTR') {

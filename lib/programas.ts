@@ -247,6 +247,17 @@ export function montarCatalogo({
           roles: ['ADMIN', 'SAUDE'],
         },
         {
+          id: 'pgr-management',
+          label: 'Gestão do PGR',
+          icon: ClipboardCheck,
+          code: '175',
+          hint: 'NR-01, item 1.5',
+          // Sem roles proprios, como os catalogos (070/075): e registro de
+          // gestao do programa (levantamento, inspecoes, consulta, guarda),
+          // nao resultado clinico. Quem entra na secao Engenharia SST entra
+          // aqui.
+        },
+        {
           id: 'occupational-risks-catalog',
           label: 'Catálogo de riscos',
           icon: AlertTriangle,
