@@ -1171,7 +1171,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
           <div className="border-b border-borda pb-4 flex justify-between items-start">
             <div>
               <span className="px-2.5 py-1 bg-amber-500/20 text-amber-800 text-xs font-bold rounded">
-                LAUDO TÉCNICO PERICIAL DE INSALUBRIDADE (NR-15 / ART. 189 A 192 CLT)
+                LAUDO DE INSALUBRIDADE (NR-15) — MINUTA
               </span>
               <h2 className="text-lg font-bold text-tinta mt-2">
                 Avaliação de Limites de Tolerância & Adicionais Trabalhistas (10%, 20% e 40%)
@@ -1227,7 +1227,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
           <div className="border-b border-borda pb-4 flex justify-between items-start">
             <div>
               <span className="px-2.5 py-1 bg-rose-500/20 text-rose-800 text-xs font-bold rounded">
-                LAUDO TÉCNICO PERICIAL DE PERICULOSIDADE (NR-16 / ART. 193 DA CLT)
+                LAUDO DE PERICULOSIDADE (NR-16) — MINUTA
               </span>
               <h2 className="text-lg font-bold text-tinta mt-2">
                 Atividades e Operações Perigosas com Adicional de 30% sobre o Salário Base

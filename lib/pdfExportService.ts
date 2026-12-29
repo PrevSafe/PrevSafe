@@ -25,7 +25,7 @@ import { formatDate } from '@/lib/utils';
 import { DECLARACAO_DE_INTEGRIDADE } from '@/lib/documentoHash';
 import { paraWinAnsi } from '@/lib/propostaPdf';
 import { localEDataDaOS } from '@/lib/ordemDeServico';
-import { ANEXOS_NR16, montarCorpoInsalubridade, montarCorpoPericulosidade, ehFatorErgonomico, ehRiscoDeAcidente } from '@/lib/laudoDados';
+import { montarCorpoInsalubridade, montarCorpoPericulosidade, ehFatorErgonomico, ehRiscoDeAcidente } from '@/lib/laudoDados';
 import type { CorpoLaudo } from '@/lib/laudoDados';
 import { dataDeHoje, somarMesesISO, dataDoRegistro, dataHoraDoRegistro } from '@/lib/datas';
 import { formatarCPF } from '@/lib/validacoesBr';
@@ -8983,12 +8983,34 @@ export function exportLTCATDocumentPdf({
       'até o inventário ser concluído.'
     );
   }
+  if (agentes.length > 0) {
+    // Art. 276, XII: a data da REALIZACAO da avaliacao ambiental. O cadastro
+    // nao tem esse campo; emissao nao substitui coleta (quebra o vinculo com
+    // PPP/S-2240 e o art. 279). Pendencia dura: LTCAT sai minuta ate existir.
+    pendencias.push(
+      'Data da avaliação ambiental não registrada (IN PRES/INSS 128/2022, art. 276, XII): ' +
+      'o cadastro não guarda a data da coleta, e a data de emissão não a substitui.'
+    );
+    pendencias.push(
+      'Metodologia estruturada incompleta: equipamento (modelo/nº de série), calibração, ' +
+      'estratégia de amostragem e avaliador da coleta não são campos do cadastro (art. 276, VIII).'
+    );
+  }
   agentes.forEach(({ ghe, risco: r }) => {
     const onde = `"${r.agent_name}" (${ghe.code || ghe.name || 'GHE'})`;
     if (!r.generating_source?.trim()) pendencias.push(`Fonte geradora não registrada para ${onde}.`);
     if (!r.propagation_path?.trim()) pendencias.push(`Via de exposição não registrada para ${onde}.`);
+    if (!r.operational_situation?.length) {
+      pendencias.push(`Periodicidade/tempo de exposição não registrados para ${onde} (art. 276, VII).`);
+    }
     if (r.evaluation_type === 'QUANTITATIVA' && !r.measurement_methodology?.trim()) {
-      pendencias.push(`Metodologia/equipamento de medição não registrados para ${onde}.`);
+      pendencias.push(`Metodologia de medição não registrada para ${onde}.`);
+    }
+    if (r.epc_implemented && r.epc_effective) {
+      pendencias.push(`Eficácia do EPC apenas declarada no cadastro, sem evidência anexada, para ${onde} (Lei 8.213/91, art. 58, § 2º).`);
+    }
+    if ((r.epis || []).some((e: any) => e?.is_effective)) {
+      pendencias.push(`Eficácia de EPI apenas declarada no cadastro, sem evidência anexada, para ${onde} (Lei 8.213/91, art. 58, § 2º).`);
     }
     if (!r.ltcat_technical_conclusion?.trim()) {
       pendencias.push(`Conclusão técnica não registrada para ${onde}: o laudo não conclui por conta própria.`);
@@ -9012,7 +9034,7 @@ export function exportLTCATDocumentPdf({
   doc.setTextColor(148, 163, 184);
   doc.text(
     minuta
-      ? 'MINUTA DE LTCAT — COM PENDÊNCIAS (SEÇÃO 6)'
+      ? 'MINUTA DE LTCAT — COM PENDÊNCIAS (SEÇÃO 5)'
       : 'LAUDO TÉCNICO DAS CONDIÇÕES AMBIENTAIS DO TRABALHO (LTCAT)',
     margin, 18
   );
@@ -9033,7 +9055,7 @@ export function exportLTCATDocumentPdf({
     doc.setFontSize(8.5);
     doc.setFont('helvetica', 'bold');
     doc.text(
-      `MINUTA — ${pendencias.length} pendência(s) na seção 6. Não assine nem entregue como LTCAT concluído.`,
+      `MINUTA — ${pendencias.length} pendência(s) na seção 5. Não assine nem entregue como LTCAT concluído.`,
       pageWidth / 2, y + 7.5, { align: 'center' }
     );
     y += 16;
@@ -9062,11 +9084,10 @@ export function exportLTCATDocumentPdf({
     ['Inscrição', clientDocumentLine(client)],
     ['Endereço', [client.address, client.neighborhood, client.city, client.state]
       .filter(Boolean).join(', ') || falta('endereço do estabelecimento')],
-    ['Caráter do laudo', 'Coletivo — por Grupo Homogêneo de Exposição (GHE), abrangendo os trabalhadores dos cargos nele agrupados'],
+    ['Caráter do laudo', 'Coletivo, por Grupo Homogêneo de Exposição (GHE) conforme agrupamento registrado; homogeneidade de setor/funções não conferida pelo sistema'],
     ['Responsável técnico', assinatura.linha],
-    ['Data de emissão', formatDate(emissao)],
-    ['Fundamentação', 'Lei 8.213/91, art. 58; Decreto 3.048/1999, Anexo IV; IN PRES/INSS nº 128/2022, art. 276; Tabela 24 do eSocial'],
-    ['Finalidade', 'Caracterização de exposição a agentes nocivos para aposentadoria especial, lastro do evento S-2240 do eSocial e do PPP eletrônico']
+    ['Data da avaliação ambiental', falta('data da coleta — art. 276, XII (ver pendências)')],
+    ['Data de emissão', formatDate(emissao)]
   ]);
 
   // ---- 2. Caracterizacao dos ambientes e atividades, por GHE
@@ -9074,6 +9095,9 @@ export function exportLTCATDocumentPdf({
   secao('2. CARACTERIZAÇÃO DOS AMBIENTES E DAS ATIVIDADES', ghesComAgente.length > 0
     ? ghesComAgente.flatMap((ghe: any) => [
         [`${ghe.code || 'GHE'} — ${ghe.name || ''}`, ghe.environment_description?.trim() || falta('descrição do ambiente de trabalho')],
+        ['Setor(es) / funções', (ghe.sector_ids?.length || ghe.job_ids?.length)
+          ? `${ghe.sector_ids?.length || 0} setor(es) e ${ghe.job_ids?.length || 0} função(ões) vinculados ao GHE no cadastro (nomes no cadastro de setores/cargos)`
+          : falta('setor e funções do grupo — art. 276, III')],
         ['Atividades', ghe.description?.trim() || falta('descrição das atividades do grupo')],
         ['Jornada', ghe.work_schedule_description?.trim() || falta('jornada e turnos')],
         ['Trabalhadores expostos', ghe.total_exposed_workers
@@ -9105,12 +9129,12 @@ export function exportLTCATDocumentPdf({
               ].filter(Boolean).join('\n')
             : 'Qualitativa — sem medição registrada'],
           ['Medidas de controle (EPC)', r.epc_implemented
-            ? `${r.epc_description?.trim() || 'EPC implantado, sem descrição'}${r.epc_effective ? ' (eficácia aferida)' : ' (eficácia não aferida)'}`
+            ? `${r.epc_description?.trim() || 'EPC implantado, sem descrição'}${r.epc_effective ? ' (eficácia declarada no cadastro, sem evidência anexada)' : ' (eficácia não aferida)'}`
             : 'Nenhum EPC registrado para este agente'],
           ['EPI', r.epi_required
             ? (epis.length > 0
                 ? epis.map((e: any) =>
-                    `${e.epi_name || 'EPI'} (CA ${e.ca_number}) — ${e.is_effective ? 'eficácia comprovada' : 'eficácia não comprovada'}`
+                    `${e.epi_name || 'EPI'} (CA ${e.ca_number}) — ${e.is_effective ? 'eficácia declarada no cadastro, sem evidência anexada' : 'eficácia não comprovada'}`
                   ).join('\n')
                 : falta('EPI exigido sem CA registrado'))
             : 'EPI não exigido para este agente'],
@@ -9126,13 +9150,15 @@ export function exportLTCATDocumentPdf({
     ghe.name?.trim() || 'GHE sem identificação',
     `${nomeOficial} (${codigo})`,
     r.measured_value ? `${r.measured_value} ${r.measurement_unit || ''}`.trim() : 'Qualitativa',
-    r.special_retirement_applies
-      ? (r.gfip_code
-          ? `SIM — Código GFIP ${r.gfip_code}`
-          : 'SIM, MAS CÓDIGO GFIP NÃO CLASSIFICADO — enquadramento incompleto')
-      : 'NÃO ENSEJA APOSENTADORIA ESPECIAL',
+    !r.ltcat_technical_conclusion?.trim()
+      ? 'PENDENTE DE CONCLUSÃO DO RESPONSÁVEL'
+      : r.special_retirement_applies
+        ? (r.gfip_code
+            ? `SIM — Código GFIP ${r.gfip_code}`
+            : 'SIM, MAS CÓDIGO GFIP NÃO CLASSIFICADO — enquadramento incompleto')
+        : 'NÃO ENSEJA APOSENTADORIA ESPECIAL',
     r.epi_required
-      ? (r.epis?.some((e: any) => e?.is_effective) ? 'EPI com CA declarado eficaz' : 'EPI exigido, eficácia não confirmada')
+      ? (r.epis?.some((e: any) => e?.is_effective) ? 'EPI com eficácia declarada, sem evidência' : 'EPI exigido, eficácia não confirmada')
       : 'EPI não exigido'
   ]);
   autoTable(doc, {
@@ -9152,45 +9178,24 @@ export function exportLTCATDocumentPdf({
   });
   y = (doc as any).lastAutoTable.finalY + 6;
 
-  // ---- 5. Prancha de exposicao (mesmos agentes da conclusao)
-  if (agentes.length > 0) {
-    if (y + 100 > pageHeight - 20) { doc.addPage(); y = 24; }
-    autoTable(doc, {
-      startY: y,
-      margin: { left: margin, right: margin },
-      theme: 'grid',
-      head: [[{
-        content: '5. PERFIL DE EXPOSIÇÃO — MEDIÇÃO CONTRA O LIMITE DE TOLERÂNCIA',
-        styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 }
-      }]],
-      body: []
-    });
-    const prancha = desenharPranchaExposicao(doc, agentes.map((a) => a.risco), {
-      topo: (doc as any).lastAutoTable.finalY + 8,
-      margem: margin,
-      largura: pageWidth - margin * 2
-    });
-    y = (doc as any).lastAutoTable.finalY + 8 + prancha.altura + 6;
-  }
-
-  // ---- 6. Pendencias
-  secao('6. PENDÊNCIAS', pendencias.length > 0
+  // ---- 5. Pendencias (prancha grafica removida na Modelos-3: nao pedida pela IN)
+  secao('5. PENDÊNCIAS', pendencias.length > 0
     ? pendencias.map((p, i) => [`${i + 1}`, p])
     : [['—', 'Nenhuma pendência registrada na emissão.']]);
 
-  // ---- 7. Assinatura e data
+  // ---- 6. Assinatura e data
   if (y + 42 > pageHeight - 16) { doc.addPage(); y = 24; }
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(9);
   doc.setFont('helvetica', 'bold');
-  doc.text('7. RESPONSABILIDADE TÉCNICA', margin, y);
+  doc.text('6. RESPONSABILIDADE TÉCNICA', margin, y);
   y += 6;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.text(
     minuta
       ? 'Minuta gerada pelo sistema a partir do inventário de riscos. Só vira LTCAT após sanadas ' +
-        'as pendências da seção 6 e assinado pelo responsável técnico.'
+        'as pendências da seção 5 e assinado pelo responsável técnico.'
       : 'Laudo elaborado a partir da avaliação das condições ambientais registradas no inventário ' +
         'de riscos do estabelecimento.',
     margin, y, { maxWidth: pageWidth - margin * 2 }
@@ -9212,15 +9217,18 @@ export function exportLTCATDocumentPdf({
 }
 
 /**
- * Blocos finais comuns aos dois laudos periciais: pendencias e conclusao.
- *
- * A conclusao nunca e montada aqui - ela chega pronta de `montarCorpoLaudo*`,
- * que so afirma o que o inventario sustenta. Esta funcao apenas desenha.
+ * Blocos finais dos laudos NR-15/NR-16: pendencias, conclusao em tres
+ * estados (lib/laudoDados.ts) e assinatura datada. Modelos-3: sem
+ * titulo "pericial" sem pericia registrada, sem subtitulo/amparo
+ * boilerplate, com minuta em faixa e bloco de assinatura.
  */
-function renderBlocosPericiais(
+function renderBlocosLaudo(
   doc: jsPDF,
   corpo: CorpoLaudo,
-  opts: { margin: number; startY: number; tituloConclusao: string; corTitulo: [number, number, number] }
+  opts: {
+    margin: number; startY: number; corTitulo: [number, number, number];
+    assinatura: { nome?: string; linha: string }; emissao: string;
+  }
 ) {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -9233,12 +9241,10 @@ function renderBlocosPericiais(
       curY = 20;
     }
   };
-
   const escreverParagrafo = (texto: string, tamanho: number, estilo: 'normal' | 'bold' | 'italic') => {
     doc.setFont('helvetica', estilo);
     doc.setFontSize(tamanho);
-    const linhas = doc.splitTextToSize(texto, larguraUtil);
-    for (const linha of linhas) {
+    for (const linha of doc.splitTextToSize(texto, larguraUtil)) {
       quebrarSePreciso(5);
       doc.text(linha, opts.margin, curY);
       curY += tamanho * 0.5 + 0.7;
@@ -9249,33 +9255,31 @@ function renderBlocosPericiais(
   if (corpo.pendencias.length > 0) {
     quebrarSePreciso(16);
     doc.setTextColor(180, 83, 9);
-    escreverParagrafo('PENDÊNCIAS E LIMITAÇÕES DESTA AVALIAÇÃO', 8.5, 'bold');
+    escreverParagrafo('PENDÊNCIAS', 8.5, 'bold');
     doc.setTextColor(120, 53, 15);
-    corpo.pendencias.forEach(p => escreverParagrafo(`• ${p}`, 7.5, 'normal'));
+    corpo.pendencias.forEach((pend) => escreverParagrafo(`• ${pend}`, 7.5, 'normal'));
     curY += 2;
   }
 
   quebrarSePreciso(16);
   doc.setTextColor(opts.corTitulo[0], opts.corTitulo[1], opts.corTitulo[2]);
-  escreverParagrafo(opts.tituloConclusao, 9, 'bold');
+  escreverParagrafo('CONCLUSÃO', 9, 'bold');
   doc.setTextColor(15, 23, 42);
-  corpo.conclusao.forEach(p => escreverParagrafo(p, 8, 'normal'));
+  corpo.conclusao.forEach((par) => escreverParagrafo(par, 8, 'normal'));
 
-  return curY;
+  quebrarSePreciso(30);
+  curY += 8;
+  doc.setDrawColor(15, 23, 42);
+  doc.line(opts.margin, curY, opts.margin + 80, curY);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'normal');
+  doc.text(opts.assinatura.nome || 'Responsável técnico não informado', opts.margin, curY + 5);
+  doc.text(opts.assinatura.linha, opts.margin, curY + 10);
+  doc.text(`Data de emissão: ${formatDate(opts.emissao)}`, opts.margin + 95, curY + 5);
+  return curY + 14;
 }
 
-/**
- * Export full Laudo de Insalubridade (NR-15)
- */
-export function exportInsalubridadeLaudoPdf({
-  client,
-  organization,
-  risks = [],
-  ghes = [],
-  employees = [],
-  technicalProfessionals = [],
-  technicalResponsibilities = []
-}: {
+interface LaudoPdfArgs {
   client: Client;
   organization: Organization;
   risks: any[];
@@ -9283,10 +9287,32 @@ export function exportInsalubridadeLaudoPdf({
   employees: Employee[];
   technicalProfessionals?: TechnicalProfessional[];
   technicalResponsibilities?: TechnicalResponsibility[];
-}) {
+  retornarBytes?: boolean;
+}
+
+function exportLaudoPdf(
+  args: LaudoPdfArgs,
+  cfg: {
+    papel: 'LAUDO_INSALUBRIDADE' | 'LAUDO_PERICULOSIDADE';
+    titulo: string;
+    cabecalhoDireito: string;
+    cor: [number, number, number];
+    corCabecalhoTabela: [number, number, number];
+    secaoTabela: string;
+    colunas: string[];
+    corpo: CorpoLaudo;
+    arquivoBase: string;
+  }
+): PdfGerado | void {
+  const { client, organization, technicalProfessionals = [], technicalResponsibilities = [] } = args;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 14;
+  const emissao = dataDeHoje();
+  const assinatura = assinaturaDoCliente(
+    cfg.papel, client, organization, emissao, technicalProfessionals, technicalResponsibilities
+  );
+  const minuta = cfg.corpo.minuta;
 
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, pageWidth, 28, 'F');
@@ -9297,218 +9323,115 @@ export function exportInsalubridadeLaudoPdf({
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('LAUDO TÉCNICO PERICIAL DE INSALUBRIDADE (NR-15 / ART. 189 A 192 CLT)', margin, 18);
+  doc.text(minuta ? `MINUTA — ${cfg.titulo}` : cfg.titulo, margin, 18);
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.text(`AVALIAÇÃO TRABALHISTA CLT`, pageWidth - margin, 12, { align: 'right' });
-  doc.setFillColor(245, 158, 11); // amber-500
+  doc.text(cfg.cabecalhoDireito, pageWidth - margin, 12, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.text(`Emissão: ${formatDate(emissao)}`, pageWidth - margin, 18, { align: 'right' });
+  doc.setFillColor(cfg.cor[0], cfg.cor[1], cfg.cor[2]);
   doc.rect(0, 28, pageWidth, 2, 'F');
 
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(margin, 34, pageWidth - (margin * 2), 14, 2, 2, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.text('LAUDO DE CARACTERIZAÇÃO E DESCARACTERIZAÇÃO DE INSALUBRIDADE (NR-15)', pageWidth / 2, 41, { align: 'center' });
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Avaliação pericial de Limites de Tolerância (Anexos 1 a 14 da NR-15) e Adicionais de 10%, 20% e 40%', pageWidth / 2, 45.5, { align: 'center' });
+  let y = 34;
+  if (minuta) {
+    doc.setFillColor(254, 243, 199);
+    doc.roundedRect(margin, y, pageWidth - margin * 2, 12, 2, 2, 'F');
+    doc.setTextColor(146, 64, 14);
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'bold');
+    doc.text(
+      'MINUTA — conclusões inconclusivas estão nomeadas como tal. Não assine nem entregue como laudo concluído.',
+      pageWidth / 2, y + 7.5, { align: 'center' }
+    );
+    y += 16;
+  }
 
   autoTable(doc, {
-    startY: 52,
+    startY: y,
     margin: { left: margin, right: margin },
     theme: 'grid',
-    head: [[
-      { content: '1. DADOS DA EMPRESA E RESPONSÁVEL TÉCNICO PELO LAUDO', colSpan: 4, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
-    ]],
+    head: [[{
+      content: '1. IDENTIFICAÇÃO', colSpan: 4,
+      styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 }
+    }]],
     body: [
       [
-        { content: 'Empresa:', styles: { fontStyle: 'bold', cellWidth: 26 } },
-        { content: client.legal_name || client.trade_name },
-        { content: 'CNPJ:', styles: { fontStyle: 'bold', cellWidth: 26 } },
+        { content: 'Empresa:', styles: { fontStyle: 'bold', cellWidth: 30 } },
+        { content: client.legal_name || client.trade_name || 'NÃO INFORMADO' },
+        { content: 'Inscrição:', styles: { fontStyle: 'bold', cellWidth: 30 } },
         { content: clientDocumentLine(client) }
       ],
       [
-        { content: 'Perito Responsável:', styles: { fontStyle: 'bold' } },
-        { content: assinaturaDoCliente('LAUDO_INSALUBRIDADE', client, organization, dataDeHoje(), technicalProfessionals, technicalResponsibilities).linha },
-        { content: 'Amparo Legal:', styles: { fontStyle: 'bold' } },
-        { content: 'Artigos 189 a 192 da CLT e NR-15 do Ministério do Trabalho' }
+        { content: 'Responsável técnico:', styles: { fontStyle: 'bold' } },
+        { content: assinatura.linha },
+        { content: 'Data da inspeção/avaliação:', styles: { fontStyle: 'bold' } },
+        { content: 'NÃO INFORMADA — não registrada no cadastro (ver pendências)' }
       ]
     ],
     styles: { fontSize: 7.2, cellPadding: 2 }
   });
 
-  const curY = (doc as any).lastAutoTable.finalY + 6;
-
-  // Corpo do laudo montado sobre o inventario real do cliente. Antes eram tres
-  // linhas escritas no codigo - inclusive uma que concluia "INSALUBRE GRAU
-  // MAXIMO (40%)" para toda e qualquer empresa que gerasse este PDF.
-  const corpo = montarCorpoInsalubridade(risks, ghes);
-
   autoTable(doc, {
-    startY: curY,
+    startY: (doc as any).lastAutoTable.finalY + 6,
     margin: { left: margin, right: margin },
     theme: 'grid',
-    head: [[
-      { content: '2. ENQUADRAMENTO POR ANEXO DA NR-15 A PARTIR DO INVENTÁRIO DE RISCOS REGISTRADO', colSpan: 5, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
-    ], [
-      'GHE / Posto', 'Agente avaliado', 'Anexo NR-15 registrado', 'Avaliação / Limite de tolerância', 'Conclusão / Adicional'
-    ]],
-    body: corpo.linhas.length > 0 ? corpo.linhas : [
-      [{
-        content:
-          'INVENTÁRIO DE RISCOS VAZIO — nenhum agente foi periciado. Veja a conclusão abaixo.',
-        colSpan: 5,
-        styles: { textColor: [180, 83, 9], fontStyle: 'bold' }
-      }]
-    ],
+    head: [[{
+      content: cfg.secaoTabela, colSpan: 5,
+      styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 }
+    }], cfg.colunas],
+    body: cfg.corpo.linhas.length > 0 ? cfg.corpo.linhas : [[{
+      content: 'Nenhum agente enquadrável consta do inventário registrado. Veja pendências e conclusão.',
+      colSpan: 5, styles: { textColor: [180, 83, 9], fontStyle: 'bold' }
+    }]],
     styles: { fontSize: 6.8, cellPadding: 2.2, overflow: 'linebreak' },
-    headStyles: { fillColor: [217, 119, 6], textColor: [255, 255, 255], fontStyle: 'bold' },
+    headStyles: { fillColor: cfg.corCabecalhoTabela, textColor: [255, 255, 255], fontStyle: 'bold' },
     columnStyles: { 0: { cellWidth: 28 }, 2: { cellWidth: 32 }, 3: { cellWidth: 38 } }
   });
 
-  renderBlocosPericiais(doc, corpo, {
+  renderBlocosLaudo(doc, cfg.corpo, {
     margin,
     startY: (doc as any).lastAutoTable.finalY + 8,
-    tituloConclusao: '3. CONCLUSÃO PERICIAL',
-    corTitulo: [180, 83, 9]
+    corTitulo: cfg.cor,
+    assinatura,
+    emissao
   });
 
   applyPageNumbers(doc);
-  doc.save(`laudo-insalubridade-nr15-${(client.trade_name || client.legal_name || 'empresa').replace(/\s+/g, '_').toLowerCase()}.pdf`);
-}
-
-/**
- * Export full Laudo de Periculosidade (NR-16)
- */
-export function exportPericulosidadeLaudoPdf({
-  client,
-  organization,
-  risks = [],
-  ghes = [],
-  employees = [],
-  technicalProfessionals = [],
-  technicalResponsibilities = []
-}: {
-  client: Client;
-  organization: Organization;
-  risks: any[];
-  ghes: any[];
-  employees: Employee[];
-  technicalProfessionals?: TechnicalProfessional[];
-  technicalResponsibilities?: TechnicalResponsibility[];
-}) {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 14;
-
-  doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, pageWidth, 28, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(13);
-  doc.setFont('helvetica', 'bold');
-  doc.text(organization.name || 'PREVSAFE SST', margin, 12);
-  doc.setFontSize(8.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(148, 163, 184);
-  doc.text('LAUDO TÉCNICO PERICIAL DE PERICULOSIDADE (NR-16 / ART. 193 DA CLT)', margin, 18);
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  // O cabecalho anunciava "ADICIONAL DE 30% CLT" em todas as paginas, antes de
-  // qualquer analise. O titulo do documento nao pode antecipar a conclusao.
-  doc.text(`ART. 193 DA CLT`, pageWidth - margin, 12, { align: 'right' });
-  doc.setFillColor(239, 68, 68); // red-500
-  doc.rect(0, 28, pageWidth, 2, 'F');
-
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(margin, 34, pageWidth - (margin * 2), 14, 2, 2, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.text('LAUDO PERICIAL DE ATIVIDADES E OPERAÇÕES PERIGOSAS (NR-16)', pageWidth / 2, 41, { align: 'center' });
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Avaliação conforme Artigo 193 da CLT, Portaria MTE nº 3.214/78 e NR-16 (Inflamáveis, Explosivos, Energia, Radiações)', pageWidth / 2, 45.5, { align: 'center' });
-
-  autoTable(doc, {
-    startY: 52,
-    margin: { left: margin, right: margin },
-    theme: 'grid',
-    head: [[
-      { content: '1. DADOS DA EMPRESA E RESPONSABILIDADE TÉCNICA', colSpan: 4, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
-    ]],
-    body: [
-      [
-        { content: 'Empresa:', styles: { fontStyle: 'bold', cellWidth: 26 } },
-        { content: client.legal_name || client.trade_name },
-        { content: 'CNPJ:', styles: { fontStyle: 'bold', cellWidth: 26 } },
-        { content: clientDocumentLine(client) }
-      ],
-      [
-        { content: 'Perito Responsável:', styles: { fontStyle: 'bold' } },
-        { content: assinaturaDoCliente('LAUDO_PERICULOSIDADE', client, organization, dataDeHoje(), technicalProfessionals, technicalResponsibilities).linha },
-        { content: 'Amparo Legal:', styles: { fontStyle: 'bold' } },
-        { content: 'Artigo 193 da CLT e Anexos 1 a 5 da NR-16' }
-      ]
-    ],
-    styles: { fontSize: 7.2, cellPadding: 2 }
-  });
-
-  const curY = (doc as any).lastAutoTable.finalY + 6;
-
-  // Aqui estava o pior caso do arquivo: tres linhas fixas que concluiam
-  // "PERICULOSO (Gera Adicional de 30% sobre o salario-base)" para qualquer
-  // empresa - uma clinica de fisioterapia recebia a mesma cabine primaria e o
-  // mesmo tanque de inflamaveis de uma subestacao. Agora o corpo vem do
-  // inventario de riscos do proprio cliente.
-  const corpo = montarCorpoPericulosidade(risks, ghes);
-
-  autoTable(doc, {
-    startY: curY,
-    margin: { left: margin, right: margin },
-    theme: 'grid',
-    head: [[
-      { content: '2. CONFRONTO DO INVENTÁRIO DE RISCOS REGISTRADO COM OS ANEXOS DA NR-16', colSpan: 5, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
-    ], [
-      'GHE / Posto', 'Agente / Operação', 'Anexo NR-16 registrado', 'Fonte geradora / Local', 'Conclusão'
-    ]],
-    body: corpo.linhas.length > 0 ? corpo.linhas : [
-      [{
-        content:
-          'INVENTÁRIO DE RISCOS VAZIO — nenhuma atividade ou operação foi periciada. Veja a conclusão abaixo.',
-        colSpan: 5,
-        styles: { textColor: [180, 83, 9], fontStyle: 'bold' }
-      }]
-    ],
-    styles: { fontSize: 6.8, cellPadding: 2.2, overflow: 'linebreak' },
-    headStyles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: 'bold' },
-    columnStyles: { 0: { cellWidth: 28 }, 2: { cellWidth: 34 }, 3: { cellWidth: 32 } }
-  });
-
-  let laudoY = (doc as any).lastAutoTable.finalY + 5;
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(6.5);
-  doc.setTextColor(100, 116, 139);
-  const refLinhas = doc.splitTextToSize(ANEXOS_NR16, pageWidth - margin * 2);
-  for (const linha of refLinhas) {
-    doc.text(linha, margin, laudoY);
-    laudoY += 3.2;
+  const arquivo = `${minuta ? 'minuta-' : ''}${cfg.arquivoBase}-${(client.trade_name || client.legal_name || 'empresa').replace(/\s+/g, '_').toLowerCase()}.pdf`;
+  if (args.retornarBytes) {
+    return { bytes: new Uint8Array(doc.output('arraybuffer')), arquivo };
   }
-
-  renderBlocosPericiais(doc, corpo, {
-    margin,
-    startY: laudoY + 5,
-    tituloConclusao: '3. CONCLUSÃO PERICIAL',
-    corTitulo: [185, 28, 28]
-  });
-
-  applyPageNumbers(doc);
-  doc.save(`laudo-periculosidade-nr16-${(client.trade_name || client.legal_name || 'empresa').replace(/\s+/g, '_').toLowerCase()}.pdf`);
+  doc.save(arquivo);
 }
 
+export function exportInsalubridadeLaudoPdf(args: LaudoPdfArgs): PdfGerado | void {
+  return exportLaudoPdf(args, {
+    papel: 'LAUDO_INSALUBRIDADE',
+    titulo: 'LAUDO DE INSALUBRIDADE (NR-15)',
+    cabecalhoDireito: 'CLT, ARTS. 189 A 192',
+    cor: [245, 158, 11],
+    corCabecalhoTabela: [217, 119, 6],
+    secaoTabela: '2. AGENTES POR ANEXO DA NR-15 — PROVA E CONCLUSÃO POR AGENTE',
+    colunas: ['GHE / Posto', 'Agente avaliado', 'Anexo NR-15 registrado', 'Avaliação / Limite de tolerância', 'Conclusão'],
+    corpo: montarCorpoInsalubridade(args.risks || [], args.ghes || []),
+    arquivoBase: 'laudo-insalubridade-nr15'
+  });
+}
 
+export function exportPericulosidadeLaudoPdf(args: LaudoPdfArgs): PdfGerado | void {
+  return exportLaudoPdf(args, {
+    papel: 'LAUDO_PERICULOSIDADE',
+    titulo: 'LAUDO DE PERICULOSIDADE (NR-16)',
+    cabecalhoDireito: 'CLT, ART. 193',
+    cor: [239, 68, 68],
+    corCabecalhoTabela: [220, 38, 38],
+    secaoTabela: '2. ATIVIDADES E OPERAÇÕES POR ANEXO DA NR-16 — CONCLUSÃO POR ITEM',
+    colunas: ['GHE / Posto', 'Agente / Operação', 'Anexo NR-16 registrado', 'Fonte geradora / Local', 'Conclusão'],
+    corpo: montarCorpoPericulosidade(args.risks || [], args.ghes || []),
+    arquivoBase: 'laudo-periculosidade-nr16'
+  });
+}
 
 /**
  * Exporta o contrato em PDF, com a minuta gravada no proprio contrato.
@@ -10003,18 +9926,18 @@ export function exportASODocumentPdf({
 }
 
 /**
- * PPP em papel, para periodos anteriores a 01/01/2023.
+ * PPP em papel, periodo anterior a 01/01/2023 - Anexo XVII da
+ * IN PRES/INSS 128/2022 (redacao da IN 133/2022), campos 1 a 18.
  *
- * Desde 2023 o PPP e eletronico, alimentado pelo S-2240 (IN PRES/INSS
- * 128/2022, art. 281). Para o periodo anterior, o formulario em papel
- * (Anexo XVII da IN 128/2022) continua sendo o documento que o
- * trabalhador apresenta. Auditoria 28/12/2026, Fase 3: nao havia gerador.
- *
- * HONESTIDADE DO DADO: os registros ambientais saem do inventario ATUAL.
- * O PPP do periodo pre-2023 deve refletir os LTCATs da epoca; por isso o
- * documento nasce com pendencia de conferencia e sai como MINUTA ate o
- * responsavel confirmar que o inventario atual representa o periodo -
- * ou corrigir os dados. Campo sem dado vira pendencia, nunca invencao.
+ * MODELOS-3: antes era um resumo em 3 secoes que fechava com
+ * declaracao "sob as penas da lei" sobre o inventario ATUAL. Agora
+ * reproduz o formulario campo a campo; o que o cadastro nao guarda
+ * (periodos historicos, CAT, regime de revezamento, BR/PDH, 15.9
+ * completo, responsavel por periodo, representante legal) sai como
+ * NAO INFORMADO + pendencia, e a declaracao final NAO imprime
+ * enquanto nao houver confirmacao registrada de conferencia contra
+ * os LTCATs da epoca - campo que ainda nao existe no sistema. Logo,
+ * hoje o PPP sempre sai MINUTA DE CONFERENCIA, declarado no titulo.
  */
 export function exportPPPPapelPdf({
   client,
@@ -10023,7 +9946,8 @@ export function exportPPPPapelPdf({
   risks = [],
   ghes = [],
   technicalProfessionals = [],
-  technicalResponsibilities = []
+  technicalResponsibilities = [],
+  retornarBytes = false
 }: {
   client: Client;
   organization: Organization;
@@ -10032,7 +9956,8 @@ export function exportPPPPapelPdf({
   ghes?: any[];
   technicalProfessionals?: TechnicalProfessional[];
   technicalResponsibilities?: TechnicalResponsibility[];
-}) {
+  retornarBytes?: boolean;
+}): PdfGerado | void {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 14;
@@ -10040,14 +9965,22 @@ export function exportPPPPapelPdf({
   const assinatura = assinaturaDoCliente(
     'LTCAT_RESP', client, organization, emissao, technicalProfessionals, technicalResponsibilities
   );
+  const falta = (t: string) => `NÃO INFORMADO — ${t}`;
 
   const pendencias: string[] = [
-    'Conferir os registros ambientais contra os LTCATs do período anterior a 01/01/2023: ' +
-    'este formulário foi montado a partir do inventário atual, que pode não representar a época.'
+    'Conferência contra os LTCATs do período anterior a 01/01/2023 não registrada: ' +
+    'os registros ambientais abaixo vêm do inventário atual. Sem confirmação registrada ' +
+    '(quem conferiu, quando, contra quais LTCATs), este documento é minuta de conferência ' +
+    'e a declaração de fidelidade não é impressa.'
   ];
   if (assinatura.pendencia) pendencias.push(assinatura.pendencia);
-  if (!employee?.cpf?.trim()) pendencias.push('CPF do trabalhador não cadastrado.');
-  if (!employee?.admission_date) pendencias.push('Data de admissão não cadastrada.');
+  if (!employee?.cpf?.trim()) pendencias.push('Campo 6 (CPF do trabalhador) não cadastrado.');
+  if (!employee?.admission_date) pendencias.push('Campo 10 (data de admissão) não cadastrado.');
+  pendencias.push(
+    'Campos sem cadastro: 5 (BR/PDH), 11 (regime de revezamento), 12 (CAT registrada), ' +
+    '13/14 por período (lotação, atribuição e profissiografia históricos), 15.1 (período por agente), ' +
+    '16 por período (responsável pelos registros ambientais da época) e 18 (representante legal).'
+  );
 
   const semAcento = (t: string) =>
     String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
@@ -10059,12 +9992,20 @@ export function exportPPPPapelPdf({
       agentes.push({ risco: r, codigo: agente.codigo, nomeOficial: agente.nome });
     } else if (['FISICO', 'QUIMICO', 'BIOLOGICO'].some((c) => semAcento(r.risk_category).startsWith(c))) {
       pendencias.push(
-        `Risco "${r.agent_name || 'sem nome'}" sem código válido da Tabela 24 ficou fora dos ` +
-        'registros ambientais: confirme o enquadramento no Anexo IV do Decreto 3.048/1999.'
+        `Risco "${r.agent_name || 'sem nome'}" sem código válido da Tabela 24 ficou fora do campo 15: ` +
+        'confirmar o enquadramento no Anexo IV do Decreto 3.048/1999.'
       );
     }
   });
-  const minuta = pendencias.length > 0;
+  agentes.forEach(({ risco: r, nomeOficial }) => {
+    if ((r.epis || []).some((e: any) => e?.is_effective)) {
+      pendencias.push(
+        `Campo 15.7/15.9 (${nomeOficial}): eficácia de EPI apenas declarada no cadastro; ` +
+        'requisitos do 15.9 sem evidência (validade do CA não é campo do cadastro).'
+      );
+    }
+  });
+  const minuta = true; // sem confirmacao de conferencia registrada, sempre minuta
 
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, pageWidth, 28, 'F');
@@ -10075,19 +10016,28 @@ export function exportPPPPapelPdf({
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text(
-    minuta ? 'MINUTA DE PPP (PAPEL, PRÉ-2023) — COM PENDÊNCIAS' : 'PERFIL PROFISSIOGRÁFICO PREVIDENCIÁRIO (PPP)',
-    margin, 18
-  );
+  doc.text('MINUTA DE CONFERÊNCIA — PPP (PAPEL, PRÉ-2023) — ANEXO XVII DA IN PRES/INSS 128/2022', margin, 18);
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.text('IN PRES/INSS 128/2022', pageWidth - margin, 12, { align: 'right' });
+  doc.text('PERFIL PROFISSIOGRÁFICO PREVIDENCIÁRIO', pageWidth - margin, 12, { align: 'right' });
   doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
   doc.text(`Emissão: ${formatDate(emissao)}`, pageWidth - margin, 18, { align: 'right' });
   doc.setFillColor(168, 85, 247);
   doc.rect(0, 28, pageWidth, 2, 'F');
 
-  let y = 36;
+  let y = 34;
+  doc.setFillColor(254, 243, 199);
+  doc.roundedRect(margin, y, pageWidth - margin * 2, 12, 2, 2, 'F');
+  doc.setTextColor(146, 64, 14);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'bold');
+  doc.text(
+    'MINUTA DE CONFERÊNCIA — não assine nem entregue como PPP. Ver pendências ao final.',
+    pageWidth / 2, y + 7.5, { align: 'center' }
+  );
+  y += 16;
+
   const secao = (titulo: string, corpo: any[][]) => {
     autoTable(doc, {
       startY: y,
@@ -10095,74 +10045,98 @@ export function exportPPPPapelPdf({
       theme: 'grid',
       head: [[{ content: titulo, colSpan: 2, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }]],
       body: corpo,
-      styles: { fontSize: 8, cellPadding: 2.2 },
-      columnStyles: { 0: { fontStyle: 'bold', cellWidth: 44 } }
+      styles: { fontSize: 7.5, cellPadding: 2 },
+      columnStyles: { 0: { fontStyle: 'bold', cellWidth: 52 } }
     });
     y = (doc as any).lastAutoTable.finalY + 6;
   };
-  const falta = (t: string) => `NÃO INFORMADO — ${t}`;
-  const fimDoPeriodo = employee.dismissal_date && employee.dismissal_date < '2023-01-01'
-    ? formatDate(employee.dismissal_date)
-    : '31/12/2022';
 
-  secao('I. DADOS ADMINISTRATIVOS', [
-    ['Empresa', `${client.legal_name || client.trade_name || falta('razão social')} — ${clientDocumentLine(client)}`],
-    ['Trabalhador', employee.name || falta('nome')],
-    ['CPF / Matrícula', `${employee.cpf || falta('CPF')} / ${employee.registration_number || falta('matrícula')}`],
-    ['Admissão', employee.admission_date ? formatDate(employee.admission_date) : falta('data de admissão')],
-    ['Função / CBO', [employee.job_title, employee.cbo].filter(Boolean).join(' · ') || falta('função')],
-    ['Setor', employee.sector_name || falta('setor')],
-    ['Período deste formulário',
-      `Até ${fimDoPeriodo}. A partir de 01/01/2023, o PPP é eletrônico, alimentado pelo evento ` +
-      'S-2240 do eSocial (IN PRES/INSS 128/2022, art. 281) — este papel cobre só o período anterior.']
+  secao('DADOS ADMINISTRATIVOS (CAMPOS 1 A 14)', [
+    ['1 — CNPJ/CEI/CAEPF/CNO', clientDocumentLine(client)],
+    ['2 — Nome empresarial', client.legal_name || client.trade_name || falta('razão social')],
+    ['3 — CNAE', [client.main_cnae, client.cnae_description].filter(Boolean).join(' — ') || falta('CNAE')],
+    ['4 — Nome do trabalhador', employee.name || falta('nome')],
+    ['5 — BR/PDH', falta('beneficiário reabilitado / pessoa com deficiência habilitada — sem campo')],
+    ['6 — CPF', employee.cpf || falta('CPF')],
+    ['7 — Data de nascimento', employee.birth_date ? formatDate(employee.birth_date) : falta('data de nascimento')],
+    ['8 — Sexo', employee.gender || falta('sexo')],
+    ['9 — Matrícula no eSocial', employee.registration_number || falta('matrícula')],
+    ['10 — Data de admissão', employee.admission_date ? formatDate(employee.admission_date) : falta('data de admissão')],
+    ['11 — Regime de revezamento', falta('sem campo no cadastro')],
+    ['12 — CAT registrada', falta('sem vínculo de CAT por trabalhador/período no cadastro')],
+    ['13 — Lotação e atribuição', falta('período histórico não registrado') +
+      ` (atual: setor ${employee.sector_name || 'não informado'}, cargo/função ${[employee.job_title, employee.role_title].filter(Boolean).join(' / ') || 'não informado'}, CBO ${employee.cbo || 'não informado'}; código GFIP por período não registrado)`],
+    ['14 — Profissiografia', falta('descrição das atividades por período não registrada')]
   ]);
 
-  secao('II. REGISTROS AMBIENTAIS — EXPOSIÇÃO A FATORES DE RISCO', agentes.length > 0
+  const simNaoDeclarado = (v: any) => v ? 'S (declarado no cadastro, sem evidência)' : 'N';
+  secao('REGISTROS AMBIENTAIS — 15. EXPOSIÇÃO A FATORES DE RISCOS', agentes.length > 0
     ? agentes.flatMap(({ risco: r, codigo, nomeOficial }) => {
         const ghe = ghes.find((g: any) => g.id === r.ghe_id);
         const epis = (r.epis || []).filter((e: any) => e?.ca_number?.trim());
-        return [
-          [`${codigo} — ${nomeOficial}`,
-            [ghe ? `${ghe.code || ''} ${ghe.name || ''}`.trim() : '', r.agent_name]
-              .filter(Boolean).join(' · ')],
-          ['Intensidade/concentração', r.measured_value
+        const linhas: any[][] = [
+          [`15.3 — Fator de risco`, `${nomeOficial} (${codigo})${ghe ? ` · ${ghe.code || ''} ${ghe.name || ''}`.trimEnd() : ''} · nome no inventário atual: ${r.agent_name || 'não identificado'}`],
+          ['15.1 — Período', falta('período de exposição não registrado (não deduzido da admissão)')],
+          ['15.2 — Tipo', r.risk_category || falta('tipo do fator')],
+          ['15.4 — Intensidade/concentração', r.measured_value
             ? `${r.measured_value} ${r.measurement_unit || ''}`.trim()
             : 'Avaliação qualitativa — sem medição registrada'],
-          ['Técnica de avaliação', r.measurement_methodology?.trim() || falta('metodologia')],
-          ['EPC', r.epc_implemented
-            ? `${r.epc_description?.trim() || 'Implantado, sem descrição'}${r.epc_effective ? ' (eficaz)' : ' (eficácia não aferida)'}`
-            : 'Não registrado'],
-          ['EPI', r.epi_required
-            ? (epis.length > 0
-                ? epis.map((e: any) => `${e.epi_name || 'EPI'} (CA ${e.ca_number}) — ${e.is_effective ? 'eficaz' : 'eficácia não comprovada'}`).join('\n')
-                : falta('EPI exigido sem CA registrado'))
-            : 'Não exigido']
+          ['15.5 — Técnica utilizada', r.measurement_methodology?.trim() || falta('técnica de avaliação')],
+          ['15.6 — EPC eficaz (S/N)', r.epc_implemented ? simNaoDeclarado(r.epc_effective) : 'N (nenhum EPC registrado)']
         ];
+        if (r.epi_required && epis.length > 0) {
+          epis.forEach((e: any) => {
+            linhas.push(['15.7 — EPI eficaz (S/N)', `${e.epi_name || 'EPI'}: ${simNaoDeclarado(e.is_effective)}`]);
+            linhas.push(['15.8 — CA do EPI', e.ca_number]);
+            linhas.push(['15.9 — Requisitos NR-06/NR-01',
+              `Medida de proteção: ${simNaoDeclarado(e.complies_with_nr06)} · ` +
+              `Condição de funcionamento/uso ininterrupto: ${simNaoDeclarado(e.uninterrupted_use)} · ` +
+              `Prazo de validade do CA: ${falta('sem campo')} · ` +
+              `Periodicidade da troca: ${simNaoDeclarado(e.periodic_replacement)} · ` +
+              `Higienização: ${simNaoDeclarado(e.hygienic_conditions)}`]);
+          });
+        } else {
+          linhas.push(['15.7/15.8/15.9 — EPI', r.epi_required ? falta('EPI exigido sem CA registrado') : 'EPI não exigido para este agente']);
+        }
+        return linhas;
       })
-    : [['Agentes', 'Nenhum agente do Anexo IV nos dados atuais. Se houve exposição no período ' +
-        'anterior a 2023, ela precisa constar dos LTCATs da época — ver pendências.']]);
+    : [['15 — Fatores de risco', 'Nenhum agente do Anexo IV no inventário atual. Exposição no período anterior a 2023, se houve, consta dos LTCATs da época — ver pendências.']]);
 
-  secao('III. RESPONSÁVEL PELOS REGISTROS AMBIENTAIS (LTCAT)', [
-    ['Responsável técnico', assinatura.linha],
-    ['Base', 'LTCAT do estabelecimento (Lei 8.213/91, art. 58; IN PRES/INSS 128/2022, art. 276)']
+  secao('16. RESPONSÁVEL PELOS REGISTROS AMBIENTAIS', [
+    ['16.1 — Período', falta('período do responsável não registrado')],
+    ['16.2 — CPF', falta('CPF do responsável não cadastrado')],
+    ['16.3 — Registro conselho de classe', assinatura.registro || falta('registro do responsável atual')],
+    ['16.4 — Nome do profissional', assinatura.nome || falta('nome do responsável atual') +
+      ' (responsável atual do LTCAT; o da época pode ser outro)']
   ]);
 
-  secao('PENDÊNCIAS', pendencias.map((p, i) => [`${i + 1}`, p]));
+  secao('RESPONSÁVEIS PELAS INFORMAÇÕES', [
+    ['17 — Data de emissão do PPP', formatDate(emissao)],
+    ['18.1 — CPF do representante legal', falta('sem campo no cadastro')],
+    ['18.2 — Nome do representante legal', falta('sem campo no cadastro')]
+  ]);
 
+  secao('PENDÊNCIAS DA MINUTA DE CONFERÊNCIA', pendencias.map((p, i) => [`${i + 1}`, p]));
+
+  if (y + 34 > doc.internal.pageSize.getHeight() - 16) { doc.addPage(); y = 24; }
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
   doc.text(
-    'Declaramos, sob as penas da lei, que as informações acima foram transcritas fielmente dos ' +
-    'registros administrativos e ambientais da empresa, referentes ao período anterior a 01/01/2023.',
+    'A declaração de fidelidade dos registros só é impressa após a conferência contra os ' +
+    'LTCATs do período ser registrada (quem conferiu e quando). Nesta minuta, ela não consta.',
     margin, y, { maxWidth: pageWidth - margin * 2 }
   );
-  y += 18;
+  y += 16;
   doc.setDrawColor(15, 23, 42);
   doc.line(margin, y, margin + 80, y);
-  doc.text('Representante legal da empresa', margin, y + 5);
+  doc.text('Representante legal da empresa (campo 18 — não informado)', margin, y + 5);
   doc.text(`Data: ${formatDate(emissao)}`, margin + 95, y + 5);
 
   applyPageNumbers(doc);
-  doc.save(`${minuta ? 'minuta-' : ''}ppp-pre2023-${(employee.name || 'trabalhador').replace(/\s+/g, '_').toLowerCase()}.pdf`);
+  const arquivo = `minuta-ppp-pre2023-${(employee.name || 'trabalhador').replace(/\s+/g, '_').toLowerCase()}.pdf`;
+  if (retornarBytes) {
+    return { bytes: new Uint8Array(doc.output('arraybuffer')), arquivo };
+  }
+  doc.save(arquivo);
 }
