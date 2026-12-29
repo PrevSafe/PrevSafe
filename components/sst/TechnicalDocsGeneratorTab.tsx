@@ -253,18 +253,32 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
       });
       setSuccessToast(`PDF do PGR (NR-01) ${rotuloDaRevisao(revisao.numero)} gerado e emissão registrada!`);
     } else if (activeDocType === 'PGRTR') {
+      // Modelos-2: mesma maquina do PGR (inventario, plano aceito, minuta,
+      // REVnn) com conteudo NR-31. Emissao registrada e recorte por
+      // estabelecimento rural (subitem 31.3.1), como no PGR.
+      const revisao = registrarEmissao('PGRTR', 'pgrtr-nr31', unidadeSelecionada?.name);
       exportPGRTRDocumentPdf({
+        revisao,
+        unitId: unidadeSelecionada?.id,
         client: clientObj,
         organization,
         ghes: clientGhes,
-        // O PGRTR nao recorta por cliente (ao contrario do PGR): com
-        // environmentalRisks inteiro, saiam riscos de outros clientes.
         risks: riscosDoCliente,
         employees: clientEmployees,
+        sectors: clientSectors,
+        units: clientUnits,
+        jobs: clientJobs,
+        chemicalProducts: clientQuimicos,
+        machinesEquipment: clientMaquinas,
+        trainingRequirements: clientMatriz,
+        examProtocols,
+        catRecords,
+        ergonomicAssessments: clientAeps,
         technicalProfessionals,
-        technicalResponsibilities
+        technicalResponsibilities,
+        pgrActionPlan
       });
-      setSuccessToast('PDF do PGRTR (NR-31 Rural) gerado com sucesso!');
+      setSuccessToast(`PDF do PGRTR (NR-31 Rural) ${rotuloDaRevisao(revisao.numero)} gerado e emissão registrada!`);
     } else if (activeDocType === 'PCMSO') {
       const revisao = registrarEmissao('PCMSO', 'pcmso-nr07');
       exportPCMSODocumentPdf({
@@ -896,10 +910,10 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
             </div>
 
             <p className="text-[11px] text-amber-700">
-              Escopo deste documento: o inventário acima reproduz os riscos registrados no sistema. A verificação
-              específica dos itens 31.7 (agrotóxicos), 31.10 (trabalho a céu aberto), 31.12 (máquinas, implementos e
-              tomada de força) e 31.14 (agentes biológicos e animais peçonhentos) da NR-31 depende de inspeção em campo
-              e não está registrada neste sistema — a ausência de apontamento não significa conformidade.
+              O PDF do PGRTR traz inventário, plano de ação aceito, medidas do item 31.3.5, saúde ocupacional
+              (31.3.6 a 31.3.12), verificação temática dos itens 31.6 a 31.17 na numeração vigente, SESTR/CIPATR
+              e revisão de 3 anos (31.3.4). O que não estiver cadastrado sai como pendência nomeada e o documento
+              sai como minuta — ausência de apontamento não significa conformidade.
             </p>
           </div>
         </div>
