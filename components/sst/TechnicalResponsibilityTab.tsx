@@ -170,6 +170,37 @@ export const TechnicalResponsibilityTab: React.FC<TechnicalResponsibilityTabProp
       return;
     }
 
+    // A mesma pessoa cadastrada duas vezes vira responsavel em dobro na
+    // tela e nos documentos. CPF ou conselho+registro+UF iguais a um
+    // cadastro ativo barram o novo cadastro (editar o existente e o
+    // caminho); desativado nao barra, porque pode ser recadastro legitimo.
+    const cpfDigitos = form.cpf.replace(/\D/g, '');
+    const registro = [
+      form.council.toUpperCase(),
+      form.council_number.replace(/\D/g, ''),
+      form.council_uf.trim().toUpperCase()
+    ].join(':');
+    const duplicado = technicalProfessionals.find((p) =>
+      p.id !== editandoId
+      && p.status !== 'INACTIVE'
+      && (
+        (cpfDigitos && String(p.cpf || '').replace(/\D/g, '') === cpfDigitos)
+        || (registro.replace(/:/g, '')
+          && [
+            String(p.council || '').toUpperCase(),
+            String(p.council_number || '').replace(/\D/g, ''),
+            String(p.council_uf || '').toUpperCase()
+          ].join(':') === registro)
+      )
+    );
+    if (duplicado) {
+      setErro(
+        `${duplicado.full_name} já está cadastrado com este CPF ou registro profissional. `
+        + 'Edite o cadastro existente em vez de criar outro para a mesma pessoa.'
+      );
+      return;
+    }
+
     const dados = {
       ...form,
       full_name: form.full_name.trim(),

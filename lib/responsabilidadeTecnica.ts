@@ -412,11 +412,35 @@ export function responsaveisDoCliente(
       .map((p: any) => [p.id, p as TechnicalProfessional])
   );
 
-  return (Array.isArray(atribuicoes) ? atribuicoes : [])
+  const lista = (Array.isArray(atribuicoes) ? atribuicoes : [])
     .filter((a: any) => a?.client_id === clientId && a?.role === papel)
     .filter((a: any) => atribuicaoVigente(a, data))
     .map((a: any) => ativos.get(a.professional_id))
     .filter((p): p is TechnicalProfessional => Boolean(p));
+
+  // A mesma pessoa nao responde duas vezes pelo mesmo papel no mesmo
+  // cliente. Duplicidade ja gravada (atribuicao repetida ou cadastro do
+  // profissional duplicado) aparecia repetida na tela e nos documentos;
+  // aqui ela colapsa numa so, por id e por identidade (CPF ou
+  // conselho+registro). A limpeza do cadastro continua necessaria, mas
+  // nenhum documento assina a mesma pessoa em dobro.
+  const vistos = new Set<string>();
+  return lista.filter((profissional) => {
+    const cpf = String(profissional.cpf || '').replace(/\D/g, '');
+    const registro = [
+      String(profissional.council || '').toUpperCase(),
+      String(profissional.council_number || '').replace(/\D/g, ''),
+      String(profissional.council_uf || '').toUpperCase()
+    ].join(':');
+    const chaves = [
+      `id:${profissional.id}`,
+      ...(cpf ? [`cpf:${cpf}`] : []),
+      ...(registro.replace(/:/g, '') ? [`reg:${registro}`] : [])
+    ];
+    if (chaves.some((chave) => vistos.has(chave))) return false;
+    chaves.forEach((chave) => vistos.add(chave));
+    return true;
+  });
 }
 
 /**
