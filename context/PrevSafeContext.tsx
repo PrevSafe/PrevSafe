@@ -282,6 +282,21 @@ import {
 } from '@/lib/esocialEmpregador';
 import { validarCPF } from '@/lib/validacoesBr';
 
+/**
+ * Proximo numero PROP/CONT: maior sufixo numerico existente + 1.
+ * Era `length + 1`: excluir uma proposta fazia o numero repetir, e numero
+ * repetido vira confusao com o cliente. Sem sequence no banco (os registros
+ * sao JSONB sincronizados), isto e o que da para garantir no cliente;
+ * sequence de verdade exige migracao aprovada.
+ */
+const proximoNumeroSequencial = (prefixo: string, numerosExistentes: (string | undefined)[]): string => {
+  const maior = numerosExistentes.reduce((max, numero) => {
+    const sufixo = Number((numero || '').split('-').pop());
+    return Number.isFinite(sufixo) && sufixo > max ? sufixo : max;
+  }, 0);
+  return `${prefixo}-${new Date().getFullYear()}-${String(maior + 1).padStart(6, '0')}`;
+};
+
 /** Texto de usuario dentro de elemento XML: nome com "&" ou "<" quebrava o evento. */
 const textoXml = (v: unknown): string =>
   String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -457,7 +472,7 @@ interface PrevSafeContextType {
   updateLead: (id: string, updates: Partial<Lead>) => void;
   deleteLead: (id: string) => void;
   updateLeadStatus: (id: string, status: Lead['status']) => void;
-  convertLeadToClient: (leadId: string) => { client: Client; opportunity: Opportunity };
+  convertLeadToClient: (leadId: string) => { client: Client };
   addOpportunity: (opp: Omit<Opportunity, 'id' | 'organization_id' | 'created_at'>) => Opportunity;
   updateOpportunity: (id: string, updates: Partial<Opportunity>) => void;
   deleteOpportunity: (id: string) => void;
@@ -2728,7 +2743,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status } : l));
   }, []);
 
-  const convertLeadToClient = useCallback((leadId: string): { client: Client; opportunity: Opportunity } => {
+  const convertLeadToClient = useCallback((leadId: string): { client: Client } => {
     const lead = leads.find(l => l.id === leadId);
     if (!lead) throw new Error('Lead not found');
 
@@ -2746,39 +2761,29 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       main_cnae: lead.cnae || '',
       cnae_description: '',
       risk_degree: null as any,
-      employee_count: lead.estimated_employees || 50,
+      // Sem funcionarios/cidade/endereco inventados: o lead nao traz esses
+      // dados. 0/vazio = nao informado, para completar no cadastro.
+      employee_count: lead.estimated_employees || 0,
       email: lead.email,
       phone: lead.phone,
       whatsapp: lead.phone.replace(/\D/g, ''),
-      address: 'Endereço a cadastrar',
-      city: 'São Paulo',
-      state: 'SP',
+      address: '',
+      city: '',
+      state: '',
       status: 'ACTIVE',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
 
-    const newOpportunity: Opportunity = {
-      id: novoId('opp'),
-      organization_id: organization.id,
-      client_id: newClient.id,
-      lead_id: lead.id,
-      title: `Proposta Inicial SST - ${lead.company}`,
-      estimated_value: 12000,
-      probability: 70,
-      stage: 'PROPOSAL',
-      expected_close_date: dataEmDias(30),
-      assigned_to: lead.assigned_to || currentProfile.id,
-      created_at: new Date().toISOString()
-    };
-
+    // Nenhuma oportunidade e criada automaticamente na conversao (antes
+    // nascia uma de R$ 12.000/70%/30 dias sem o usuario pedir). Se ele quiser
+    // oportunidade, cria em Leads e oportunidades com os valores reais.
     setClients(prev => [newClient, ...prev]);
-    setOpportunities(prev => [newOpportunity, ...prev]);
     setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: 'CONVERTED' } : l));
     logAudit('STATUS_CHANGED', 'CLIENT', newClient.id, newClient.trade_name, { action: 'CONVERTED_FROM_LEAD', leadId });
 
-    return { client: newClient, opportunity: newOpportunity };
-  }, [leads, organization.id, currentProfile.id, logAudit]);
+    return { client: newClient };
+  }, [leads, organization.id, logAudit]);
 
   const addOpportunity = useCallback((oppData: Omit<Opportunity, 'id' | 'organization_id' | 'created_at'>): Opportunity => {
     const newOpp: Opportunity = {
@@ -2824,8 +2829,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     valid_until: string;
     payment_plan?: PlanoDePagamento;
   }): Proposal => {
-    const count = proposals.length + 1;
-    const propNumber = `PROP-${new Date().getFullYear()}-${String(count).padStart(6, '0')}`;
+    const propNumber = proximoNumeroSequencial('PROP', proposals.map(p => p.proposal_number));
     const subtotal = data.items.reduce((acc, it) => acc + (it.unit_price * it.quantity), 0);
     const discount = data.discount !== undefined ? data.discount : 0;
     const total = Math.max(0, subtotal - discount);
@@ -2861,7 +2865,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     setProposals(prev => [newProposal, ...prev]);
     logAudit('PROPOSAL_CREATED', 'PROPOSAL', newProposal.id, newProposal.proposal_number, { total, client_id: data.client_id });
     return newProposal;
-  }, [proposals.length, organization.id, currentProfile.id, logAudit]);
+  }, [proposals, organization.id, currentProfile.id, logAudit]);
 
   const sendProposal = useCallback((proposalId: string, channel: ChannelType) => {
     const proposal = proposals.find(p => p.id === proposalId);
@@ -2953,8 +2957,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
 
     const client = clients.find(c => c.id === proposal.client_id) || null;
 
-    const count = contracts.length + 1;
-    const contractNumber = `CONT-${new Date().getFullYear()}-${String(count).padStart(6, '0')}`;
+    const contractNumber = proximoNumeroSequencial('CONT', contracts.map(c => c.contract_number));
     const startDate = dataDeHoje();
     const endDate = dataEmDias(365);
 
@@ -3010,8 +3013,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     terms?: string;
     payment_plan?: PlanoDePagamento;
   }): Contract => {
-    const count = contracts.length + 1;
-    const contractNumber = `CONT-${new Date().getFullYear()}-${String(count).padStart(6, '0')}`;
+    const contractNumber = proximoNumeroSequencial('CONT', contracts.map(c => c.contract_number));
     const client = clients.find(c => c.id === data.client_id) || null;
     const plano = planoInformado(data.payment_plan) ? data.payment_plan : undefined;
     const newContract: Contract = {
@@ -3045,7 +3047,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     setContracts(prev => [newContract, ...prev]);
     logAudit('CONTRACT_CREATED', 'CONTRACT', newContract.id, newContract.contract_number, { manual: true, title: data.title });
     return newContract;
-  }, [contracts.length, clients, organization, logAudit]);
+  }, [contracts, clients, organization, logAudit]);
 
   const updateContract = useCallback((id: string, updates: Partial<Contract>) => {
     setContracts(prev => prev.map(c => c.id === id ? { ...c, ...updates, updated_at: new Date().toISOString() } : c));
