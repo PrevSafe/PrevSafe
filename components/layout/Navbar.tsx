@@ -6,6 +6,7 @@ import { CodigoTela } from './CodigoTela';
 import { RoleType } from '@/types';
 import { papelEfetivoParaTelas, podeAcessarTela, podeAssumirPapel } from '@/lib/programas';
 import { formatTime } from '@/lib/utils';
+import { empresaEmUsoDe } from '@/lib/empresaPrincipal';
 import { 
   Bell, 
   Home,
@@ -112,8 +113,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   })();
 
-  const activeClients = (clients || []).filter(c => c?.status === 'ACTIVE');
-  const empresaEmUso = (clients || []).find(c => c.id === activeClientId) || activeClients[0];
+  const empresaEmUso = empresaEmUsoDe(clients, activeClientId, organization?.principal_client_id);
 
   const roles: { role: RoleType; label: string; desc: string }[] = [
     { role: 'ADMIN', label: 'Admin Geral', desc: 'Acesso integral ao SaaS e configurações' },
@@ -215,6 +215,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 ? `${empresaEmUso.trade_name || empresaEmUso.legal_name}`
                 : 'Nenhuma empresa selecionada'}
             </span>
+            {empresaEmUso && empresaEmUso.id === organization?.principal_client_id && (
+              <span className="text-[10px] font-bold tracking-wide rounded-full px-1.5 py-0.5 bg-amber-400/20 text-amber-200 shrink-0">
+                PRINCIPAL
+              </span>
+            )}
             <Building2 className="w-[15px] h-[15px] opacity-70 shrink-0" />
           </button>
           )}

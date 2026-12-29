@@ -34,7 +34,8 @@ import {
   Loader2,
   HelpCircle,
   Hash,
-  Briefcase
+  Briefcase,
+  Star
 } from 'lucide-react';
 
 export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ onNavigate }) => {
@@ -50,8 +51,14 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
     addUnit,
     deleteUnit,
     contracts = [], 
-    serviceOrders = [] 
+    serviceOrders = [],
+    organization,
+    papelDaConta,
+    currentProfile,
+    definirEmpresaPrincipal
   } = usePrevSafe();
+  const ehAdminDaConta = (papelDaConta || currentProfile?.role) === 'ADMIN';
+  const principalId = organization?.principal_client_id;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRiskFilter, setSelectedRiskFilter] = useState<string>('ALL');
@@ -559,6 +566,11 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                     <div className="space-y-1">
                       <div className="flex items-center space-x-2">
                         <span className="text-sm font-bold text-tinta">{client.trade_name}</span>
+                        {client.id === principalId && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                            <Star className="w-3 h-3" /> Principal
+                          </span>
+                        )}
                         <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                           client.risk_degree === 4 ? 'bg-rose-500/10 text-rose-700 border-rose-500/20' :
                           client.risk_degree === 3 ? 'bg-amber-500/10 text-amber-800 border-amber-500/20' :
@@ -611,11 +623,33 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-800 border border-teal-500/20 font-mono">
                       Tipo: {selectedClient.document_type || 'CNPJ'}
                     </span>
+                    {selectedClient.id === principalId && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                        <Star className="w-3 h-3" /> Empresa principal
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-tinta-2 mt-1">{selectedClient.legal_name}</p>
                 </div>
 
                 <div className="flex items-center space-x-2">
+                  {ehAdminDaConta && selectedClient.id !== principalId && selectedClient.status === 'ACTIVE' && (
+                    <button
+                      id="btn-tornar-principal"
+                      onClick={() => {
+                        const atual = clients.find(c => c.id === principalId);
+                        const pergunta = atual
+                          ? `Tornar ${selectedClient.trade_name} a empresa principal no lugar de ${atual.trade_name}? Ela passa a ser a empresa assumida ao entrar no sistema.`
+                          : `Tornar ${selectedClient.trade_name} a empresa principal? Ela passa a ser a empresa assumida ao entrar no sistema.`;
+                        if (window.confirm(pergunta)) definirEmpresaPrincipal(selectedClient.id);
+                      }}
+                      className="p-2 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-xl text-xs font-semibold transition border border-amber-200 flex items-center space-x-1"
+                      title="Empresa contratante do sistema, assumida ao entrar"
+                    >
+                      <Star className="w-3.5 h-3.5" />
+                      <span>Tornar principal</span>
+                    </button>
+                  )}
                   <button
                     id="btn-edit-client"
                     onClick={handleOpenEditClient}

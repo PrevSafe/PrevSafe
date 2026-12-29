@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { montarCatalogo, itemVisivelParaPapel, papelEfetivoParaTelas } from '@/lib/programas';
+import { empresaEmUsoDe } from '@/lib/empresaPrincipal';
 import {
   Building2,
   ChevronDown,
@@ -59,6 +60,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     currentRole,
     papelDaConta,
     activeClientId,
+    organization,
     clients = [],
     abrirLocalizarEmpresas,
     serviceOrders = [],
@@ -165,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const empresas = (clients || []).filter((c) => c?.status === 'ACTIVE');
-  const empresaEmUso = empresas.find((c) => c.id === activeClientId) || empresas[0];
+  const empresaEmUso = empresaEmUsoDe(clients, activeClientId, organization?.principal_client_id);
   const iniciais = (nome: string) =>
     nome
       .replace(/[^\p{L}\s]/gu, '')
@@ -211,7 +213,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </span>
             <span className="block text-[11px] text-tinta-3 truncate">
               {empresaEmUso
-                ? `${empresas.length} ativa${empresas.length === 1 ? '' : 's'} · trocar`
+                ? `${empresaEmUso.id === organization?.principal_client_id ? 'Principal · ' : ''}${empresas.length} ativa${empresas.length === 1 ? '' : 's'} · trocar`
                 : `${empresas.length} cadastradas`}
             </span>
           </span>

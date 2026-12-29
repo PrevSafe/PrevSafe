@@ -50,7 +50,9 @@ export function LocalizarEmpresas({ onNavigate }: Props) {
     clients,
     units,
     organization,
-    updateOrganization,
+    papelDaConta,
+    currentProfile,
+    definirEmpresaPrincipal,
     activeClientId,
     setActiveClientId,
     localizarEmpresasAberto,
@@ -60,6 +62,7 @@ export function LocalizarEmpresas({ onNavigate }: Props) {
   const [criterio, setCriterio] = useState<Criterio>('NOME');
   const [termo, setTermo] = useState('');
   const [mostrarInativas, setMostrarInativas] = useState(false);
+  const [confirmandoPrincipal, setConfirmandoPrincipal] = useState<Client | null>(null);
   const [destaque, setDestaque] = useState(0);
   const campo = useRef<HTMLInputElement>(null);
   const listaRef = useRef<HTMLDivElement>(null);
@@ -133,11 +136,21 @@ export function LocalizarEmpresas({ onNavigate }: Props) {
     fecharLocalizarEmpresas();
   }
 
+  // Trocar a principal e ato do ADMIN da conta, com confirmacao nomeando
+  // quem sai e quem entra: e a contratante do sistema, nao um favorito.
+  const ehAdmin = (papelDaConta || currentProfile?.role) === 'ADMIN';
+  const principalAtual = (clients || []).find((c) => c.id === principalId);
+
   function definirPrincipal() {
     const alvo = encontradas[destaque]?.cliente;
-    if (!alvo) return;
-    updateOrganization({ principal_client_id: alvo.id });
-    setActiveClientId(alvo.id);
+    if (!alvo || !ehAdmin || alvo.id === principalId) return;
+    setConfirmandoPrincipal(alvo);
+  }
+
+  function confirmarPrincipal() {
+    if (!confirmandoPrincipal) return;
+    definirEmpresaPrincipal(confirmandoPrincipal.id);
+    setConfirmandoPrincipal(null);
   }
 
   function teclas(e: React.KeyboardEvent) {
@@ -223,8 +236,10 @@ export function LocalizarEmpresas({ onNavigate }: Props) {
             <button
               type="button"
               onClick={definirPrincipal}
-              disabled={!encontradas[destaque]}
-              title="Marca a empresa destacada como a que o sistema assume ao entrar"
+              disabled={!ehAdmin || !encontradas[destaque] || encontradas[destaque]?.cliente.id === principalId}
+              title={ehAdmin
+                ? 'Marca a empresa destacada como a contratante, assumida ao entrar'
+                : 'Só o administrador da conta troca a empresa principal'}
               className="h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-[9px] border border-amber-200 bg-amber-50 text-[13px] font-semibold text-amber-800 hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               <Star className="w-4 h-4" />
@@ -247,6 +262,39 @@ export function LocalizarEmpresas({ onNavigate }: Props) {
             </span>
           </div>
         </div>
+
+        {!principalAtual && ehAdmin && (
+          <div className="px-4 sm:px-5 py-2.5 border-b border-borda bg-superficie-2 text-[12.5px] text-tinta-2">
+            Nenhuma empresa principal marcada. Destaque a empresa contratante do
+            sistema e clique em <strong>Empresa principal</strong> para ela ser
+            assumida ao entrar.
+          </div>
+        )}
+
+        {confirmandoPrincipal && (
+          <div className="px-4 sm:px-5 py-3 border-b border-amber-200 bg-amber-50 flex flex-wrap items-center gap-3">
+            <p className="text-[13px] text-amber-900 flex-1 min-w-[14rem]">
+              Tornar <strong>{confirmandoPrincipal.trade_name || confirmandoPrincipal.legal_name}</strong> a
+              empresa principal{principalAtual && principalAtual.id !== confirmandoPrincipal.id
+                ? <> no lugar de <strong>{principalAtual.trade_name || principalAtual.legal_name}</strong></>
+                : null}? Ela passa a ser a empresa assumida ao entrar no sistema.
+            </p>
+            <button
+              type="button"
+              onClick={confirmarPrincipal}
+              className="h-[34px] px-3.5 rounded-[9px] bg-amber-600 text-white text-[13px] font-semibold hover:brightness-110 transition"
+            >
+              Confirmar principal
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmandoPrincipal(null)}
+              className="h-[34px] px-3.5 rounded-[9px] border border-amber-300 text-amber-900 text-[13px] font-semibold hover:bg-amber-100 transition"
+            >
+              Cancelar
+            </button>
+          </div>
+        )}
 
         <div ref={listaRef} className="max-h-[46vh] overflow-y-auto">
           <table className="w-full text-[13px]">
