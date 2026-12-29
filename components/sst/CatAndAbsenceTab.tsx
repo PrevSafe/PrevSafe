@@ -7,6 +7,8 @@ import { estadoDaCAT, estadoDoAfastamento } from '@/components/ui/estados';
 import { SSTCATRecord, SSTWorkAbsence } from '@/types';
 import { dataDeHoje, dataEmDias } from '@/lib/datas';
 import { prazoS2210 } from '@/lib/esocialPrazos';
+import { exportCatEspelhoPdf } from '@/lib/pdfExportService';
+import { AssinarPdfA1Modal } from './AssinarPdfA1Modal';
 import { 
   AlertOctagon, 
   Plus, 
@@ -32,6 +34,8 @@ const addDaysISO = (days: number) => dataEmDias(days);
 
 export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClientId }) => {
   const {
+    organization,
+    clients,
     catRecords,
     workAbsences,
     employees,
@@ -45,6 +49,7 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
   } = usePrevSafe();
 
   const [activeSubTab, setActiveSubTab] = useState<'CAT' | 'ABSENCE'>('CAT');
+  const [catParaAssinar, setCatParaAssinar] = useState<SSTCATRecord | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
   // CAT Modal
@@ -469,6 +474,23 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                     Afastamento: <strong className="text-tinta">{cat.days_away} dias</strong> • Dr. {cat.medical_name}
                   </span>
 
+                  <span className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => exportCatEspelhoPdf(cat, organization, clients.find(c => c.id === cat.client_id))}
+                      className="px-3 py-1.5 bg-superficie hover:bg-fundo text-tinta font-bold rounded-lg transition-all text-xs border border-borda"
+                      title="Espelho do registro da CAT/S-2210 com prazo e cópias — não é o formulário oficial"
+                    >
+                      Espelho da CAT (PDF)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCatParaAssinar(cat)}
+                      className="px-3 py-1.5 bg-superficie hover:bg-fundo text-tinta font-bold rounded-lg transition-all text-xs border border-borda"
+                      title="Baixar o espelho assinado com seu e-CPF A1 (ICP-Brasil), sem sair do navegador"
+                    >
+                      Assinar espelho (e-CPF A1)
+                    </button>
                   {cat.status !== 'TRANSMITTED' ? (
                     <button
                       type="button"
@@ -484,6 +506,7 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                       Transmitido com Recibo
                     </span>
                   )}
+                  </span>
                 </div>
               </div>
             );
@@ -971,6 +994,22 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
           </div>
         </div>
       )}
+      <AssinarPdfA1Modal
+        isOpen={!!catParaAssinar}
+        onClose={() => setCatParaAssinar(null)}
+        tituloDocumento="Espelho do registro da CAT / S-2210"
+        gerarPdf={() => {
+          if (!catParaAssinar) throw new Error('Nenhuma CAT selecionada.');
+          const gerado = exportCatEspelhoPdf(
+            catParaAssinar, organization,
+            clients.find(c => c.id === catParaAssinar.client_id),
+            { retornarBytes: true }
+          );
+          if (!gerado) throw new Error('Não foi possível gerar o espelho da CAT.');
+          return gerado;
+        }}
+        onAssinado={() => setCatParaAssinar(null)}
+      />
     </div>
   );
 };

@@ -367,8 +367,9 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
       return;
     }
 
-    const clientObj = clients.find(c => c.id === selectedClientId) || clients[0];
-    exportBatchAdmissionKitsPDF(targetEmps, workOrdersOS, epiDeliveries, integrationTrainings, organization, clientObj, examProtocols);
+    // Sem fallback para clients[0]: cada kit resolve o empregador pelo
+    // vinculo do empregado; sem vinculo, sai com a pendencia nomeada.
+    exportBatchAdmissionKitsPDF(targetEmps, workOrdersOS, epiDeliveries, integrationTrainings, organization, undefined, examProtocols, clients);
   };
 
   const handleIndividualPrintKitAdmissional = (emp: Employee) => {
@@ -380,7 +381,7 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
     if (!training) {
       training = createDefaultAdmissionTrainingForClient(emp.client_id, [emp.id]);
     }
-    const clientObj = clients.find(c => c.id === emp.client_id) || clients[0];
+    const clientObj = clients.find(c => c.id === emp.client_id);
     // examProtocols: sem eles o anexo de exames do kit sai vazio.
     exportAdmissionKitPDF(emp, os || null, epiDeliveries, training || null, organization, clientObj, examProtocols);
   };

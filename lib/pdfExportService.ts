@@ -18,7 +18,8 @@ import {
   SSTExamProtocol,
   TrainingAttendee,
   Contract,
-  Proposal
+  Proposal,
+  SSTCATRecord
 } from '@/types';
 import * as XLSX from 'xlsx';
 import { formatDate } from '@/lib/utils';
@@ -31,6 +32,7 @@ import { dataDeHoje, somarMesesISO, dataDoRegistro, dataHoraDoRegistro } from '@
 import { formatarCPF } from '@/lib/validacoesBr';
 import { nomeDoAmbiente } from '@/lib/ambientesFisicos';
 import { exameSugeridosParaAso } from '@/lib/esocialDados';
+import { prazoS2210 } from '@/lib/esocialPrazos';
 import { rotuloDaRevisao } from '@/lib/revisaoDocumento';
 import type { RevisaoRegistrada } from '@/lib/revisaoDocumento';
 import { codigoExisteNaTabela24, consultarAgente, CODIGO_AUSENCIA_DE_RISCO } from '@/lib/tabela24';
@@ -48,14 +50,8 @@ import { VERSAO_DO_DOCUMENTO } from '@/lib/versaoDoDocumento';
 import { BASE_POR_EXTENSO } from '@/lib/catalogoDeTreinamentos';
 import {
   NR17_ASPECTOS,
-  NR17_FATORES_DA_ORGANIZACAO,
-  NR17_EXIGENCIAS_A_EVITAR,
   NR17_ALTERNATIVAS_DE_PREVENCAO,
-  NR17_MINIMO_DE_ALTERNATIVAS,
-  NR17_REQUISITOS_DAS_PAUSAS,
   NR17_GATILHOS_DA_AET,
-  NR17_ETAPAS_DA_AET,
-  PARAMETROS_DE_CONFORTO,
   CONCLUSAO_POR_EXTENSO,
   ABORDAGEM_POR_EXTENSO,
   dispensadaDeElaborarAET,
@@ -144,10 +140,6 @@ import { RESULTADO_RESTRITO } from '@/lib/resultadosDeExame';
 import { consultarProcedimento } from '@/lib/tabela27';
 import { fonte } from '@/lib/pcmsoFontes';
 import {
-  BASE_NORMATIVA_PSICOSSOCIAL,
-  DEFINICAO_DO_GUIA,
-  O_QUE_A_AVALIACAO_NAO_E,
-  FONTE_DA_LISTAGEM,
   VIGENCIA_DO_CAPITULO_1_5,
   REQUISITO_17_4_4,
   REQUISITO_17_4_7,
@@ -1901,9 +1893,11 @@ export function exportEPIDeliveriesExcel(
 // records created by the UI use the *_title / nr_framework / program_content_* spelling.
 function resolveTrainingFields(training: SSTIntegrationTraining) {
   return {
-    title: training.title || training.training_title || 'Treinamento de Integração em SST',
-    code: training.code || training.training_code || 'SEM-CODIGO',
-    normativeReference: training.normative_reference || training.nr_framework || 'NR-01',
+    // Sem titulo/norma padrao: treinamento sem titulo cadastrado nao vira
+    // "integracao NR-01" no documento - vira pendencia nomeada.
+    title: training.title || training.training_title || '',
+    code: training.code || training.training_code || '',
+    normativeReference: training.normative_reference || training.nr_framework || '',
     location: training.location || training.location_or_platform || 'Não informado',
     scheduleTime: training.schedule_time || 'Não informado',
     syllabus: training.syllabus || training.program_content_syllabus || [],
@@ -1937,10 +1931,10 @@ export function exportTrainingAttendanceListPDF(
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('LISTA DE PRESENÇA E ATA DE TREINAMENTO DE INTEGRAÇÃO - NR-01', margin, 16);
+  doc.text('LISTA DE PRESENÇA DE TREINAMENTO (NR-01, item 1.7)', margin, 16);
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.text(`Cód: ${t.code}`, pageWidth - margin, 10, { align: 'right' });
+  doc.text(t.code ? `Cód: ${t.code}` : 'Sem código de registro', pageWidth - margin, 10, { align: 'right' });
   doc.setFillColor(79, 70, 229);
   doc.rect(0, 24, pageWidth, 1.5, 'F');
 
@@ -1950,11 +1944,11 @@ export function exportTrainingAttendanceListPDF(
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
-  doc.text(t.title.toUpperCase(), pageWidth / 2, 34, { align: 'center' });
+  doc.text((t.title || 'PENDENTE — título do treinamento não registrado').toUpperCase(), pageWidth / 2, 34, { align: 'center' });
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
-  doc.text(`Enquadramento Legal: ${t.normativeReference} | Carga Horária: ${training.workload_hours}h | Modalidade: ${training.modality}`, pageWidth / 2, 38, { align: 'center' });
+  doc.text(`Referência normativa registrada: ${t.normativeReference || 'PENDENTE — não registrada'} | Carga Horária: ${training.workload_hours}h | Modalidade: ${training.modality}`, pageWidth / 2, 38, { align: 'center' });
 
   // Identification Table
   autoTable(doc, {
@@ -1967,7 +1961,7 @@ export function exportTrainingAttendanceListPDF(
     body: [
       [
         { content: 'Empresa / Razão Social:', styles: { fontStyle: 'bold', cellWidth: 32 } },
-        { content: client?.legal_name || training.client_name || 'Empresa Cliente', styles: { cellWidth: 58 } },
+        { content: client?.legal_name || training.client_name || 'PENDENTE — empregador não informado', styles: { cellWidth: 58 } },
         { content: 'CNPJ / Inscrição:', styles: { fontStyle: 'bold', cellWidth: 26 } },
         { content: clientDocumentLine(client), styles: { cellWidth: 66 } }
       ],
@@ -1979,13 +1973,13 @@ export function exportTrainingAttendanceListPDF(
       ],
       [
         { content: 'Instrutor Responsável:', styles: { fontStyle: 'bold' } },
-        { content: `${training.instructor_name} (${training.instructor_qualification})` },
+        { content: training.instructor_name ? `${training.instructor_name}${training.instructor_qualification ? ` (${training.instructor_qualification})` : ' (qualificação não registrada)'}` : 'PENDENTE — instrutor não registrado' },
         { content: 'Registro / Conselho:', styles: { fontStyle: 'bold' } },
         { content: t.instructorRegistration }
       ],
       [
         { content: 'Critério de Avaliação:', styles: { fontStyle: 'bold' } },
-        { content: t.evaluationMethod, colSpan: 3 }
+        { content: t.evaluationMethod !== 'Não informado' ? t.evaluationMethod : 'Não registrada — sem avaliação registrada, nenhum aproveitamento é atestado', colSpan: 3 }
       ]
     ],
     styles: { fontSize: 7.5, cellPadding: 2 }
@@ -2000,10 +1994,12 @@ export function exportTrainingAttendanceListPDF(
     margin: { left: margin, right: margin },
     theme: 'grid',
     head: [[
-      { content: 'CONTEÚDO PROGRAMÁTICO MINISTRADO (ITEM 1.7 DA NR-01)', styles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 } }
+      { content: 'CONTEÚDO PROGRAMÁTICO REGISTRADO (NR-01, subitem 1.7.1.1)', styles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 } }
     ]],
     body: [[
-      { content: syllabusBullets || '1. Introdução à Segurança e Saúde no Trabalho;\n2. Riscos Ambientais e Ocupacionais (Físicos, Químicos, Biológicos, Ergonômicos e Acidentes);\n3. Medidas de Proteção Coletiva e Equipamentos de Proteção Individual (EPI - NR-06);\n4. Procedimentos de Emergência e Primeiros Socorros;\n5. Direitos e Deveres do Empregado e Empregador (Art. 157 e 158 da CLT).' }
+      // Sem syllabus cadastrado nao se imprime conteudo generico como
+      // "ministrado": e a pendencia que impede atestar o que foi dado.
+      { content: syllabusBullets || 'PENDENTE — conteúdo programático não registrado no cadastro do treinamento. Sem esse registro não se atesta o que foi ministrado (NR-01, subitem 1.7.1.1).' }
     ]],
     styles: { fontSize: 7, cellPadding: 2.2, fillColor: [248, 250, 252] }
   });
@@ -2023,7 +2019,7 @@ export function exportTrainingAttendanceListPDF(
 
   if (attendeeRows.length === 0) {
     for (let i = 1; i <= 6; i++) {
-      attendeeRows.push([i.toString(), '__________________________________', '___.___.___-__', '________________', '____________', 'PRESENTE', '____________________________']);
+      attendeeRows.push([i.toString(), '__________________________________', '___.___.___-__', '________________', '____________', '____________', '____________________________']);
     }
   }
 
@@ -2058,11 +2054,11 @@ export function exportTrainingAttendanceListPDF(
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text(training.instructor_name, margin + (colWidth / 2), currentY + 14, { align: 'center' });
+  doc.text(training.instructor_name || 'PENDENTE — instrutor não registrado', margin + (colWidth / 2), currentY + 14, { align: 'center' });
   doc.setFontSize(6.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
-  doc.text(`Instrutor / ${training.instructor_qualification} (${t.instructorRegistration})`, margin + (colWidth / 2), currentY + 18, { align: 'center' });
+  doc.text(`Instrutor${training.instructor_qualification ? ` / ${training.instructor_qualification}` : ''} (${t.instructorRegistration})`, margin + (colWidth / 2), currentY + 18, { align: 'center' });
 
   // Technical Manager signature
   const rightX = margin + colWidth + 10;
@@ -2070,7 +2066,7 @@ export function exportTrainingAttendanceListPDF(
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text(t.technicalManagerName || 'Engenharia de Segurança do Trabalho', rightX + (colWidth / 2), currentY + 14, { align: 'center' });
+  doc.text(t.technicalManagerName || 'PENDENTE — responsável técnico não registrado', rightX + (colWidth / 2), currentY + 14, { align: 'center' });
   doc.setFontSize(6.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
@@ -2079,7 +2075,7 @@ export function exportTrainingAttendanceListPDF(
   applyPageNumbers(doc);
 
   const cleanCode = t.code.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-  doc.save(`lista-presenca-treinamento-integracao-nr01-${cleanCode}.pdf`);
+  doc.save(`lista-presenca-treinamento-${cleanCode || 'sem-codigo'}.pdf`);
 }
 
 /**
@@ -2115,7 +2111,11 @@ export function exportTrainingCertificatePDF(
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
-  doc.text('CENTRO INTEGRADO DE ENGENHARIA E TREINAMENTOS DE SEGURANÇA DO TRABALHO', pageWidth / 2, 33, { align: 'center' });
+  // Sem subtitulo institucional inventado: o emitente e a organizacao
+  // cadastrada, e nada alem dela.
+  if (organization.document_number) {
+    doc.text(`CNPJ ${organization.document_number}`, pageWidth / 2, 33, { align: 'center' });
+  }
 
   // Main Certificate Title
   doc.setTextColor(79, 70, 229);
@@ -2140,28 +2140,55 @@ export function exportTrainingCertificatePDF(
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
   doc.text(`Portador(a) do CPF nº ${attendee.employee_cpf} | Função: ${attendee.employee_job_title} | Setor: ${attendee.employee_sector}`, pageWidth / 2, 77, { align: 'center' });
-  doc.text(`Empresa: ${client?.legal_name || training.client_name || 'Empresa Cliente'} - CNPJ: ${clientDocumentLine(client)}`, pageWidth / 2, 83, { align: 'center' });
+  doc.text(`Empresa: ${client?.legal_name || training.client_name || 'PENDENTE — empregador não informado'} - CNPJ: ${clientDocumentLine(client)}`, pageWidth / 2, 83, { align: 'center' });
 
   doc.setFontSize(10.5);
   doc.setTextColor(30, 41, 59);
-  const text2 = `concluiu com aproveitamento satisfatório o:`;
-  doc.text(text2, pageWidth / 2, 94, { align: 'center' });
+  // Aproveitamento so com avaliacao registrada (nota/aprovacao no
+  // cadastro do participante); sem ela, o certificado atesta participacao.
+  const notaRegistrada = attendee.score_grade ?? attendee.grade_score;
+  const aproveitamento = attendee.approved === true || notaRegistrada != null
+    ? `concluiu com aproveitamento registrado${notaRegistrada != null ? ` (nota ${notaRegistrada})` : ''} o:`
+    : 'participou do:';
+  doc.text(aproveitamento, pageWidth / 2, 94, { align: 'center' });
 
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(79, 70, 229);
-  doc.text(t.title.toUpperCase(), pageWidth / 2, 103, { align: 'center' });
+  doc.text((t.title || 'PENDENTE — título do treinamento não registrado').toUpperCase(), pageWidth / 2, 103, { align: 'center' });
 
   doc.setFontSize(9.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
-  doc.text(`Em estrita conformidade com a ${t.normativeReference}, com carga horária total de ${training.workload_hours} horas,`, pageWidth / 2, 111, { align: 'center' });
-  doc.text(`na modalidade ${training.modality}, realizado no dia ${formatDate(training.start_date)} em ${t.location}.`, pageWidth / 2, 116, { align: 'center' });
+  doc.text(`Referência normativa registrada: ${t.normativeReference || 'PENDENTE — não registrada'} · carga horária de ${training.workload_hours} horas, modalidade ${training.modality},`, pageWidth / 2, 111, { align: 'center' });
+  doc.text(`realizado em ${formatDate(training.start_date)}${training.end_date && training.end_date !== training.start_date ? ` a ${formatDate(training.end_date)}` : ''}, local: ${t.location}.`, pageWidth / 2, 116, { align: 'center' });
+  // Conteudo programatico: item expresso do certificado (NR-01, 1.7.1.1).
+  // Registrado imprime; ausente vira pendencia, nunca conteudo generico.
+  doc.setFontSize(8);
+  doc.setTextColor(51, 65, 85);
+  doc.text(
+    t.syllabus.length > 0
+      ? `Conteúdo programático: ${t.syllabus.join('; ')}`
+      : 'PENDENTE — conteúdo programático não registrado (NR-01, subitem 1.7.1.1): este certificado está incompleto.',
+    pageWidth / 2, 123, { align: 'center', maxWidth: pageWidth - margin * 4 }
+  );
+  const pendenciasCertificado = [
+    ...(attendee.present === true || attendee.completed === true ? [] : ['presença/conclusão do participante não registrada']),
+    ...(t.technicalManagerName ? [] : ['responsável técnico não registrado']),
+    ...(training.instructor_name ? [] : ['instrutor não registrado'])
+  ];
+  if (pendenciasCertificado.length > 0) {
+    doc.setFontSize(8);
+    doc.setTextColor(180, 83, 9);
+    doc.text(`MINUTA — pendências: ${pendenciasCertificado.join('; ')}.`, pageWidth / 2, 130, { align: 'center', maxWidth: pageWidth - margin * 4 });
+  }
 
   // Date of Issue
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
-  doc.text(`Emitido em ${formatDate(training.start_date)} | Código de Validação: ${t.code}-${attendee.employee_cpf.replace(/\D/g, '').slice(-4)}`, pageWidth / 2, 132, { align: 'center' });
+  // Codigo e o do registro do treinamento (verificavel no sistema), nao
+  // derivado do CPF; emissao e a data de hoje, nao a do treinamento.
+  doc.text(`Emitido em ${formatDate(dataDeHoje())} | Registro do treinamento: ${t.code || 'sem código registrado'}`, pageWidth / 2, 138, { align: 'center' });
 
   // Signatures
   const signY = 155;
@@ -2175,11 +2202,11 @@ export function exportTrainingCertificatePDF(
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text(training.instructor_name, leftX + (colW / 2), signY + 4, { align: 'center' });
+  doc.text(training.instructor_name || 'PENDENTE — instrutor não registrado', leftX + (colW / 2), signY + 4, { align: 'center' });
   doc.setFontSize(7);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
-  doc.text(`${training.instructor_qualification} - ${t.instructorRegistration}`, leftX + (colW / 2), signY + 8, { align: 'center' });
+  doc.text(`${training.instructor_qualification || 'qualificação não registrada'} - ${t.instructorRegistration}`, leftX + (colW / 2), signY + 8, { align: 'center' });
 
   // Technical Manager Signature
   const rightX = (pageWidth / 2) + 15;
@@ -2187,7 +2214,7 @@ export function exportTrainingCertificatePDF(
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text(t.technicalManagerName || 'Responsável Técnico SESMT', rightX + (colW / 2), signY + 4, { align: 'center' });
+  doc.text(t.technicalManagerName || 'PENDENTE — responsável técnico não registrado', rightX + (colW / 2), signY + 4, { align: 'center' });
   doc.setFontSize(7);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
@@ -2207,7 +2234,7 @@ export function exportTrainingCertificatePDF(
   doc.text(`Assinatura do Trabalhador (CPF: ${attendee.employee_cpf})`, partX + (colW / 2), partY + 7.5, { align: 'center' });
 
   const cleanName = attendee.employee_name.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-  doc.save(`certificado-treinamento-nr01-${cleanName}.pdf`);
+  doc.save(`certificado-treinamento-${cleanName}.pdf`);
 }
 
 /**
@@ -2288,7 +2315,7 @@ export function exportAdmissionKitPDF(
     pendenciasDoKit.push('Treinamento de integração registrado, mas sem presença confirmada deste trabalhador.');
   }
   if (!asoDoKit) {
-    pendenciasDoKit.push('ASO admissional não registrado (NR-07 item 7.5.2).');
+    pendenciasDoKit.push('ASO admissional não registrado (NR-07, subitens 7.5.6 e 7.5.8).');
   }
   if (examesPrevistos.length === 0) {
     pendenciasDoKit.push(
@@ -2326,11 +2353,11 @@ export function exportAdmissionKitPDF(
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text('KIT DE ADMISSÃO SST - DOSSIÊ COMPLETO DE CONFORMIDADE JURÍDICA', pageWidth / 2, 41, { align: 'center' });
+  doc.text('KIT ADMISSIONAL SST — CAPA-ÍNDICE E PENDÊNCIAS', pageWidth / 2, 41, { align: 'center' });
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
-  doc.text('Documentação obrigatória conforme NR-01, NR-06, NR-07 e Consolidação das Leis do Trabalho (CLT)', pageWidth / 2, 45.5, { align: 'center' });
+  doc.text('Índice dos documentos admissionais e do que falta; os anexos remetem aos documentos originais emitidos', pageWidth / 2, 45.5, { align: 'center' });
 
   // Employee details table
   autoTable(doc, {
@@ -2361,7 +2388,7 @@ export function exportAdmissionKitPDF(
       ],
       [
         { content: 'Empresa:', styles: { fontStyle: 'bold' } },
-        { content: client?.legal_name || client?.trade_name || 'Empresa Cliente' },
+        { content: client?.legal_name || client?.trade_name || 'PENDENTE — empregador não informado' },
         { content: 'CNPJ:', styles: { fontStyle: 'bold' } },
         { content: clientDocumentLine(client) }
       ]
@@ -2377,7 +2404,7 @@ export function exportAdmissionKitPDF(
     margin: { left: margin, right: margin },
     theme: 'grid',
     head: [[
-      { content: 'DOCUMENTOS COMPONENTES DO DOSSIÊ ADMISSIONAL', colSpan: 3, styles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
+      { content: 'DOCUMENTOS DO KIT ADMISSIONAL', colSpan: 3, styles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
     ]],
     body: [
       [
@@ -2458,7 +2485,7 @@ export function exportAdmissionKitPDF(
   clausulasDoTermo.push('Foi orientado(a) de que o descumprimento das normas de segurança constitui ato faltoso passível de sanções disciplinares (Art. 158 da CLT c/c Art. 482 da CLT).');
 
   const corpoDoTermo =
-    `O(A) empregado(a) acima qualificado(a) declara que, por ocasião de sua admissão na empresa ${client?.legal_name || client?.trade_name || 'EMPRESA CONTRATANTE'}:\n` +
+    `O(A) empregado(a) acima qualificado(a) declara que, por ocasião de sua admissão${client?.legal_name || client?.trade_name ? ` na empresa ${client?.legal_name || client?.trade_name}` : ' (empregador não informado no cadastro — pendência)'}:\n` +
     clausulasDoTermo.map((c, i) => `${i + 1}. ${c}`).join('\n') +
     (pendenciasDoKit.length > 0
       ? '\n\nOs documentos listados no quadro de pendências ainda não têm registro no sistema e, por isso, não são declarados neste termo.'
@@ -2501,7 +2528,7 @@ export function exportAdmissionKitPDF(
   doc.setFontSize(6.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
-  doc.text(organization.name || 'SESMT Corporativo', margin + cW + 10 + (cW / 2), curY + 18, { align: 'center' });
+  doc.text(organization.name || 'Organização não informada', margin + cW + 10 + (cW / 2), curY + 18, { align: 'center' });
 
   // ================= PAGE 2: ORDEM DE SERVIÇO NR-01 =================
   doc.addPage();
@@ -2522,65 +2549,40 @@ export function exportAdmissionKitPDF(
     doc.setFillColor(79, 70, 229);
     doc.rect(0, 24, pageWidth, 1.5, 'F');
 
+    // Anexo de remissao: a OS vale na versao original emitida (com
+    // pendencias, medidas e emergencia completas). Reimprimir um resumo
+    // aqui criava dois textos de OS para o mesmo trabalhador.
     autoTable(doc, {
       startY: 28,
       margin: { left: margin, right: margin },
       theme: 'grid',
       head: [[
-        { content: `ORDEM DE SERVIÇO DE SEGURANÇA E SAÚDE (NR-01) - ${workOrder.employee_job_title.toUpperCase()}`, colSpan: 2, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
+        { content: 'ORDEM DE SERVIÇO EMITIDA — DOCUMENTO ORIGINAL', colSpan: 2, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
       ]],
       body: [
         [
-          { content: 'Descrição das Atividades:', styles: { fontStyle: 'bold', cellWidth: 45 } },
-          { content: workOrder.job_description }
+          { content: 'Código / emissão:', styles: { fontStyle: 'bold', cellWidth: 45 } },
+          { content: `${workOrder.os_code} — emitida em ${formatDate(workOrder.issue_date)} para ${workOrder.employee_job_title}` }
         ],
         [
-          { content: 'Riscos Ocupacionais (PGR):', styles: { fontStyle: 'bold' } },
-          // Os vazios caiam em 'Postural' e 'Gerais': a OS assinada pelo
-          // trabalhador afirmava riscos que ninguém levantou.
-          { content: [
-              `Físicos: ${workOrder.physical_risks?.join('; ') || SEM_RISCO_NO_INVENTARIO}`,
-              `Químicos: ${workOrder.chemical_risks?.join('; ') || SEM_RISCO_NO_INVENTARIO}`,
-              `Biológicos: ${workOrder.biological_risks?.join('; ') || SEM_RISCO_NO_INVENTARIO}`,
-              `Ergonômicos: ${workOrder.ergonomic_risks?.join('; ') || SEM_RISCO_NO_INVENTARIO}`,
-              `Acidentes: ${workOrder.accident_mechanical_risks?.join('; ') || SEM_RISCO_NO_INVENTARIO}`
-            ].join('\n') }
+          { content: 'Ciência do trabalhador:', styles: { fontStyle: 'bold' } },
+          { content: workOrder.employee_signed
+              ? `Assinada em ${formatDate(workOrder.signed_at || workOrder.issue_date)}`
+              : 'PENDENTE — OS emitida sem a ciência assinada (NR-01, item 1.4.1; CLT, art. 157, II)' }
         ],
         [
-          { content: 'EPIs de Uso Obrigatório:', styles: { fontStyle: 'bold' } },
-          // 'Conforme NR-06' dizia que havia EPI obrigatório sem dizer qual.
-          { content: workOrder.mandatory_epis && workOrder.mandatory_epis.length > 0
-              ? workOrder.mandatory_epis.map(e => `• ${e.epi_name}${e.ca_number ? ` (CA ${e.ca_number})` : ' (C.A. não informado)'}${e.usage_recommendation ? ` - ${e.usage_recommendation}` : ''}`).join('\n')
-              : 'Nenhum EPI obrigatório definido para a função no inventário de riscos.' }
+          { content: 'Responsável pela OS:', styles: { fontStyle: 'bold' } },
+          { content: workOrder.responsible_engineer_name
+              ? `${workOrder.responsible_engineer_name}${workOrder.responsible_engineer_registration ? ` (${workOrder.responsible_engineer_registration})` : ''}`
+              : 'PENDENTE — responsável não registrado na OS' }
         ],
         [
-          { content: 'Procedimentos de Segurança:', styles: { fontStyle: 'bold' } },
-          { content: workOrder.safe_work_procedures?.map(p => `• ${p}`).join('\n') || 'Não informado' }
-        ],
-        [
-          { content: 'Obrigações do Trabalhador:', styles: { fontStyle: 'bold' } },
-          { content: workOrder.mandatory_employee_obligations?.slice(0, 4).map(o => `• ${o}`).join('\n') || 'Não informado' }
+          { content: 'Onde está o documento:', styles: { fontStyle: 'bold' } },
+          { content: 'A Ordem de Serviço original, com riscos, medidas e procedimentos completos, é emitida e assinada como documento próprio (Engenharia SST > Ordens de Serviço). Este anexo apenas a identifica — não a substitui nem a resume.' }
         ]
       ],
-      styles: { fontSize: 7, cellPadding: 2 }
+      styles: { fontSize: 7.5, cellPadding: 2.2 }
     });
-
-    let osY = (doc as any).lastAutoTable.finalY + 12;
-    doc.line(margin, osY + 8, margin + cW, osY + 8);
-    doc.setFontSize(7);
-    doc.setFont('helvetica', 'bold');
-    doc.text(employee.name, margin + (cW / 2), osY + 12, { align: 'center' });
-    doc.setFontSize(6);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`CPF: ${formatarCPF(employee.cpf)}`, margin + (cW / 2), osY + 15, { align: 'center' });
-
-    doc.line(margin + cW + 10, osY + 8, margin + (cW * 2) + 10, osY + 8);
-    doc.setFontSize(7);
-    doc.setFont('helvetica', 'bold');
-    doc.text(workOrder.responsible_engineer_name || 'Responsável Técnico (não informado)', margin + cW + 10 + (cW / 2), osY + 12, { align: 'center' });
-    doc.setFontSize(6);
-    doc.setFont('helvetica', 'normal');
-    doc.text(workOrder.responsible_engineer_registration || 'Registro profissional não informado', margin + cW + 10 + (cW / 2), osY + 15, { align: 'center' });
   } else {
     // Sem OS, esta pagina saia COMPLETAMENTE EM BRANCO no meio do kit, sem
     // dizer o que era nem por que estava vazia.
@@ -2642,16 +2644,16 @@ export function exportAdmissionKitPDF(
     d.ca_number,
     d.epi_name,
     d.quantity.toString(),
-    'Admissional',
+    d.delivery_reason || 'Não informado',
     d.biometric_face_matched ? 'Biometria Facial' : 'Assinatura',
-    d.delivered_by_user_name || 'SESMT'
+    d.delivered_by_user_name || 'Não informado'
   ]);
 
   if (epiRows.length === 0) {
     for (let i = 1; i <= 6; i++) {
       // Cada campo cabe na largura da sua coluna. Os tamanhos anteriores
       // estouravam e quebravam em duas linhas dentro da celula.
-      epiRows.push(['__/__/____', '________', '___________________________________', '____', 'Admissional', '____________________', '_________']);
+      epiRows.push(['__/__/____', '________', '___________________________________', '____', '____________', '____________________', '_________']);
     }
   }
 
@@ -2688,7 +2690,7 @@ export function exportAdmissionKitPDF(
   doc.text('Responsável pela Entrega / Almoxarifado', margin + cW + 10 + (cW / 2), epiY + 12, { align: 'center' });
   doc.setFontSize(6);
   doc.setFont('helvetica', 'normal');
-  doc.text(organization.name || 'SESMT', margin + cW + 10 + (cW / 2), epiY + 15, { align: 'center' });
+  doc.text(organization.name || 'Organização não informada', margin + cW + 10 + (cW / 2), epiY + 15, { align: 'center' });
 
   // ================= PAGE 4: LISTA DE PRESENÇA DO TREINAMENTO DE INTEGRAÇÃO =================
   doc.addPage();
@@ -2701,7 +2703,7 @@ export function exportAdmissionKitPDF(
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('ANEXO 3: LISTA DE PRESENÇA DO TREINAMENTO DE INTEGRAÇÃO (NR-01 ITEM 1.7)', margin, 16);
+  doc.text('ANEXO 3: TREINAMENTO ADMISSIONAL — REGISTRO E PRESENÇA (NR-01, item 1.7)', margin, 16);
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   // Era 'CAP-INT-001' fixo: sem treinamento, o anexo saia com um código
@@ -2714,14 +2716,8 @@ export function exportAdmissionKitPDF(
   const tInstructorReg = training?.instructor_registration_number || (training as any)?.instructor_registration || '';
   const tSupervisorName = training?.technical_supervisor_name || (training as any)?.technical_manager_name || technicalResponsibleName(organization);
   const tSupervisorReg = training?.technical_supervisor_registration || (training as any)?.technical_manager_registration || (organization?.technical_responsible_council || '');
-  const tSyllabus = training?.program_content_syllabus || (training as any)?.syllabus || [
-    'Disposições Gerais da NR-01 e Política de Segurança',
-    'Condições e Meio Ambiente de Trabalho',
-    'Riscos Ocupacionais da Função e Medidas Preventivas',
-    'Uso, Conservação e Guarda de EPIs (NR-06)',
-    'Procedimentos em caso de Emergência, Acidentes e Primeiros Socorros',
-    'Direitos e Deveres do Trabalhador (Art. 158 da CLT)'
-  ];
+  // Sem syllabus cadastrado, nenhum conteudo generico: pendencia nomeada.
+  const tSyllabus = training?.program_content_syllabus || (training as any)?.syllabus || [];
 
   doc.text(tCode ? `Cód: ${tCode}` : 'Sem registro de treinamento', pageWidth - margin, 10, { align: 'right' });
   doc.setFillColor(79, 70, 229);
@@ -2732,7 +2728,7 @@ export function exportAdmissionKitPDF(
     margin: { left: margin, right: margin },
     theme: 'grid',
     head: [[
-      { content: 'DADOS DO TREINAMENTO DE INTEGRAÇÃO ADMISSIONAL', colSpan: 4, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
+      { content: 'DADOS DO TREINAMENTO REGISTRADO (a lista de presença original é documento próprio)', colSpan: 4, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
     ]],
     body: [
       [
@@ -2780,9 +2776,9 @@ export function exportAdmissionKitPDF(
 
   let trY = (doc as any).lastAutoTable.finalY + 3;
 
-  const syllabusText = Array.isArray(tSyllabus)
+  const syllabusText = Array.isArray(tSyllabus) && tSyllabus.length > 0
     ? tSyllabus.map((s: string, i: number) => `${i + 1}. ${s}`).join('\n')
-    : String(tSyllabus);
+    : 'PENDENTE — conteúdo programático não registrado no cadastro do treinamento (NR-01, subitem 1.7.1.1).';
 
   autoTable(doc, {
     startY: trY,
@@ -2791,9 +2787,7 @@ export function exportAdmissionKitPDF(
     head: [[
       // "MINISTRADO" so quando ha presenca confirmada; caso contrário o
       // análogo correto e o conteúdo PREVISTO.
-      { content: presencaConfirmada
-          ? 'CONTEÚDO PROGRAMÁTICO MINISTRADO (NR-01 SUBITEM 1.7.1)'
-          : 'CONTEÚDO PROGRAMÁTICO PREVISTO (NR-01 SUBITEM 1.7.1)', styles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 } }
+      { content: 'CONTEÚDO PROGRAMÁTICO REGISTRADO (NR-01, subitem 1.7.1.1)', styles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 } }
     ]],
     body: [[
       { content: syllabusText }
@@ -3000,7 +2994,7 @@ export function exportAdmissionKitPDF(
   applyPageNumbers(doc);
 
   const cleanName = employee.name.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-  doc.save(`kit-admissao-sst-completo-${cleanName}.pdf`);
+  doc.save(`kit-admissional-sst-${cleanName}.pdf`);
 }
 
 /**
@@ -3013,7 +3007,8 @@ export function exportBatchAdmissionKitsPDF(
   trainings: SSTIntegrationTraining[],
   organization: Organization,
   client?: Client,
-  examProtocols: SSTExamProtocol[] = []
+  examProtocols: SSTExamProtocol[] = [],
+  clients: Client[] = []
 ): void {
   if (!employees || employees.length === 0) return;
 
@@ -3022,7 +3017,11 @@ export function exportBatchAdmissionKitsPDF(
     // Era `|| trainings[0]`: sem treinamento do cliente, o kit saia com o
     // treinamento de OUTRA empresa, com instrutor e codigo de la.
     const empTraining = trainings.find(t => t.client_id === emp.client_id) || null;
-    exportAdmissionKitPDF(emp, empOs, deliveries, empTraining, organization, client, examProtocols);
+    // Empregador e o do vinculo do empregado; sem vinculo localizado o kit
+    // sai com a pendencia nomeada, nunca com o primeiro cliente da lista.
+    const empClient = clients.find(c => c.id === emp.client_id)
+      || (client && client.id === emp.client_id ? client : undefined);
+    exportAdmissionKitPDF(emp, empOs, deliveries, empTraining, organization, empClient, examProtocols);
   });
 }
 
@@ -6955,113 +6954,37 @@ export function exportAEPDocumentPdf({
   ]);
 
   // ==================================================================
-  // 1 a 6 — CONTEUDO NORMATIVO
+  // 1. OBJETO, METODO E DECISOES (sem transcricao da norma: o criterio
+  // entra em uma linha com o item; o corpo do documento e o resultado)
   // ==================================================================
-  secao('1. OBJETO E ALCANCE');
+  secao('1. OBJETO, MÉTODO E DECISÕES');
   paragrafo(
-    'A avaliação ergonômica preliminar — AEP — recai sobre as situações de trabalho que, em ' +
-    'decorrência da natureza e do conteúdo das atividades, demandam adaptação às características ' +
-    'psicofisiológicas dos trabalhadores (item 17.3.1). Ela pode ser realizada por abordagens ' +
-    'qualitativas, semiquantitativas, quantitativas ou combinação dessas, conforme o risco e os ' +
-    'requisitos legais (subitem 17.3.1.1), e pode ser contemplada nas etapas de identificação de ' +
-    'perigos e avaliação de riscos do item 1.5.4 da NR-01 (subitem 17.3.1.2). A NR-17 não ' +
-    'prescreve método, técnica ou ferramenta específicos; o registro da AEP é obrigatório ' +
-    '(subitem 17.3.1.2.1). Os empregados são ouvidos no processo (item 17.3.8).'
+    'Avaliação ergonômica preliminar das situações de trabalho que demandam adaptação às '
+    + 'características psicofisiológicas dos trabalhadores (NR-17, item 17.3.1), com registro '
+    + 'obrigatório (subitem 17.3.1.2.1). Abordagem, métodos, oitiva dos empregados (item 17.3.8) '
+    + 'e data constam por situação, na seção 2. Os resultados integram o inventário de riscos '
+    + '(item 17.3.5) e as medidas, o plano de ação (item 17.3.6). Fatores de risco psicossociais '
+    + 'relacionados ao trabalho são avaliados nesta AEP (NR-01, subitem 1.5.3.2.1), situação por '
+    + 'situação — o recorte próprio é o relatório psicossocial, que remete a estes registros. '
+    + 'A avaliação recai sobre as condições e a organização do trabalho, não sobre a saúde '
+    + 'mental individual dos trabalhadores.'
   );
   paragrafo(
-    'A avaliação recai sobre as condições e a organização do trabalho, e não sobre o estado de ' +
-    'saúde mental dos trabalhadores: não se usam sintomas individuais, testes de personalidade ou ' +
-    'sinais biológicos como critério de risco. A NR-17 se aplica a todas as situações de ' +
-    'trabalho (item 17.2.1).'
-  );
-
-  secao('2. O QUE A AVALIAÇÃO PERCORRE');
-  tabela({
-    head: [['Aspecto', 'Item da NR-17', 'Abrange']],
-    body: NR17_ASPECTOS.map((a) => [a.rotulo, a.fonte, a.ajuda]),
-    columnStyles: {
-      0: { cellWidth: util * 0.22, fontStyle: 'bold' },
-      1: { cellWidth: util * 0.13, halign: 'center' }
-    },
-    styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
-  });
-
-  secao('3. ORGANIZAÇÃO DO TRABALHO E EXIGÊNCIAS A EVITAR');
-  paragrafo('A organização do trabalho leva em consideração (item 17.4.1):', 7);
-  lista(NR17_FATORES_DA_ORGANIZACAO.map((f) => `${f.alinea}) ${f.texto}`));
-  paragrafo(
-    'As medidas de prevenção, a partir da AEP ou da AET, evitam que o trabalhador seja obrigado ' +
-    'a efetuar de forma contínua e repetitiva (item 17.4.3):',
-    7
-  );
-  lista(NR17_EXIGENCIAS_A_EVITAR.map((f) => `${f.alinea}) ${f.texto}`));
-
-  secao('3.1 FATORES DE RISCO PSICOSSOCIAIS RELACIONADOS AO TRABALHO');
-  paragrafo(
-    `Desde ${VIGENCIA_DO_CAPITULO_1_5}, o subitem 1.5.3.2.1 da NR-01 manda considerar as condições `
-    + 'de trabalho nos termos da NR-17, incluindo os fatores de risco psicossociais relacionados ao '
-    + 'trabalho. Eles são avaliados nesta AEP, situação por situação, e o fator presente vai ao '
-    + 'inventário de riscos do PGR (item 17.3.5).'
-  );
-  paragrafo(DEFINICAO_DO_GUIA, 6.8);
-  paragrafo('O que esta avaliação não é:', 7);
-  lista(O_QUE_A_AVALIACAO_NAO_E);
-  paragrafo(`${FONTE_DA_LISTAGEM} A listagem não esgota o tema: a avaliação admite fatores adicionais.`, 6.6);
-
-  secao('4. MEDIDAS DE PREVENÇÃO: DUAS OU MAIS');
-  paragrafo(
-    `As medidas de prevenção devem incluir ${NR17_MINIMO_DE_ALTERNATIVAS} ou mais das ` +
-    'alternativas do subitem 17.4.3.1. Quando não for possível adotar as das alíneas "c" e "d", ' +
-    'as das alíneas "a" e "b" — pausas e alternância — tornam-se obrigatórias (subitem ' +
-    '17.4.3.1.1).'
-  );
-  lista(NR17_ALTERNATIVAS_DE_PREVENCAO.map((f) => `${f.alinea}) ${f.texto}`));
-  lista(NR17_REQUISITOS_DAS_PAUSAS);
-
-  secao('5. PARÂMETROS DE CONFORTO (item 17.8)');
-  tabela({
-    head: [['Item', 'Parâmetro', 'Fonte']],
-    body: PARAMETROS_DE_CONFORTO.map((c) => [c.item, c.parametro, c.fonte]),
-    columnStyles: {
-      0: { cellWidth: util * 0.17, fontStyle: 'bold' },
-      2: { cellWidth: util * 0.17 }
-    },
-    styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
-  });
-
-  secao('6. QUANDO A AET É DEVIDA');
-  paragrafo('A Análise Ergonômica do Trabalho é realizada quando (item 17.3.2):', 7);
-  lista(NR17_GATILHOS_DA_AET.map((g) => `${g.alinea}) ${g.texto}`));
-  if (dispensaDeAET === true) {
-    paragrafo(
-      `${NR17_FUNDAMENTO_DA_DISPENSA} Esta organização se enquadra na dispensa, de modo que ` +
-      'a AET é devida apenas nas situações das alíneas "c" e "d" acima.',
-      6.8
-    );
-  } else if (dispensaDeAET === false) {
-    paragrafo(
-      'Esta organização não se enquadra na dispensa do item 17.3.4, de modo que a AET é ' +
-      'devida em qualquer das quatro situações acima.',
-      6.8
-    );
-  } else {
-    paragrafo(
-      pendente('Seção 6', motivoDaDispensaIndefinida(client)),
-      6.8
-    );
-  }
-  paragrafo('Quando realizada, a AET abrange as etapas do item 17.3.3:', 7);
-  lista(NR17_ETAPAS_DA_AET.map((e) => `${e.alinea}) ${e.texto}`));
-  paragrafo(
-    'O relatório da AET fica à disposição na organização pelo prazo de 20 anos (item 17.3.7).',
+    dispensaDeAET === true
+      ? `${NR17_FUNDAMENTO_DA_DISPENSA} Esta organização se enquadra na dispensa: a AET só é `
+        + 'devida nas situações das alíneas "c" e "d" do item 17.3.2, decididas por situação na seção 2.'
+      : dispensaDeAET === false
+        ? 'Esta organização não se enquadra na dispensa do item 17.3.4 da NR-17: havendo '
+          + 'qualquer gatilho do item 17.3.2, a AET é devida, decidida por situação na seção 2.'
+        : pendente('Seção 1', motivoDaDispensaIndefinida(client)),
     6.8
   );
 
   // ==================================================================
-  // 7. RESULTADOS — UMA SITUACAO POR PAGINA
+  // 2. RESULTADOS — UMA SITUACAO POR PAGINA
   // ==================================================================
   novaPagina();
-  secao('7. RESULTADOS POR SITUAÇÃO DE TRABALHO');
+  secao('2. RESULTADOS POR SITUAÇÃO DE TRABALHO');
 
   const ordemDosAspectos = NR17_ASPECTOS.map((x) => x.chave);
   const algumaFoto = aeps.some(
@@ -7074,7 +6997,7 @@ export function exportAEPDocumentPdf({
     // todas as situacoes de trabalho, e o subitem 17.3.1.2.1 exige o registro.
     paragrafo(
       pendente(
-        'Seção 7',
+        'Seção 2',
         'Nenhuma situação de trabalho avaliada (Engenharia SST > 13. Avaliação Ergonômica). O '
         + 'subitem 17.3.1.2.1 exige o registro da AEP, e o item 17.2.1 aplica a NR-17 a todas as '
         + 'situações de trabalho — não cabe declarar que não há o que avaliar.'
@@ -7099,13 +7022,13 @@ export function exportAEPDocumentPdf({
       // Uma pendencia por situacao, e nao uma por campo: a lista da secao 8
       // tem de caber numa pagina para ser lida.
       pendente(
-        `7.${indice + 1} ${a?.situation_name || 'Situação sem nome'}`,
+        `2.${indice + 1} ${a?.situation_name || 'Situação sem nome'}`,
         `falta ${faltas.map((f) => f.longo).join('; ')}.`
       );
     }
 
     garantirEspaco(40);
-    secao(`7.${indice + 1} ${a?.situation_name || 'Situação sem nome'}`);
+    secao(`2.${indice + 1} ${a?.situation_name || 'Situação sem nome'}`);
 
     duasColunas('COMO A SITUAÇÃO FOI AVALIADA', [
       ['GHE e cargos alcançados', alcance || 'PENDENTE'],
@@ -7343,7 +7266,7 @@ export function exportAEPDocumentPdf({
   // 8. PENDENCIAS
   // ==================================================================
   novaPagina();
-  secao('8. PENDÊNCIAS');
+  secao('3. PENDÊNCIAS');
   if (pendencias.length === 0) {
     paragrafo(
       'Nenhuma pendência: todas as situações avaliadas têm abordagem, métodos, autoria, data, '
@@ -7366,7 +7289,7 @@ export function exportAEPDocumentPdf({
   // ==================================================================
   // 9. ENCERRAMENTO E ASSINATURAS
   // ==================================================================
-  secao('9. ENCERRAMENTO E ASSINATURAS');
+  secao('4. ENCERRAMENTO E ASSINATURAS');
   paragrafo(
     'Este documento registra a avaliação ergonômica preliminar das situações de trabalho acima, '
     + 'nos termos do item 17.3 da NR-17. Seus resultados integram o inventário de riscos '
@@ -7671,49 +7594,24 @@ export function exportPsychosocialReportPdf({
   ]);
 
   // ==================================================================
-  // 1. NATUREZA
+  // 1. NATUREZA E BASE (enxuto: definicao e "o que nao e" vivem na AEP;
+  // aqui fica a remissao, sem duplicar o texto)
   // ==================================================================
-  secao('1. NATUREZA DESTE RELATÓRIO');
+  secao('1. NATUREZA DESTE RELATÓRIO E BASE NORMATIVA');
   paragrafo(
-    'Este relatório reúne o que a avaliação ergonômica preliminar (item 17.3 da NR-17) registrou '
-    + 'sobre os fatores de risco psicossociais relacionados ao trabalho e o que o PGR inventariou e '
-    + 'planejou a partir disso. Cada linha vem dos mesmos registros que a AEP e o PGR imprimem. A '
-    + 'gestão desses fatores "não é um programa separado, mas uma parte indissociável e obrigatória '
-    + 'do GRO" (Manual do GRO/PGR da NR-1, MTE, 2026).'
+    'Recorte de conferência: reúne o que a AEP (NR-17, item 17.3) registrou sobre os fatores '
+    + 'de risco psicossociais relacionados ao trabalho e o que o PGR inventariou e planejou a '
+    + 'partir disso (NR-01, subitens 1.5.3.1.4, 1.5.3.2.1 e 1.5.4.4; capítulo 1.5 na redação da '
+    + `Portaria MTE nº 1.419/2024, em vigor desde ${VIGENCIA_DO_CAPITULO_1_5}). Não traz avaliação `
+    + 'nem conclusão própria, não é laudo de saúde mental e não usa dado individual: o fator '
+    + 'avaliado é o da organização do trabalho. Definição e listagem de referência constam da AEP.'
   );
-  paragrafo(DEFINICAO_DO_GUIA, 6.8);
-  paragrafo('O que esta avaliação não é:', 7);
-  lista(O_QUE_A_AVALIACAO_NAO_E);
 
-  // ==================================================================
-  // 2. BASE NORMATIVA
-  // ==================================================================
-  secao('2. BASE NORMATIVA');
-  paragrafo(
-    `Capítulo 1.5 da NR-01 na redação da Portaria MTE nº 1.419/2024, em vigor desde ${VIGENCIA_DO_CAPITULO_1_5} `
-    + '(Portaria MTE nº 765/2025).',
-    6.8
-  );
-  tabela({
-    head: [['Item', 'Texto']],
-    body: [
-      ...BASE_NORMATIVA_PSICOSSOCIAL.map((b) => [b.item, b.texto]),
-      [REQUISITO_17_4_4.item, REQUISITO_17_4_4.texto],
-      [REQUISITO_17_4_7.item, REQUISITO_17_4_7.texto]
-    ],
-    columnStyles: { 0: { cellWidth: util * 0.22, fontStyle: 'bold' } },
-    styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
-  });
-  paragrafo(FONTE_DA_LISTAGEM, 6.6);
-
-  // ==================================================================
-  // 3. RESULTADOS POR SITUACAO
-  // ==================================================================
-  secao('3. RESULTADOS POR SITUAÇÃO DE TRABALHO');
+  secao('2. RESULTADOS POR SITUAÇÃO DE TRABALHO');
   if (aeps.length === 0) {
     paragrafo(
       pendente(
-        'Seção 3',
+        'Seção 2',
         'Nenhuma avaliação ergonômica preliminar registrada (Engenharia SST > 13. Avaliação '
         + 'Ergonômica). Os fatores psicossociais são avaliados na AEP, obrigatória em todas as '
         + 'situações de trabalho (item 17.2.1 da NR-17).'
@@ -7769,7 +7667,7 @@ export function exportPsychosocialReportPdf({
   // 4. INVENTARIO E PLANO DE ACAO
   // ==================================================================
   novaPagina();
-  secao('4. INVENTÁRIO E PLANO DE AÇÃO');
+  secao('3. INVENTÁRIO E PLANO DE AÇÃO');
   paragrafo(
     'Os números, a classificação e as ações abaixo são os do inventário e do plano de ação do '
     + 'PGR, gerados pela mesma regra. Compõe o plano somente a ação aceita, com responsável e '
@@ -7791,7 +7689,7 @@ export function exportPsychosocialReportPdf({
   if (acoes.length === 0) {
     paragrafo(
       avaliacaoIncompleta
-        ? 'Nenhum fator psicossocial no inventário até aqui — e a avaliação ainda está incompleta (seção 5). Este quadro não afirma ausência de risco.'
+        ? 'Nenhum fator psicossocial no inventário até aqui — e a avaliação ainda está incompleta (seção 4). Este quadro não afirma ausência de risco.'
         : 'Nenhum fator psicossocial foi constatado como presente nas situações avaliadas: não há risco psicossocial a inventariar.',
       7
     );
@@ -7814,7 +7712,7 @@ export function exportPsychosocialReportPdf({
           `${x.risco?.agent_name || ''}\n${x.gheNome}`,
           x.classificado
             ? `${x.classificado.rotulo} (S${x.classificado.severidade} × P${x.classificado.probabilidade})`
-            : pendente('Seção 4', `"${x.risco?.agent_name}" sem severidade e probabilidade no inventário.`),
+            : pendente('Seção 3', `"${x.risco?.agent_name}" sem severidade e probabilidade no inventário.`),
           String(x.expostos),
           `${marca}${x.medida}\n${x.hierarquia} · ${x.tipo}`,
           prazo
@@ -7835,7 +7733,7 @@ export function exportPsychosocialReportPdf({
     const semAceite = acoes.filter((x) => !x.aceita);
     if (semAceite.length > 0) {
       pendente(
-        'Seção 4',
+        'Seção 3',
         `Ações do plano sem aceite: ${semAceite.map((x) => x.numero).join(', ')}. Cada uma precisa ` +
         'de medida aceita, com responsável, prazo, forma de acompanhamento e de aferição de ' +
         'resultados (subitens 1.5.5.2.1 e 1.5.5.2.2 da NR-01).'
@@ -7843,13 +7741,13 @@ export function exportPsychosocialReportPdf({
     }
     acoes
       .filter((x) => x.aceita && x.faltas.length > 0)
-      .forEach((x) => pendente('Seção 4', `Ação ${x.numero}: ${x.faltas.join('; ')}.`));
+      .forEach((x) => pendente('Seção 3', `Ação ${x.numero}: ${x.faltas.join('; ')}.`));
   }
 
   // ==================================================================
   // 5. PENDENCIAS
   // ==================================================================
-  secao('5. PENDÊNCIAS');
+  secao('4. PENDÊNCIAS');
   if (pendencias.length === 0) {
     paragrafo(
       'Nenhuma pendência: em todas as situações os empregados foram ouvidos, a estratégia está '
@@ -7858,8 +7756,8 @@ export function exportPsychosocialReportPdf({
     );
   } else {
     paragrafo(
-      'Enquanto houver pendência da avaliação (seção 3), ela não atende integralmente ao subitem '
-      + '1.5.3.2.1 da NR-01; as do plano de ação (seção 4) são as mesmas que o PGR aponta (subitens '
+      'Enquanto houver pendência da avaliação (seção 2), ela não atende integralmente ao subitem '
+      + '1.5.3.2.1 da NR-01; as do plano de ação (seção 3) são as mesmas que o PGR aponta (subitens '
       + '1.5.5.2.1 e 1.5.5.2.2). Cada linha aponta o que falta e onde.'
     );
     tabela({
@@ -7873,7 +7771,7 @@ export function exportPsychosocialReportPdf({
   // ==================================================================
   // 6. ASSINATURAS
   // ==================================================================
-  secao('6. ENCERRAMENTO E ASSINATURAS');
+  secao('5. ENCERRAMENTO E ASSINATURAS');
   paragrafo(
     'Este relatório reproduz registros da AEP e do PGR da organização e não os substitui. '
     + 'Documento emitido só em meio digital deve ser assinado com certificado ICP-Brasil (subitem '
@@ -10136,6 +10034,104 @@ export function exportPPPPapelPdf({
   applyPageNumbers(doc);
   const arquivo = `minuta-ppp-pre2023-${(employee.name || 'trabalhador').replace(/\s+/g, '_').toLowerCase()}.pdf`;
   if (retornarBytes) {
+    return { bytes: new Uint8Array(doc.output('arraybuffer')), arquivo };
+  }
+  doc.save(arquivo);
+}
+
+/**
+ * Espelho do registro da CAT / evento S-2210.
+ *
+ * Nao e o formulario oficial da CAT nem prova de transmissao: e o espelho
+ * do que esta registrado no sistema, intitulado como tal, com o prazo do
+ * art. 22 da Lei 8.213/91 (1o dia util seguinte; imediato em obito) e as
+ * copias do § 1o como registradas ou pendentes - nunca presumidas. O
+ * identificador oficial e o recibo/protocolo do S-2210; numero interno
+ * nao se apresenta como numero da CAT.
+ */
+export function exportCatEspelhoPdf(
+  cat: SSTCATRecord,
+  organization: Organization,
+  client?: Client,
+  opcoes?: { retornarBytes?: boolean }
+): PdfGerado | void {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 14;
+  const prazo = prazoS2210(cat.accident_date, dataDeHoje(), !!cat.death_occurred);
+  const transmitida = cat.status === 'TRANSMITTED';
+  const copias: Array<[string, string | undefined]> = [
+    ['INSS (envio da comunicação)', cat.copies_delivered?.inss || (transmitida ? cat.receipt_number : undefined)],
+    ['Acidentado ou dependentes', cat.copies_delivered?.worker],
+    ['Sindicato da categoria', cat.copies_delivered?.union],
+    ['Empresa', cat.copies_delivered?.company]
+  ];
+  const pendencias = [
+    ...(!transmitida ? ['Comunicação ainda não transmitida: o prazo do art. 22 da Lei 8.213/91 corre da data do acidente.'] : []),
+    ...(transmitida && !cat.receipt_number && !cat.protocol_number
+      ? ['Transmitida sem recibo/protocolo do S-2210 registrado — sem ele não há identificador oficial.'] : []),
+    ...copias.filter(([, d]) => !d).map(([r]) => `Cópia não registrada: ${r} (art. 22, § 1º, Lei 8.213/91).`)
+  ];
+
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 24, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text(organization.name || 'PREVSAFE SST', margin, 10);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(148, 163, 184);
+  doc.text('ESPELHO DO REGISTRO DA CAT / EVENTO S-2210 — NÃO É O FORMULÁRIO OFICIAL', margin, 16);
+  doc.setFillColor(190, 18, 60);
+  doc.rect(0, 24, pageWidth, 1.5, 'F');
+
+  const linha = (a: string, b: string): [any, any] => [
+    { content: a, styles: { fontStyle: 'bold', cellWidth: 52 } },
+    { content: b || 'Não registrado' }
+  ];
+  autoTable(doc, {
+    startY: 28,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    head: [[{ content: 'IDENTIFICAÇÃO E PRAZO (Lei 8.213/91, art. 22)', colSpan: 2, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }]],
+    body: [
+      linha('Empregador', client?.legal_name || client?.trade_name || 'PENDENTE — empregador não informado'),
+      linha('Trabalhador', `${cat.worker_name || cat.employee_name || ''} (CPF ${cat.worker_cpf || 'não registrado'}) — ${cat.worker_role || ''}`),
+      linha('Tipo de CAT / acidente', `${cat.cat_type} / ${cat.accident_type}`),
+      linha('Data e hora do acidente', `${formatDate(cat.accident_date)}${cat.accident_time ? ` às ${cat.accident_time}` : ''}`),
+      linha('Prazo legal', prazo ? `${prazo.descricao} (limite ${prazo.dataLimite})` : 'Não calculado — data do acidente não registrada'),
+      linha('Situação no sistema', transmitida ? 'Transmitida' : `Não transmitida (${cat.status})`),
+      linha('Recibo/protocolo S-2210', cat.receipt_number || cat.protocol_number || 'Sem número oficial até a transmissão'),
+      linha('Local', cat.location_description || cat.accident_location || ''),
+      linha('Parte do corpo / agente', `${cat.body_part_name || cat.affected_body_part || ''} / ${cat.causative_agent_name || cat.causative_agent || ''}`),
+      linha('Atestado (médico/CID)', `${cat.medical_name || ''}${cat.medical_crm ? ` — CRM ${cat.medical_crm}${cat.medical_uf ? '/' + cat.medical_uf : ''}` : ''} · CID-10 ${cat.cid_10 || 'não registrado'} · afastamento ${cat.days_away ?? 0} dia(s)`)
+    ],
+    styles: { fontSize: 7.5, cellPadding: 2.2 }
+  });
+  let y = (doc as any).lastAutoTable.finalY + 4;
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    head: [[{ content: 'CÓPIAS (art. 22, § 1º) — REGISTRADAS OU PENDENTES', colSpan: 2, styles: { fillColor: [51, 65, 85], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }]],
+    body: copias.map(([r, d]) => linha(r, d ? `Registrada: ${d}` : 'PENDENTE — entrega não registrada')),
+    styles: { fontSize: 7.5, cellPadding: 2.2 }
+  });
+  y = (doc as any).lastAutoTable.finalY + 4;
+  if (pendencias.length > 0) {
+    autoTable(doc, {
+      startY: y,
+      margin: { left: margin, right: margin },
+      theme: 'grid',
+      head: [[{ content: 'PENDÊNCIAS', styles: { fillColor: [180, 83, 9], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }]],
+      body: [[{ content: pendencias.map((p) => `• ${p}`).join('\n') }]],
+      styles: { fontSize: 7.5, cellPadding: 2.5, fillColor: [255, 251, 235], textColor: [120, 53, 15] }
+    });
+  }
+  applyPageNumbers(doc);
+  const arquivo = `espelho-cat-s2210-${(cat.worker_name || 'trabalhador').replace(/[^a-zA-Z0-9]/g, '_').toLowerCase()}.pdf`;
+  if (opcoes?.retornarBytes) {
     return { bytes: new Uint8Array(doc.output('arraybuffer')), arquivo };
   }
   doc.save(arquivo);
