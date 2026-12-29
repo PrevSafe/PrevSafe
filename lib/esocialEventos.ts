@@ -96,6 +96,16 @@ export const UFS = new Set([
 /** tipos.xsd TS_nrRecibo: [1]{1}\.\d{1}\.\d{19}, 23 caracteres. */
 const RECIBO = /^1\.\d\.\d{19}$/;
 
+/**
+ * O recibo que o eSocial devolveu esta no formato do leiaute? E a mesma
+ * regra que o XML usa para decidir se o {nrRecibo} sai preenchido; a tela
+ * (retificacao e registro de recibo) confere por aqui para nao ter uma
+ * segunda copia do formato divergindo desta.
+ */
+export function reciboDoESocialValido(v: unknown): boolean {
+  return RECIBO.test(String(v ?? '').trim());
+}
+
 const textoXml = (v: unknown): string =>
   String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
