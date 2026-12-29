@@ -10,6 +10,8 @@ import { getSupabaseClient } from '@/lib/supabase';
 import { getAppUrl } from '@/lib/appUrl';
 import { shareViaChannel } from '@/lib/shareLinks';
 import { conferirDocumento } from '@/lib/validacoesBr';
+import { SegurancaDaConta } from '@/components/auth/SegurancaDaConta';
+import { ConfirmacaoReforcada } from '@/components/auth/ConfirmacaoReforcada';
 import { 
   Users, 
   UserPlus, 
@@ -349,6 +351,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
   const [inviteModalData, setInviteModalData] = useState<{ profile: Profile; url: string; tempPass?: string } | null>(null);
   const [passwordResetSuccess, setPasswordResetSuccess] = useState<{ name: string; pass: string } | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [resetConfirmProfile, setResetConfirmProfile] = useState<Profile | null>(null);
   const [copySuccess, setCopySuccess] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -366,7 +369,6 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
     professional_register_uf: string;
     client_id: string;
     status: 'ACTIVE' | 'INACTIVE';
-    two_factor_enabled: boolean;
     send_invite_now: boolean;
     password: string;
   }>({
@@ -382,7 +384,6 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
     professional_register_uf: '',
     client_id: '',
     status: 'ACTIVE',
-    two_factor_enabled: false,
     send_invite_now: true,
     password: ''
   });
@@ -409,7 +410,6 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
   const activeUsers = profiles.filter(p => p.status === 'ACTIVE').length;
   const techUsers = profiles.filter(p => p.role === 'TÉCNICO').length;
   const clientUsers = profiles.filter(p => p.role === 'CLIENTE_ADMIN' || p.role === 'CLIENTE_USER').length;
-  const twoFactorUsers = profiles.filter(p => p.two_factor_enabled).length;
 
   // Filtered profiles list
   const filteredProfiles = useMemo(() => {
@@ -451,8 +451,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
       professional_register_uf: '',
       client_id: '',
       status: 'ACTIVE',
-      two_factor_enabled: false,
-      send_invite_now: true,
+        send_invite_now: true,
       password: generateTempPassword()
     });
     setIsNewUserModalOpen(true);
@@ -473,7 +472,6 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
       professional_register_uf: profile.professional_register_uf || '',
       client_id: profile.client_id || '',
       status: profile.status,
-      two_factor_enabled: profile.two_factor_enabled ?? false,
       send_invite_now: false,
       password: ''
     });
@@ -555,8 +553,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
         professional_register: formData.professional_register.trim() || undefined,
         professional_register_uf: formData.professional_register_uf.trim().toUpperCase() || undefined,
         client_id: formData.role.startsWith('CLIENTE_') ? (formData.client_id || undefined) : undefined,
-        status: formData.status,
-        two_factor_enabled: formData.two_factor_enabled
+        status: formData.status
       });
       showToast(`Usuário ${formData.full_name} atualizado com sucesso!`);
       setIsNewUserModalOpen(false);
@@ -619,7 +616,6 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
         professional_register_uf: formData.professional_register_uf.trim().toUpperCase() || undefined,
         client_id: formData.role.startsWith('CLIENTE_') ? (formData.client_id || undefined) : undefined,
         status: formData.status,
-        two_factor_enabled: formData.two_factor_enabled,
         avatar_url: `https://ui-avatars.com/api/?name=${encodeURIComponent(formData.full_name)}&background=0D9488&color=fff`,
         auth_user_id: json.auth_user_id
       });
@@ -738,7 +734,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
   };
 
   const exportUsersCSV = () => {
-    const headers = ['ID', 'Nome Completo', 'E-mail', 'Telefone', 'Perfil', 'Cargo', 'Departamento', 'Registro Profissional', 'Empresa Cliente', 'Status', '2FA Ativo', 'Ultimo Acesso'];
+    const headers = ['ID', 'Nome Completo', 'E-mail', 'Telefone', 'Perfil', 'Cargo', 'Departamento', 'Registro Profissional', 'Empresa Cliente', 'Status', 'Ultimo Acesso'];
     const rows = profiles.map(p => {
       const clientName = p.client_id ? (clients.find(c => c.id === p.client_id)?.trade_name || p.client_id) : 'SaaS PrevSafe';
       return [
@@ -752,7 +748,6 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
         `"${p.professional_register || ''}"`,
         `"${clientName}"`,
         p.status,
-        p.two_factor_enabled ? 'SIM' : 'NÃO',
         p.last_login_at || 'Nunca'
       ].join(';');
     });
@@ -850,8 +845,8 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-lg font-black text-teal-700">{twoFactorUsers} <span className="text-xs font-normal text-tinta-2">/ {totalUsers}</span></div>
-              <div className="text-[11px] text-tinta-2 font-medium">2FA Habilitado</div>
+              <div className="text-lg font-black text-teal-700">{activeUsers} <span className="text-xs font-normal text-tinta-2">/ {totalUsers}</span></div>
+              <div className="text-[11px] text-tinta-2 font-medium">Contas ativas no cadastro</div>
             </div>
           </div>
         </div>
@@ -1002,13 +997,6 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                         </span>
 
                         <div className="flex items-center space-x-1.5">
-                          {p.two_factor_enabled && (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20 flex items-center space-x-1" title="Autenticação 2FA ativa">
-                              <Lock className="w-2.5 h-2.5" />
-                              <span>2FA</span>
-                            </span>
-                          )}
-
                           <button
                             onClick={() => toggleProfileStatus(p.id, p.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')}
                             className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition ${
@@ -1113,7 +1101,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                       </button>
 
                       <button
-                        onClick={() => handleResetPassword(p)}
+                        onClick={() => setResetConfirmProfile(p)}
                         disabled={isResettingPasswordId === p.id}
                         className="p-2 rounded-xl bg-superficie-2 hover:bg-superficie-3 text-amber-800 hover:text-amber-800 border border-borda transition disabled:opacity-50"
                         title="Gerar nova senha temporária"
@@ -1158,7 +1146,6 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                       <th className="py-3.5 px-4">Empresa / Unidade</th>
                       <th className="py-3.5 px-4">Registro Técnico</th>
                       <th className="py-3.5 px-4">Status</th>
-                      <th className="py-3.5 px-4">2FA</th>
                       <th className="py-3.5 px-4">Último Acesso</th>
                       <th className="py-3.5 px-4 text-right">Ações</th>
                     </tr>
@@ -1230,17 +1217,6 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                             </button>
                           </td>
 
-                          <td className="py-3 px-4">
-                            {p.two_factor_enabled ? (
-                              <span className="text-teal-700 font-semibold flex items-center space-x-1">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Sim</span>
-                              </span>
-                            ) : (
-                              <span className="text-tinta-2">Não</span>
-                            )}
-                          </td>
-
                           <td className="py-3 px-4 text-tinta-2 text-[11px]">
                             {p.last_login_at ? formatDateTime(p.last_login_at) : 'Nunca'}
                           </td>
@@ -1264,7 +1240,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
                               <button
-                                onClick={() => handleResetPassword(p)}
+                                onClick={() => setResetConfirmProfile(p)}
                                 disabled={isResettingPasswordId === p.id}
                                 className="p-1.5 rounded-lg bg-superficie-2 hover:bg-superficie-3 text-amber-800 transition disabled:opacity-50"
                                 title="Redefinir Senha"
@@ -1370,6 +1346,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
       {/* TAB 3: SECURITY, 2FA & ACCESS AUDIT */}
       {activeTab === 'security' && (
         <div className="space-y-6">
+          <SegurancaDaConta />
           {/* Security Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-superficie border border-borda rounded-3xl p-5 shadow-sm space-y-3">
@@ -1378,28 +1355,23 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
               </div>
               <h3 className="text-sm font-bold text-tinta">Autenticação de Dois Fatores (2FA)</h3>
               <p className="text-xs text-tinta-2">
-                Obrigatoriedade de código OTP via WhatsApp ou app autenticador para perfis com privilégios elevados.
+                Opcional, por conta, com aplicativo autenticador (TOTP do Supabase Auth). Cada pessoa ativa
+                o seu acima; não há código por WhatsApp e ninguém ativa pela outra pessoa. O cadastro de
+                usuários não mostra quem tem 2FA — esse estado só existe no Supabase Auth de cada conta.
               </p>
-              <div className="pt-2">
-                <span className="px-3 py-1 rounded-xl text-xs font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
-                  {twoFactorUsers} de {totalUsers} contas com 2FA
-                </span>
-              </div>
             </div>
 
             <div className="bg-superficie border border-borda rounded-3xl p-5 shadow-sm space-y-3">
               <div className="w-10 h-10 rounded-2xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-800">
                 <Lock className="w-5 h-5" />
               </div>
-              <h3 className="text-sm font-bold text-tinta">Política de Senhas & LGPD</h3>
+              <h3 className="text-sm font-bold text-tinta">Senha e sessão</h3>
               <p className="text-xs text-tinta-2">
-                Criptografia forte (bcrypt), expiração periódica de 90 dias e bloqueio após 5 tentativas incorretas.
+                A senha é guardada pelo Supabase Auth. Não há expiração periódica nem bloqueio por
+                tentativas configurados nesta tela — política de senha e limites de tentativa são
+                configuração do painel do Supabase. A sessão encerra após 30 minutos sem atividade e o
+                cache local é apagado ao sair.
               </p>
-              <div className="pt-2">
-                <span className="px-3 py-1 rounded-xl text-xs font-bold bg-teal-500/10 text-teal-800 border border-teal-500/20">
-                  Padrão Bancário Ativo
-                </span>
-              </div>
             </div>
 
             <div className="bg-superficie border border-borda rounded-3xl p-5 shadow-sm space-y-3">
@@ -1408,7 +1380,8 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
               </div>
               <h3 className="text-sm font-bold text-tinta">Trilha de Auditoria (RN011)</h3>
               <p className="text-xs text-tinta-2">
-                Logs imutáveis registrando logins, trocas de perfil, redefinições de credenciais e exportações de dados.
+                Registro de entradas, saídas e ações de usuários. É uma trilha de consulta, não um log
+                imutável: ela mora na base da organização e ainda não cobre exportações.
               </p>
               <div className="pt-2">
                 <button
@@ -1679,24 +1652,19 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                   </div>
                 )}
 
-                <div className="sm:col-span-2 flex items-center justify-between p-3 bg-fundo border border-borda rounded-2xl">
-                  <div>
-                    <div className="text-xs font-bold text-tinta">Autenticação de Dois Fatores (2FA)</div>
-                    <div className="text-[11px] text-tinta-2">Exigir código OTP via WhatsApp no login</div>
+                <div className="sm:col-span-2 p-3 bg-fundo border border-borda rounded-2xl">
+                  <div className="text-xs font-bold text-tinta">Autenticação de Dois Fatores (2FA)</div>
+                  <div className="text-[11px] text-tinta-2 mt-0.5">
+                    Não se ativa por outra pessoa: cada conta ativa o próprio aplicativo autenticador em
+                    Usuários &gt; Segurança, já logada. Marcar aqui não ligaria proteção nenhuma.
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={formData.two_factor_enabled}
-                    onChange={(e) => setFormData({ ...formData, two_factor_enabled: e.target.checked })}
-                    className="w-4 h-4 rounded text-teal-700 focus:ring-teal-500 border-borda bg-superficie"
-                  />
                 </div>
 
                 {!editingProfile && (
                   <div className="sm:col-span-2 flex items-center justify-between p-3 bg-teal-50 border border-teal-200 rounded-2xl">
                     <div>
                       <div className="text-xs font-bold text-teal-700">Enviar Convite de Acesso Imediato</div>
-                      <div className="text-[11px] text-teal-700">Gerar link mágico e enviar por e-mail e WhatsApp</div>
+                      <div className="text-[11px] text-teal-700">Compartilhar o endereço de acesso por e-mail ou WhatsApp (a senha vai separada)</div>
                     </div>
                     <input
                       type="checkbox"
@@ -1824,7 +1792,7 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
                 {passwordResetSuccess.pass}
               </div>
               <div className="text-[11px] text-tinta-2">
-                O usuário deverá alterar a senha no primeiro login.
+                Informe esta senha ao usuário por um canal seguro. O sistema ainda não obriga a troca no primeiro login.
               </div>
             </div>
 
@@ -1840,40 +1808,47 @@ export const UsersManagementView: React.FC<{ onNavigate: (view: string) => void 
         </div>
       )}
 
-      {/* MODAL: DELETE CONFIRMATION */}
-      {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-fundo backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-superficie border border-borda rounded-3xl w-full max-w-md shadow-sm p-6 space-y-4">
-            <div className="flex items-center space-x-3 text-rose-700">
-              <div className="w-10 h-10 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-tinta">Confirmar Exclusão de Usuário</h3>
-                <p className="text-xs text-tinta-2">Esta ação revogará todo e qualquer acesso imediatamente.</p>
-              </div>
-            </div>
+      {/* MODAL: DELETE CONFIRMATION (step-up) */}
+      {deleteConfirmId && (() => {
+        const alvo = profiles.find((p) => p.id === deleteConfirmId);
+        if (!alvo) return null;
+        return (
+          <ConfirmacaoReforcada
+            titulo="Excluir usuário do cadastro"
+            descricao={
+              <>
+                Remove <strong>{alvo.full_name}</strong> ({alvo.email}) do cadastro desta organização.
+                Atenção: isto ainda <strong>não revoga o login</strong> nem o vínculo no servidor — a
+                revogação completa é da próxima fase. O histórico de ordens de serviço e laudos permanece.
+              </>
+            }
+            textoParaDigitar={alvo.full_name}
+            rotuloDoBotao="Excluir usuário"
+            onCancelar={() => setDeleteConfirmId(null)}
+            onConfirmar={() => handleDeleteUser(deleteConfirmId)}
+          />
+        );
+      })()}
 
-            <p className="text-xs text-tinta">
-              Tem certeza que deseja remover esta conta de usuário do PrevSafe SST? O histórico de ordens de serviço e laudos assinados permanecerá preservado no Audit Log.
-            </p>
-
-            <div className="flex items-center justify-end space-x-3 pt-2">
-              <button
-                onClick={() => setDeleteConfirmId(null)}
-                className="px-4 py-2 rounded-xl bg-superficie-2 hover:bg-superficie-3 text-tinta text-xs font-semibold transition"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={() => handleDeleteUser(deleteConfirmId)}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition"
-              >
-                Sim, Excluir Usuário
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* MODAL: RESET DE SENHA DE OUTRO USUARIO (step-up) */}
+      {resetConfirmProfile && (
+        <ConfirmacaoReforcada
+          titulo="Redefinir a senha de outro usuário"
+          descricao={
+            <>
+              Gera uma senha nova para <strong>{resetConfirmProfile.full_name}</strong> ({resetConfirmProfile.email}),
+              conhecida por você, e a senha atual deixa de valer. Confirme que é você antes de continuar.
+            </>
+          }
+          textoParaDigitar={resetConfirmProfile.full_name}
+          rotuloDoBotao="Redefinir senha"
+          onCancelar={() => setResetConfirmProfile(null)}
+          onConfirmar={async () => {
+            const alvo = resetConfirmProfile;
+            setResetConfirmProfile(null);
+            await handleResetPassword(alvo);
+          }}
+        />
       )}
     </div>
   );
