@@ -53,6 +53,8 @@ import { DECLARACAO_DE_INTEGRIDADE } from '@/lib/documentoHash';
 import { montarCorpoInsalubridade, montarCorpoPericulosidade } from '@/lib/laudoDados';
 import { acoesDoPlano, dataBR } from '@/lib/planoDeAcao';
 import { classificarRisco } from '@/lib/classificacaoDeRisco';
+import { registrarEmissaoDeDocumentoTecnico } from '@/lib/revisaoDocumento';
+import type { TipoDocumentoTecnico } from '@/lib/revisaoDocumento';
 
 export type PreviewDocType = 
   | 'PGR' 
@@ -84,6 +86,8 @@ interface DocumentPreviewModalProps {
   ergonomicAssessments?: any[];
   sectors?: any[];
   units?: any[];
+  /** Estabelecimento escolhido na tela geradora, para o recorte do PGR. */
+  unitId?: string;
   selectedEmployee?: any;
   onTransmitESocial?: () => void;
 }
@@ -106,6 +110,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   ergonomicAssessments = [],
   sectors = [],
   units = [],
+  unitId,
   selectedEmployee,
   onTransmitESocial
 }) => {
@@ -117,7 +122,10 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
     catRecords,
     pgrActionPlan = [],
     examResults = [],
-    acessoAResultadosDeExame
+    acessoAResultadosDeExame,
+    documents = [],
+    createNewDocument,
+    addDocumentVersion
   } = usePrevSafe();
 
   // Responsabilidade técnica vem das Configurações da empresa: um laudo assinado
@@ -247,18 +255,37 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
     }
   };
 
+  // Baixar pelo modal tambem e emissao: registra no cadastro de documentos
+  // e o PDF imprime a revisao real (REVnn), igual a tela geradora. Sem o
+  // registro, a mesma geracao por dois caminhos contaria revisao so num.
+  const registrarEmissao = (tipo: TipoDocumentoTecnico, prefixoDoArquivo: string, nomeDaUnidade?: string) =>
+    registrarEmissaoDeDocumentoTecnico(
+      documents,
+      { createNewDocument, addDocumentVersion },
+      {
+        tipo,
+        clientId: client.id,
+        nomeDoCliente: client.trade_name || client.legal_name || 'cliente',
+        nomeDaUnidade,
+        prefixoDoArquivo
+      }
+    ).revisao;
+
   const handleDownloadPdf = () => {
     if (!client) return;
 
     if (docType === 'PGR') {
-      exportPGRDocumentPdf({ client, organization, ghes, risks, employees, sectors, units, contractedOrganizations, machinesEquipment, chemicalProducts, trainingRequirements, jobs, ergonomicAssessments, technicalProfessionals, technicalResponsibilities, pgrActionPlan });
+      const unidade = (units || []).find((u: any) => u?.id === unitId);
+      const revisao = registrarEmissao('PGR', 'pgr-nr01', unidade?.name);
+      exportPGRDocumentPdf({ client, organization, ghes, risks, employees, sectors, units, contractedOrganizations, machinesEquipment, chemicalProducts, trainingRequirements, jobs, ergonomicAssessments, technicalProfessionals, technicalResponsibilities, pgrActionPlan, unitId: unidade?.id, revisao });
       setDownloadSuccess('PGR gerado e baixado em PDF com sucesso!');
     } else if (docType === 'PGRTR') {
       exportPGRTRDocumentPdf({ client, organization, ghes, risks: riscosDoCliente, employees, technicalProfessionals, technicalResponsibilities });
       setDownloadSuccess('PGRTR Rural gerado e baixado em PDF com sucesso!');
     } else if (docType === 'PCMSO') {
       // Alinea "c" do relatorio analitico so com o papel Saude.
-      exportPCMSODocumentPdf({ client, organization, examProtocols, ghes, risks, employees, units, sectors, jobs, catRecords, trainingRequirements, technicalProfessionals, technicalResponsibilities, examResults: acessoAResultadosDeExame ? examResults : null });
+      const revisao = registrarEmissao('PCMSO', 'pcmso-nr07');
+      exportPCMSODocumentPdf({ client, organization, examProtocols, ghes, risks, employees, units, sectors, jobs, catRecords, trainingRequirements, technicalProfessionals, technicalResponsibilities, examResults: acessoAResultadosDeExame ? examResults : null, revisao });
       setDownloadSuccess('PCMSO gerado e baixado em PDF com sucesso!');
     } else if (docType === 'LTCAT') {
       exportLTCATDocumentPdf({ client, organization, risks, ghes, employees, technicalProfessionals, technicalResponsibilities });
@@ -273,9 +300,10 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         )
       )
         .then((imagensDasEvidencias) => {
+          const revisao = registrarEmissao('AEP', 'aep-nr17');
           exportAEPDocumentPdf({
             client, organization, ergonomicAssessments, ghes, risks, jobs, units,
-            technicalProfessionals, technicalResponsibilities, imagensDasEvidencias
+            technicalProfessionals, technicalResponsibilities, imagensDasEvidencias, revisao
           });
           setDownloadSuccess('AEP (NR-17) gerada e baixada em PDF!');
           setTimeout(() => setDownloadSuccess(null), 4000);

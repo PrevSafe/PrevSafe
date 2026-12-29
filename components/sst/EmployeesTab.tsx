@@ -345,12 +345,15 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
       return;
     }
 
-    const clientObj = clients.find(c => c.id === selectedClientId) || clients[0];
+    // Sem fallback para clients[0]: ficha de EPI com o empregador errado e
+    // documento assinavel declarando quem nao entregou (NR-06, item 6.5.1).
+    // Sem cliente vinculado, a ficha sai como minuta nomeando a pendencia.
+    const clientObj = clients.find(c => c.id === targetEmps[0]?.client_id);
 
     if (targetEmps.length === 1) {
       exportEPIDeliveryFichaPDF(targetEmps[0], epiDeliveries, organization, clientObj);
     } else {
-      exportBatchEPIDeliveryFichasPDF(targetEmps, epiDeliveries, organization, clientObj);
+      exportBatchEPIDeliveryFichasPDF(targetEmps, epiDeliveries, organization, clientObj, clients);
     }
   };
 
@@ -393,7 +396,7 @@ export const EmployeesTab: React.FC<EmployeesTabProps> = ({ selectedClientId }) 
   };
 
   const handleIndividualPrintEPI = (emp: Employee) => {
-    const clientObj = clients.find(c => c.id === emp.client_id) || clients[0];
+    const clientObj = clients.find(c => c.id === emp.client_id);
     exportEPIDeliveryFichaPDF(emp, epiDeliveries, organization, clientObj);
   };
 

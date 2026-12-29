@@ -31,6 +31,8 @@ import { dataDeHoje, somarMesesISO, dataDoRegistro, dataHoraDoRegistro } from '@
 import { formatarCPF } from '@/lib/validacoesBr';
 import { nomeDoAmbiente } from '@/lib/ambientesFisicos';
 import { exameSugeridosParaAso } from '@/lib/esocialDados';
+import { rotuloDaRevisao } from '@/lib/revisaoDocumento';
+import type { RevisaoRegistrada } from '@/lib/revisaoDocumento';
 import { codigoExisteNaTabela24, consultarAgente, CODIGO_AUSENCIA_DE_RISCO } from '@/lib/tabela24';
 import { assinaturaDoDocumento, linhaDeResponsaveis, responsaveisDoCliente, linhaDeAssinatura } from '@/lib/responsabilidadeTecnica';
 import {
@@ -432,13 +434,31 @@ function clientDocumentLine(client?: Client | null): string {
  * que a revisao nao e controlada. Numerar a revisao continua possivel -
  * no controle de revisoes, por quem confere o historico de emissoes.
  */
-function codigoDeEmissao(prefixo: string, client: Client, emissao: string): string {
+function codigoDeEmissao(
+  prefixo: string,
+  client: Client,
+  emissao: string,
+  revisao?: RevisaoRegistrada
+): string {
   const inscricao = (client.document_number || '').replace(/\D/g, '') || 'SEM-INSCRICAO';
-  return `${prefixo}-${inscricao}-${emissao}`;
+  // Com emissao registrada no cadastro de documentos (fechamento da
+  // auditoria), o codigo carrega a revisao real; sem registro, carrega a
+  // data - fato - e a ficha declara a revisao nao controlada.
+  return revisao
+    ? `${prefixo}-${inscricao}-${rotuloDaRevisao(revisao.numero)}`
+    : `${prefixo}-${inscricao}-${emissao}`;
 }
 
 const REVISAO_NAO_CONTROLADA =
   'Não controlada pelo sistema — confira o histórico de emissões e numere a revisão antes de entregar';
+
+/** Texto da ficha: revisao real quando registrada, declaracao honesta sem. */
+function textoDaRevisao(revisao?: RevisaoRegistrada): string {
+  return revisao
+    ? `${rotuloDaRevisao(revisao.numero)} — emissão registrada no cadastro de documentos ` +
+      `(${revisao.historico.length} emissão(ões) anterior(es) do mesmo documento)`
+    : REVISAO_NAO_CONTROLADA;
+}
 
 /** Documento da organizacao emitente, ou aviso de pendencia. */
 function organizationDocumentLine(organization?: Organization | null): string {
@@ -1418,7 +1438,15 @@ export function exportBatchWorkOrdersOSPDF(
 }
 
 /**
- * Generates an official Ficha Individual de Controle e Entrega de EPI (NR-06) PDF
+ * Ficha Individual de Controle e Entrega de EPI (NR-06, item 6.5.1).
+ *
+ * SEM CAMPO DE EXEMPLO (auditoria 28/12/2026, fechamento): a ficha saia com
+ * "Empresa Cliente" e "GHE Operacional" quando o dado faltava - documento
+ * assinavel declarando empregador e grupo que ninguem confirmou. Campo sem
+ * dado sai "NAO INFORMADO" e a ficha sai como MINUTA com as pendencias
+ * nomeadas, no padrao do LTCAT/ASO. Linha em branco para preenchimento
+ * manual continua existindo, mas declarada: assinar o termo sem registrar
+ * as entregas declara recebimento que o sistema nao comprova.
  */
 export function exportEPIDeliveryFichaPDF(
   employee: Employee,
@@ -1430,6 +1458,22 @@ export function exportEPIDeliveryFichaPDF(
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 14;
 
+  const filteredDeliveries = deliveries.filter(d => d.employee_id === employee.id);
+  const pendencias: string[] = [];
+  if (!client?.legal_name?.trim() && !client?.trade_name?.trim()) {
+    pendencias.push('empregador não identificado (cliente não vinculado à ficha)');
+  }
+  if (!client?.document_number?.trim()) pendencias.push('CNPJ/documento do empregador não informado');
+  if (!employee.cpf?.trim()) pendencias.push('CPF do trabalhador não informado');
+  if (!employee.job_title?.trim()) pendencias.push('cargo/função não informado');
+  if (!employee.sector_name?.trim() && !employee.ghe_name?.trim()) {
+    pendencias.push('setor/GHE não informado');
+  }
+  if (filteredDeliveries.length === 0) {
+    pendencias.push('nenhuma entrega registrada no sistema para este trabalhador');
+  }
+  const minuta = pendencias.length > 0;
+
   // Header Bar
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, pageWidth, 24, 'F');
@@ -1440,7 +1484,12 @@ export function exportEPIDeliveryFichaPDF(
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('FICHA INDIVIDUAL DE CONTROLE E ENTREGA DE EPI - NR-06 (PORTARIA MTP 672/2021)', margin, 16);
+  doc.text(
+    minuta
+      ? 'MINUTA DE FICHA DE EPI - NR-06 - COM PENDÊNCIAS (NÃO ASSINAR)'
+      : 'FICHA INDIVIDUAL DE CONTROLE E ENTREGA DE EPI - NR-06 (PORTARIA MTP 672/2021)',
+    margin, 16
+  );
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.text(`Colaborador: ${employee.name}`, pageWidth - margin, 10, { align: 'right' });
@@ -1470,25 +1519,25 @@ export function exportEPIDeliveryFichaPDF(
     body: [
       [
         { content: 'Empresa:', styles: { fontStyle: 'bold', cellWidth: 22 } },
-        { content: client?.trade_name || client?.legal_name || 'Empresa Cliente', styles: { cellWidth: 68 } },
+        { content: client?.legal_name?.trim() || client?.trade_name?.trim() || 'NÃO INFORMADO — empregador não identificado', styles: { cellWidth: 68 } },
         { content: 'CNPJ:', styles: { fontStyle: 'bold', cellWidth: 18 } },
         { content: clientDocumentLine(client), styles: { cellWidth: 74 } }
       ],
       [
         { content: 'Colaborador:', styles: { fontStyle: 'bold' } },
-        { content: `${employee.name} (CPF: ${employee.cpf})`, styles: { fontStyle: 'bold' } },
+        { content: `${employee.name} (CPF: ${employee.cpf?.trim() || 'NÃO INFORMADO'})`, styles: { fontStyle: 'bold' } },
         { content: 'Matrícula:', styles: { fontStyle: 'bold' } },
-        { content: employee.registration_number || 'S/N' }
+        { content: employee.registration_number?.trim() || 'NÃO INFORMADO' }
       ],
       [
         { content: 'Cargo / Função:', styles: { fontStyle: 'bold' } },
-        { content: `${employee.job_title} (CBO: ${employee.cbo || 'não informado'})` },
+        { content: `${employee.job_title?.trim() || 'NÃO INFORMADO'} (CBO: ${employee.cbo?.trim() || 'não informado'})` },
         { content: 'Setor / GHE:', styles: { fontStyle: 'bold' } },
-        { content: `${employee.sector_name} | ${employee.ghe_name || 'GHE Operacional'}` }
+        { content: [employee.sector_name?.trim(), employee.ghe_name?.trim()].filter(Boolean).join(' | ') || 'NÃO INFORMADO' }
       ],
       [
         { content: 'Admissão:', styles: { fontStyle: 'bold' } },
-        { content: formatDate(employee.admission_date) },
+        { content: employee.admission_date ? formatDate(employee.admission_date) : 'NÃO INFORMADO' },
         { content: 'Data Emissão:', styles: { fontStyle: 'bold' } },
         { content: formatDate(dataDeHoje()) }
       ]
@@ -1497,6 +1546,21 @@ export function exportEPIDeliveryFichaPDF(
   });
 
   let currentY = (doc as any).lastAutoTable.finalY + 4;
+
+  if (minuta) {
+    autoTable(doc, {
+      startY: currentY,
+      margin: { left: margin, right: margin },
+      theme: 'grid',
+      body: [[{
+        content: `MINUTA — pendências: ${pendencias.join('; ')}. Corrija o cadastro e emita de novo; `
+          + 'não assine esta via como ficha de entrega.',
+        styles: { fillColor: [254, 243, 199], textColor: [146, 64, 14], fontStyle: 'bold' }
+      }]],
+      styles: { fontSize: 7.2, cellPadding: 2.2 }
+    });
+    currentY = (doc as any).lastAutoTable.finalY + 4;
+  }
 
   // Legal Term of Commitment
   autoTable(doc, {
@@ -1515,19 +1579,28 @@ export function exportEPIDeliveryFichaPDF(
   currentY = (doc as any).lastAutoTable.finalY + 4;
 
   // Deliveries Table
-  const filteredDeliveries = deliveries.filter(d => d.employee_id === employee.id);
-  const deliveryRows = filteredDeliveries.map((del, i) => [
-    formatDate(del.delivery_date),
-    del.ca_number,
-    del.epi_name,
-    del.quantity.toString(),
-    del.delivery_reason === 'ADMISSAO' ? 'Admissional' : (del.delivery_reason === 'PERIODICA_SUBSTITUICAO' ? 'Periódica' : 'Substituição'),
-    del.biometric_face_matched ? `Biometria Facial (${(del.biometric_confidence! * 100).toFixed(0)}%)` : (del.term_receipt_accepted ? 'Assinatura Manual' : 'Pendente'),
-    del.delivered_by_user_name || 'SESMT'
+  const deliveryRows = filteredDeliveries.map((del) => [
+    del.delivery_date ? formatDate(del.delivery_date) : 'NÃO INFORMADO',
+    del.ca_number?.trim() || 'NÃO INFORMADO',
+    del.epi_name?.trim() || 'NÃO INFORMADO',
+    del.quantity ? del.quantity.toString() : 'NÃO INFORMADO',
+    ({
+      ADMISSAO: 'Admissional',
+      PERIODICA_SUBSTITUICAO: 'Substituição periódica',
+      DESGASTE_DANIFICADO: 'Desgaste/danificado',
+      EXTRAVIO: 'Extravio',
+      MUDANCA_FUNCAO: 'Mudança de função',
+      ADEQUACAO_RISCO: 'Adequação ao risco'
+    } as Record<string, string>)[del.delivery_reason] || 'NÃO INFORMADO',
+    del.biometric_face_matched
+      ? (del.biometric_confidence ? `Biometria Facial (${(del.biometric_confidence * 100).toFixed(0)}%)` : 'Biometria Facial')
+      : (del.term_receipt_accepted ? 'Assinatura Manual' : 'Pendente'),
+    del.delivered_by_user_name?.trim() || 'NÃO INFORMADO'
   ]);
 
   if (deliveryRows.length === 0) {
-    // Show sample empty rows for manual paper filling
+    // Linhas em branco para preenchimento manual, declaradas na faixa de
+    // minuta acima - nao sao entregas registradas.
     for (let r = 1; r <= 8; r++) {
       deliveryRows.push(['___/___/______', '_______', '___________________________________', '____', '___________', '___________________________', '______________']);
     }
@@ -1563,7 +1636,7 @@ export function exportEPIDeliveryFichaPDF(
   doc.text(employee.name, margin + (colW / 2), currentY + 14, { align: 'center' });
   doc.setFontSize(6.5);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Assinatura do Empregado (CPF: ${employee.cpf})`, margin + (colW / 2), currentY + 18, { align: 'center' });
+  doc.text(`Assinatura do Empregado (CPF: ${employee.cpf?.trim() || 'NÃO INFORMADO'})`, margin + (colW / 2), currentY + 18, { align: 'center' });
 
   doc.line(margin + colW + 10, currentY + 10, margin + (colW * 2) + 10, currentY + 10);
   doc.setFontSize(7.5);
@@ -1571,12 +1644,12 @@ export function exportEPIDeliveryFichaPDF(
   doc.text('Responsável pela Entrega / Almoxarifado SST', margin + colW + 10 + (colW / 2), currentY + 14, { align: 'center' });
   doc.setFontSize(6.5);
   doc.setFont('helvetica', 'normal');
-  doc.text(organization.name || 'SESMT Corporativo', margin + colW + 10 + (colW / 2), currentY + 18, { align: 'center' });
+  doc.text(organization.name?.trim() || 'NÃO INFORMADO', margin + colW + 10 + (colW / 2), currentY + 18, { align: 'center' });
 
   applyPageNumbers(doc);
 
   const cleanName = employee.name.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-  doc.save(`ficha-epi-nr06-${cleanName}.pdf`);
+  doc.save(`${minuta ? 'minuta-' : ''}ficha-epi-nr06-${cleanName}.pdf`);
 }
 
 /**
@@ -1586,7 +1659,8 @@ export function exportBatchEPIDeliveryFichasPDF(
   employees: Employee[],
   deliveries: EPIDeliveryRecord[],
   organization: Organization,
-  client?: Client
+  client?: Client,
+  clients?: Client[]
 ): void {
   if (!employees || employees.length === 0) return;
 
@@ -1608,8 +1682,20 @@ export function exportBatchEPIDeliveryFichasPDF(
     doc.text(organization.name || 'PREVSAFE SST', margin, 10);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
+    // Empregador de CADA trabalhador: usar um cliente unico para o lote
+    // inteiro imprimia o empregador errado nas fichas dos demais.
+    const empregador = (clients || []).find((c) => c.id === emp.client_id)
+      || (client && client.id === emp.client_id ? client : undefined);
+    const empDeliveries = deliveries.filter(d => d.employee_id === emp.id);
+    const minutaLote = !empregador || !emp.cpf?.trim() || empDeliveries.length === 0;
+
     doc.setTextColor(148, 163, 184);
-    doc.text(`FICHA DE ENTREGA DE EPI - NR-06 | ${emp.name}`, margin, 16);
+    doc.text(
+      minutaLote
+        ? `MINUTA DE FICHA DE EPI - NR-06 (NÃO ASSINAR) | ${emp.name}`
+        : `FICHA DE ENTREGA DE EPI - NR-06 | ${emp.name}`,
+      margin, 16
+    );
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.text(`Lote ${index + 1}/${employees.length}`, pageWidth - margin, 10, { align: 'right' });
@@ -1632,15 +1718,15 @@ export function exportBatchEPIDeliveryFichasPDF(
       body: [
         [
           { content: 'Empresa:', styles: { fontStyle: 'bold', cellWidth: 22 } },
-          { content: client?.trade_name || client?.legal_name || 'Empresa Cliente' },
+          { content: empregador?.legal_name?.trim() || empregador?.trade_name?.trim() || 'NÃO INFORMADO — empregador não identificado' },
           { content: 'CPF / Matrícula:', styles: { fontStyle: 'bold', cellWidth: 26 } },
-          { content: `${emp.cpf} | ${emp.registration_number || 'S/N'}` }
+          { content: `${emp.cpf?.trim() || 'NÃO INFORMADO'} | ${emp.registration_number?.trim() || 'NÃO INFORMADO'}` }
         ],
         [
           { content: 'Função:', styles: { fontStyle: 'bold' } },
-          { content: `${emp.job_title} (CBO: ${emp.cbo || 'não informado'})` },
+          { content: `${emp.job_title?.trim() || 'NÃO INFORMADO'} (CBO: ${emp.cbo?.trim() || 'não informado'})` },
           { content: 'Setor / GHE:', styles: { fontStyle: 'bold' } },
-          { content: `${emp.sector_name} | ${emp.ghe_name || 'GHE'}` }
+          { content: [emp.sector_name?.trim(), emp.ghe_name?.trim()].filter(Boolean).join(' | ') || 'NÃO INFORMADO' }
         ]
       ],
       styles: { fontSize: 7, cellPadding: 2 }
@@ -1649,12 +1735,11 @@ export function exportBatchEPIDeliveryFichasPDF(
     let cY = (doc as any).lastAutoTable.finalY + 3;
 
     // Deliveries
-    const empDeliveries = deliveries.filter(d => d.employee_id === emp.id);
     const dRows = empDeliveries.map(d => [
-      formatDate(d.delivery_date),
-      d.ca_number,
-      d.epi_name,
-      d.quantity.toString(),
+      d.delivery_date ? formatDate(d.delivery_date) : 'NÃO INFORMADO',
+      d.ca_number?.trim() || 'NÃO INFORMADO',
+      d.epi_name?.trim() || 'NÃO INFORMADO',
+      d.quantity ? d.quantity.toString() : 'NÃO INFORMADO',
       d.biometric_face_matched ? 'Biometria Facial' : (d.term_receipt_accepted ? 'Assinatura' : 'Pendente')
     ]);
 
@@ -1690,13 +1775,13 @@ export function exportBatchEPIDeliveryFichasPDF(
     doc.setFont('helvetica', 'bold');
     doc.text(emp.name, margin + (cW / 2), cY + 12, { align: 'center' });
     doc.setFont('helvetica', 'normal');
-    doc.text(`CPF: ${emp.cpf}`, margin + (cW / 2), cY + 15, { align: 'center' });
+    doc.text(`CPF: ${emp.cpf?.trim() || 'NÃO INFORMADO'}`, margin + (cW / 2), cY + 15, { align: 'center' });
 
     doc.line(margin + cW + 10, cY + 8, margin + (cW * 2) + 10, cY + 8);
     doc.setFont('helvetica', 'bold');
     doc.text('Responsável SESMT / Entrega', margin + cW + 10 + (cW / 2), cY + 12, { align: 'center' });
     doc.setFont('helvetica', 'normal');
-    doc.text(organization.name || 'SESMT', margin + cW + 10 + (cW / 2), cY + 15, { align: 'center' });
+    doc.text(organization.name?.trim() || 'NÃO INFORMADO', margin + cW + 10 + (cW / 2), cY + 15, { align: 'center' });
   });
 
   applyPageNumbers(doc);
@@ -2260,7 +2345,7 @@ export function exportAdmissionKitPDF(
       ],
       [
         { content: 'Cargo / Função:', styles: { fontStyle: 'bold' } },
-        { content: `${employee.job_title} (CBO: ${employee.cbo || 'não informado'})` },
+        { content: `${employee.job_title?.trim() || 'NÃO INFORMADO'} (CBO: ${employee.cbo?.trim() || 'não informado'})` },
         { content: 'Setor / GHE:', styles: { fontStyle: 'bold' } },
         { content: employee.ghe_name
             ? (employee.ghe_name === employee.sector_name
@@ -3025,7 +3110,8 @@ function montarPgr({
   technicalProfessionals = [],
   technicalResponsibilities = [],
   pgrActionPlan = [],
-  unitId
+  unitId,
+  revisao
 }: {
   client: Client;
   organization: Organization;
@@ -3052,6 +3138,12 @@ function montarPgr({
    * e a mistura vira pendencia.
    */
   unitId?: string;
+  /**
+   * Revisao registrada no cadastro de documentos pela tela geradora
+   * (lib/revisaoDocumento.ts). Sem ela, o documento declara a revisao nao
+   * controlada em vez de numerar por conta propria.
+   */
+  revisao?: RevisaoRegistrada;
 }, pendenciasDaMinuta = 0): { doc: jsPDF; pendencias: number; arquivo: string } {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   // Com pendencia o documento e MINUTA: capa, cabecalho, termo e marca
@@ -3185,7 +3277,7 @@ function montarPgr({
   );
   const emergenciaEmBranco = Object.values(emergencia).every((v) => !v);
 
-  const codigoDoDocumento = codigoDeEmissao('PGR', client, emissao);
+  const codigoDoDocumento = codigoDeEmissao('PGR', client, emissao, revisao);
 
   // Pendencias: alimentam o checklist da secao 10.2 e o aviso da capa.
   const pendencias: Array<{ secao: string; texto: string }> = [];
@@ -3396,7 +3488,9 @@ function montarPgr({
   );
   doc.setFontSize(7.5);
   doc.text(
-    'Revisão não controlada pelo sistema — confira o histórico de emissões (controle de revisões).',
+    revisao
+      ? `${rotuloDaRevisao(revisao.numero)} — emissão registrada no cadastro de documentos (controle de revisões).`
+      : 'Revisão não controlada pelo sistema — confira o histórico de emissões (controle de revisões).',
     pageWidth / 2, 218, { align: 'center', maxWidth: util }
   );
   if (minuta) {
@@ -3425,7 +3519,7 @@ function montarPgr({
 
   duasColunas('IDENTIFICAÇÃO DO DOCUMENTO', [
     ['Código do documento', codigoDoDocumento],
-    ['Revisão', REVISAO_NAO_CONTROLADA],
+    ['Revisão', textoDaRevisao(revisao)],
     ['Data de emissão', `${formatDate(emissao)} (data em que este PDF foi gerado; não é, por si, a data de elaboração nem de revisão do conteúdo)`],
     ['Próxima revisão periódica', `${formatDate(proximaRevisao)} (24 meses; 36 meses com certificação SGSST válida, subitem 1.5.4.4.6.1)`],
     ['Composição (subitem 1.5.7.1)', `Inventário de riscos: ${riscosDoCliente.length} registro(s) · Plano de ação: seção 8`],
@@ -3440,20 +3534,35 @@ function montarPgr({
   paragrafo(
     'Toda revisão indica a hipótese do subitem 1.5.4.4.6 que a motivou (seção 9.9). ' +
     'O histórico não pode ser apagado: é mantido por no mínimo 20 anos (subitem 1.5.7.3.3.1). ' +
-    'O sistema não controla a numeração de revisões nem registra as emissões anteriores: a linha ' +
-    'abaixo é a emissão deste PDF, e o número da revisão deve ser preenchido por quem confere o ' +
-    'histórico de emissões antes da entrega.'
+    (revisao
+      ? 'A numeração abaixo vem do cadastro de documentos do sistema, onde esta emissão foi ' +
+        'registrada; o motivo de cada revisão continua sendo preenchido por quem a aprova.'
+      : 'O sistema não controla a numeração de revisões nem registra as emissões anteriores: a linha ' +
+        'abaixo é a emissão deste PDF, e o número da revisão deve ser preenchido por quem confere o ' +
+        'histórico de emissões antes da entrega.')
   );
   tabela({
     head: [['Rev.', 'Data', 'Motivo (subitem 1.5.4.4.6)', 'Itens alterados', 'Elaborado por', 'Aprovado por']],
-    body: [[
-      LINHA_PARA_PREENCHER,
-      formatDate(emissao),
-      'Emissão gerada pelo sistema — confira o histórico de emissões e registre a hipótese do subitem 1.5.4.4.6',
-      'Conteúdo conforme o cadastro na data de emissão',
-      assinaturaPGR.nome || LINHA_PARA_PREENCHER,
-      LINHA_PARA_PREENCHER
-    ]],
+    body: [
+      ...(revisao?.historico || []).map((anterior) => [
+        rotuloDaRevisao(anterior.numero),
+        formatDate(anterior.data.slice(0, 10)),
+        anterior.descricao || 'Emissão registrada no cadastro de documentos',
+        'Conteúdo conforme o cadastro na data daquela emissão',
+        LINHA_PARA_PREENCHER,
+        LINHA_PARA_PREENCHER
+      ]),
+      [
+        revisao ? rotuloDaRevisao(revisao.numero) : LINHA_PARA_PREENCHER,
+        formatDate(emissao),
+        revisao
+          ? 'Emissão registrada no cadastro de documentos — registre a hipótese do subitem 1.5.4.4.6 que a motivou'
+          : 'Emissão gerada pelo sistema — confira o histórico de emissões e registre a hipótese do subitem 1.5.4.4.6',
+        'Conteúdo conforme o cadastro na data de emissão',
+        assinaturaPGR.nome || LINHA_PARA_PREENCHER,
+        LINHA_PARA_PREENCHER
+      ]
+    ],
     columnStyles: { 0: { cellWidth: 12 }, 1: { cellWidth: 20 } }
   });
 
@@ -5783,7 +5892,8 @@ export function exportAEPDocumentPdf({
   units = [],
   technicalProfessionals = [],
   technicalResponsibilities = [],
-  imagensDasEvidencias = {}
+  imagensDasEvidencias = {},
+  revisao
 }: {
   client: Client;
   organization: Organization;
@@ -5805,6 +5915,8 @@ export function exportAEPDocumentPdf({
    * baixada, em vez de omitir a foto em silencio.
    */
   imagensDasEvidencias?: Record<string, ImagemParaImpressao>;
+  /** Revisao registrada no cadastro de documentos (lib/revisaoDocumento.ts). */
+  revisao?: RevisaoRegistrada;
 }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -5813,7 +5925,7 @@ export function exportAEPDocumentPdf({
   const util = pageWidth - margin * 2;
 
   const emissao = dataDeHoje();
-  const codigoDoDocumento = codigoDeEmissao('AEP', client, emissao);
+  const codigoDoDocumento = codigoDeEmissao('AEP', client, emissao, revisao);
 
   const unidadesDoCliente = (units || []).filter(
     (u: any) => u?.client_id === client.id && u?.status !== 'INACTIVE'
@@ -6017,7 +6129,7 @@ export function exportAEPDocumentPdf({
 
   duasColunas('IDENTIFICAÇÃO DO DOCUMENTO', [
     ['Código do documento', codigoDoDocumento],
-    ['Revisão', REVISAO_NAO_CONTROLADA],
+    ['Revisão', textoDaRevisao(revisao)],
     ['Data de emissão', `${formatDate(emissao)} (data em que este PDF foi gerado; não é, por si, a data da avaliação)`],
     ['Situações avaliadas', String(aeps.length)],
     ['Responsável técnico', assinaturaAEP.linha],
@@ -6243,6 +6355,49 @@ export function exportAEPDocumentPdf({
               ? 'Não exigível: os gatilhos observados não obrigam, pela dispensa do item 17.3.4'
               : 'Não exigível nesta situação']
     ]);
+
+    // ----------------------------------------------------------------
+    // Etapas da AET registradas (item 17.3.3). A Fase 3 criou o registro
+    // estruturado (ErgonomicAssessment.aet) e faltasDaAEP cobra etapa
+    // faltante, mas o documento nao imprimia nenhuma - o registro existia
+    // so na tela. Etapa vazia com AET devida sai PENDENTE nomeada, coerente
+    // com faltasDaAEP; sem gatilho que obrigue e sem registro, a secao nao
+    // aparece. O registro nao substitui o relatorio da AET, guardado por
+    // 20 anos (item 17.3.7).
+    // ----------------------------------------------------------------
+    const etapasAET: Array<[string, string]> = [
+      ['demand', 'Demanda'],
+      ['activity_analysis', 'Análise da atividade/situação de trabalho'],
+      ['methods', 'Métodos e técnicas empregados'],
+      ['diagnosis', 'Diagnóstico'],
+      ['recommendations', 'Recomendações'],
+      ['validation', 'Validação/restituição com os trabalhadores'],
+      ['responsible', 'Responsável pela AET']
+    ];
+    const temRegistroAET = etapasAET.some(
+      ([chave]) => String(a?.aet?.[chave] || '').trim()
+    );
+    if (obrigam.length > 0 || temRegistroAET) {
+      duasColunas(
+        'ETAPAS DA AET REGISTRADAS (item 17.3.3)',
+        etapasAET.map(([chave, rotulo]): [string, string] => [
+          rotulo,
+          String(a?.aet?.[chave] || '').trim()
+            || (obrigam.length > 0
+              ? `PENDENTE — etapa do item 17.3.3 sem registro (AET exigida pelas alíneas "${obrigam.join('", "')}" do item 17.3.2)`
+              : 'Não registrada')
+        ])
+      );
+      paragrafo(
+        'Este é o registro estruturado das etapas da AET; ele não substitui o relatório da '
+        + 'Análise Ergonômica do Trabalho, que fica à disposição na organização pelo prazo de '
+        + '20 anos (item 17.3.7 da NR-17)'
+        + (a?.aet_report_reference?.trim()
+          ? ` — relatório identificado como: ${a.aet_report_reference.trim()}.`
+          : '.'),
+        6.8
+      );
+    }
 
     // ----------------------------------------------------------------
     // Fatores de risco psicossociais (subitem 1.5.3.2.1 da NR-01). As
@@ -6476,7 +6631,8 @@ export function exportPsychosocialReportPdf({
   units = [],
   technicalProfessionals = [],
   technicalResponsibilities = [],
-  pgrActionPlan = []
+  pgrActionPlan = [],
+  revisao
 }: {
   client: Client;
   organization: Organization;
@@ -6490,6 +6646,8 @@ export function exportPsychosocialReportPdf({
   technicalResponsibilities?: TechnicalResponsibility[];
   /** Colecao pgrActionPlan: as acoes tem de ser as mesmas do PGR. */
   pgrActionPlan?: PgrActionPlanItem[];
+  /** Revisao registrada no cadastro de documentos (lib/revisaoDocumento.ts). */
+  revisao?: RevisaoRegistrada;
 }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -6498,7 +6656,7 @@ export function exportPsychosocialReportPdf({
   const util = pageWidth - margin * 2;
 
   const emissao = dataDeHoje();
-  const codigoDoDocumento = codigoDeEmissao('PSICO', client, emissao);
+  const codigoDoDocumento = codigoDeEmissao('PSICO', client, emissao, revisao);
 
   const unidadesDoCliente = (units || []).filter(
     (u: any) => u?.client_id === client.id && u?.status !== 'INACTIVE'
@@ -6687,7 +6845,7 @@ export function exportPsychosocialReportPdf({
   ]);
   duasColunas('IDENTIFICAÇÃO DO DOCUMENTO', [
     ['Código do documento', codigoDoDocumento],
-    ['Revisão', REVISAO_NAO_CONTROLADA],
+    ['Revisão', textoDaRevisao(revisao)],
     ['Data de emissão', `${formatDate(emissao)} (data em que este PDF foi gerado)`],
     ['Situações de trabalho avaliadas', String(aeps.length)],
     ['Responsável técnico pela avaliação', assinatura.linha],
@@ -6979,7 +7137,8 @@ export function exportPCMSODocumentPdf({
   trainingRequirements = [],
   technicalProfessionals = [],
   technicalResponsibilities = [],
-  examResults = null
+  examResults = null,
+  revisao
 }: {
   client: Client;
   organization: Organization;
@@ -7002,6 +7161,8 @@ export function exportPCMSODocumentPdf({
   trainingRequirements?: any[];
   technicalProfessionals?: TechnicalProfessional[];
   technicalResponsibilities?: TechnicalResponsibility[];
+  /** Revisao registrada no cadastro de documentos (lib/revisaoDocumento.ts). */
+  revisao?: RevisaoRegistrada;
 }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -7010,7 +7171,7 @@ export function exportPCMSODocumentPdf({
   const util = pageWidth - margin * 2;
 
   const emissao = dataDeHoje();
-  const codigoDoDocumento = codigoDeEmissao('PCMSO', client, emissao);
+  const codigoDoDocumento = codigoDeEmissao('PCMSO', client, emissao, revisao);
 
   const unidadesDoCliente = (units || []).filter(
     (u: any) => u?.client_id === client.id && u?.status !== 'INACTIVE'
@@ -7232,16 +7393,29 @@ export function exportPCMSODocumentPdf({
   secao('CONTROLE DE REVISÕES');
   tabela({
     head: [['Revisão', 'Data', 'Descrição', 'Responsável']],
-    body: [minuta
-      ? ['Minuta', formatDate(emissao), 'Minuta: aguarda a indicação do médico responsável (subitem 7.4.1, "c")', LINHA_PARA_PREENCHER]
-      : [LINHA_PARA_PREENCHER, formatDate(emissao),
-          'Emissão gerada pelo sistema — confira o histórico de emissões e numere a revisão antes de entregar',
-          nomeDoCoordenador]],
+    body: [
+      ...(revisao?.historico || []).map((anterior) => [
+        rotuloDaRevisao(anterior.numero),
+        formatDate(anterior.data.slice(0, 10)),
+        anterior.descricao || 'Emissão registrada no cadastro de documentos',
+        LINHA_PARA_PREENCHER
+      ]),
+      minuta
+        ? ['Minuta', formatDate(emissao), 'Minuta: aguarda a indicação do médico responsável (subitem 7.4.1, "c")', LINHA_PARA_PREENCHER]
+        : [revisao ? rotuloDaRevisao(revisao.numero) : LINHA_PARA_PREENCHER, formatDate(emissao),
+            revisao
+              ? 'Emissão registrada no cadastro de documentos'
+              : 'Emissão gerada pelo sistema — confira o histórico de emissões e numere a revisão antes de entregar',
+            nomeDoCoordenador]
+    ],
     styles: { fontSize: 7, cellPadding: 1.8 }
   });
   paragrafo(
-    'O sistema não controla a numeração de revisões nem registra as emissões anteriores deste ' +
-    'PCMSO: a data acima é a de emissão deste PDF, não a de elaboração do programa.',
+    revisao
+      ? 'A numeração acima vem do cadastro de documentos do sistema, onde esta emissão foi ' +
+        'registrada. A data é a de emissão deste PDF, não a de elaboração do programa.'
+      : 'O sistema não controla a numeração de revisões nem registra as emissões anteriores deste ' +
+        'PCMSO: a data acima é a de emissão deste PDF, não a de elaboração do programa.',
     6.8
   );
   paragrafo(PCMSO_SOBRE_A_REVISAO, 6.8);
