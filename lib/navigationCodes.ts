@@ -92,6 +92,15 @@ export const NAVIGATION_CODES: NavigationCodeItem[] = [
     description: 'Consultar, cadastrar e alterar os exames realizados nos ASOs dos trabalhadores',
     badge: 'NR-07'
   },
+  {
+    code: '175',
+    aliases: ['gestao-pgr', 'pgr-gestao'],
+    viewId: 'pgr-management',
+    title: 'Gestão do PGR',
+    category: 'ENGENHARIA SST',
+    description: 'Levantamento preliminar, inspeções, integração com o PCMSO, análise de acidentes, consulta aos trabalhadores, revisão da avaliação e guarda dos documentos do PGR',
+    badge: 'NR-01'
+  },
 
   // ==========================================
   // 010 a 040 - DASHBOARDS EXECUTIVOS & BI

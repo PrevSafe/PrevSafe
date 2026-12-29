@@ -103,7 +103,8 @@ import {
   OccupationalRiskCatalogItem,
   ExamCatalogItem,
   StoredDigitalCertificate,
-  PgrActionPlanItem
+  PgrActionPlanItem,
+  PgrManagementRecord
 } from '@/types';
 
 import {
@@ -481,6 +482,11 @@ interface PrevSafeContextType {
   ) => { ok: boolean; message: string };
   /** So remove sugestao. Acao aceita se descarta, com motivo: o registro fica (1.5.5.3.1). */
   deletePgrActionPlanItem: (id: string) => { ok: boolean; message: string };
+  /** Registros de gestao do PGR (PgrManagementRecord). Nasce vazio, sem seed. */
+  pgrManagementRecords: PgrManagementRecord[];
+  addPgrManagementRecord: (record: Omit<PgrManagementRecord, 'id' | 'created_at' | 'updated_at'>) => PgrManagementRecord;
+  updatePgrManagementRecord: (id: string, updates: Partial<PgrManagementRecord>) => void;
+  deletePgrManagementRecord: (id: string) => void;
   /** Uma acao SUGERIDA para cada risco do cliente que ainda nao tem acao no plano. */
   sugerirAcoesParaRiscosSemPlano: (clientId: string) => { ok: boolean; message: string; criadas: number };
   /** Anexa uma fotografia ja enviada ao armazenamento. */
@@ -1165,6 +1171,8 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   const [trainingRequirements, setTrainingRequirements] = useState<TrainingRequirement[]>([]);
   const [ergonomicAssessments, setErgonomicAssessments] = useState<ErgonomicAssessment[]>([]);
   const [pgrActionPlan, setPgrActionPlan] = useState<PgrActionPlanItem[]>([]);
+  // Nasce vazio de proposito: nenhum registro de gestao do PGR inventado.
+  const [pgrManagementRecords, setPgrManagementRecords] = useState<PgrManagementRecord[]>([]);
   const [occupationalRisksCatalog, setOccupationalRisksCatalog] = useState<OccupationalRiskCatalogItem[]>(INITIAL_OCCUPATIONAL_RISKS_CATALOG);
   // Nasce vazio de proposito: nenhum exame padrao inventado no codigo.
   const [examCatalog, setExamCatalog] = useState<ExamCatalogItem[]>([]);
@@ -1281,6 +1289,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     apply(setTrainingRequirements, list(parsed.trainingRequirements, []));
     apply(setErgonomicAssessments, list(parsed.ergonomicAssessments, []));
     apply(setPgrActionPlan, list(parsed.pgrActionPlan, []));
+    apply(setPgrManagementRecords, list(parsed.pgrManagementRecords, []));
     // Quem ja usava o sistema tem o catalogo gravado com os 25 itens curados,
     // no servidor e no cache: os itens da listagem nao viriam de nenhum dos
     // dois, nem as correcoes feitas depois nos que ja vieram. A fusao
@@ -1373,6 +1382,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     trainingRequirements,
     ergonomicAssessments,
     pgrActionPlan,
+    pgrManagementRecords,
     inspectionTemplates,
     fineTables,
     fieldInspections
@@ -1429,6 +1439,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     trainingRequirements,
     ergonomicAssessments,
     pgrActionPlan,
+    pgrManagementRecords,
     inspectionTemplates,
     fineTables,
     fieldInspections
@@ -6660,6 +6671,51 @@ ${respMonit.xml}
     return { ok: true, message: 'Sugestão removida.' };
   }, [pgrActionPlan, logAudit]);
 
+  // ==========================================
+  // Registros de gestao do PGR (PgrManagementRecord)
+  // Mesmo padrao do catalogo de exames: nasce vazio, id gerado aqui,
+  // auditoria em toda escrita. Campo nao informado fica ausente.
+  // ==========================================
+  const addPgrManagementRecord = useCallback((record: Omit<PgrManagementRecord, 'id' | 'created_at' | 'updated_at'>): PgrManagementRecord => {
+    const now = new Date().toISOString();
+    const newRecord: PgrManagementRecord = {
+      ...record,
+      id: `pgr-mgmt-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      organization_id: record.organization_id || organization.id,
+      created_at: now,
+      updated_at: now
+    };
+    setPgrManagementRecords(prev => [newRecord, ...prev]);
+    logAudit('CREATE_PGR_MANAGEMENT_RECORD' as any, 'CLIENT' as any, newRecord.id,
+      `Novo registro de gestão do PGR: ${newRecord.kind}`,
+      { kind: newRecord.kind, client_id: newRecord.client_id, client_unit_id: newRecord.client_unit_id, status: newRecord.status });
+    return newRecord;
+  }, [organization.id, logAudit]);
+
+  const updatePgrManagementRecord = useCallback((id: string, updates: Partial<PgrManagementRecord>) => {
+    // Id e data de criacao nao mudam pela edicao. Desativar/reativar passa por aqui.
+    const { id: _id, created_at: _created, ...resto } = updates as Partial<PgrManagementRecord>;
+    setPgrManagementRecords(prev => prev.map(item => item.id === id ? { ...item, ...resto, updated_at: new Date().toISOString() } : item));
+    const soStatus = Object.keys(updates).length === 1 && !!updates.status;
+    logAudit('UPDATE_PGR_MANAGEMENT_RECORD' as any, 'CLIENT' as any, id,
+      soStatus
+        ? (updates.status === 'INACTIVE' ? 'Registro de gestão do PGR desativado' : 'Registro de gestão do PGR reativado')
+        : 'Registro de gestão do PGR atualizado',
+      updates);
+  }, [logAudit]);
+
+  /**
+   * Exclusao fisica no estado; no Supabase vira deleted_at (exclusao logica
+   * da linha), como nas demais colecoes sincronizadas. Nao ha registro do
+   * sistema para proteger: a colecao nasce vazia.
+   */
+  const deletePgrManagementRecord = useCallback((id: string) => {
+    const alvo = pgrManagementRecords.find(item => item.id === id);
+    setPgrManagementRecords(prev => prev.filter(item => item.id !== id));
+    logAudit('DELETE_PGR_MANAGEMENT_RECORD' as any, 'CLIENT' as any, id,
+      alvo ? `Registro de gestão do PGR removido: ${alvo.kind}` : 'Registro de gestão do PGR removido');
+  }, [pgrManagementRecords, logAudit]);
+
   const sugerirAcoesParaRiscosSemPlano = useCallback((clientId: string): { ok: boolean; message: string; criadas: number } => {
     if (!clientId) return { ok: false, message: 'Selecione o cliente.', criadas: 0 };
     // O mesmo recorte do PGR (exportPGRDocumentPdf): GHE do cliente, ou o
@@ -9105,6 +9161,7 @@ ${respMonit.xml}
     setSstSignatures(INITIAL_SST_DOCUMENT_SIGNATURES);
     setCipaProcesses(INITIAL_CIPA_PROCESSES);
     setPgrActionPlan([]);
+    setPgrManagementRecords([]);
     setInspectionTemplates(MODELOS_DO_SISTEMA);
     setFineTables(TABELAS_DO_SISTEMA);
     setFieldInspections([]);
@@ -9254,6 +9311,10 @@ ${respMonit.xml}
     addPgrActionPlanItem,
     updatePgrActionPlanItem,
     deletePgrActionPlanItem,
+    pgrManagementRecords,
+    addPgrManagementRecord,
+    updatePgrManagementRecord,
+    deletePgrManagementRecord,
     sugerirAcoesParaRiscosSemPlano,
     registrarEvidenciaDaAEP,
     substituirEvidenciaDaAEP,
@@ -9599,6 +9660,10 @@ ${respMonit.xml}
     addPgrActionPlanItem,
     updatePgrActionPlanItem,
     deletePgrActionPlanItem,
+    pgrManagementRecords,
+    addPgrManagementRecord,
+    updatePgrManagementRecord,
+    deletePgrManagementRecord,
     sugerirAcoesParaRiscosSemPlano,
     registrarEvidenciaDaAEP,
     substituirEvidenciaDaAEP,

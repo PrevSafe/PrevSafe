@@ -333,11 +333,23 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
     tolerance_limit: string;
     action_level: string;
     measurement_methodology: string;
+    /** Data da avaliacao (AAAA-MM-DD); '' = nao informada. Alimenta o PGR. */
+    evaluation_date: string;
+    /** Quem avaliou; '' = nao informado. Alimenta o PGR. */
+    evaluated_by: string;
     /** 1 a 5; 0 = ainda nao classificado. */
     severity: number;
     probability: number;
+    /** Por que esta severidade; '' = nao justificada. Alimenta o PGR. */
+    severity_justification: string;
+    /** Por que esta probabilidade; '' = nao justificada. Alimenta o PGR. */
+    probability_justification: string;
     epc_implemented: boolean;
     epc_description: string;
+    /** Medida administrativa existente; '' = nao informada. Alimenta o PGR. */
+    administrative_measures: string;
+    /** Por que nao se aplica; '' = nao informado. Alimenta o PGR. */
+    administrative_measures_na_reason: string;
     epi_required: boolean;
     ca_number_input: string;
     epi_name_input: string;
@@ -367,10 +379,16 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
     tolerance_limit: '',
     action_level: '',
     measurement_methodology: '',
+    evaluation_date: '',
+    evaluated_by: '',
     severity: 0,
     probability: 0,
+    severity_justification: '',
+    probability_justification: '',
     epc_implemented: false,
     epc_description: '',
+    administrative_measures: '',
+    administrative_measures_na_reason: '',
     epi_required: false,
     ca_number_input: '',
     epi_name_input: '',
@@ -534,13 +552,20 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
         tolerance_limit: risk.tolerance_limit || '',
         action_level: risk.action_level || '',
         measurement_methodology: risk.measurement_methodology || '',
+        // So a data (AAAA-MM-DD) para o input type=date; sem valor, vazio.
+        evaluation_date: (risk.evaluation_date || '').slice(0, 10),
+        evaluated_by: risk.evaluated_by || '',
         // Era `|| 3`: o risco sem classificacao virava S3 x P3, "Medio", ao
         // abrir para editar - e salvava assim. Sem S ou P o campo fica vazio e
         // o salvar exige a classificacao.
         severity: gradacao(risk.severity),
         probability: gradacao(risk.probability),
+        severity_justification: risk.severity_justification || '',
+        probability_justification: risk.probability_justification || '',
         epc_implemented: risk.epc_implemented,
         epc_description: risk.epc_description || '',
+        administrative_measures: risk.administrative_measures || '',
+        administrative_measures_na_reason: risk.administrative_measures_na_reason || '',
         epi_required: risk.epi_required,
         ca_number_input: risk.epis?.[0]?.ca_number || '',
         epi_name_input: risk.epis?.[0]?.epi_name || '',
@@ -577,12 +602,18 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
         tolerance_limit: '',
         action_level: '',
         measurement_methodology: '',
+        evaluation_date: '',
+        evaluated_by: '',
         // 0 = ainda nao classificado. Com 3 e 3 o risco ja nascia "MEDIO",
         // uma classificacao que nenhum profissional tinha feito.
         severity: 0,
         probability: 0,
+        severity_justification: '',
+        probability_justification: '',
         epc_implemented: false,
         epc_description: '',
+        administrative_measures: '',
+        administrative_measures_na_reason: '',
         epi_required: false,
         ca_number_input: '',
         epi_name_input: '',
@@ -759,11 +790,17 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
       tolerance_limit: riskForm.tolerance_limit || undefined,
       action_level: riskForm.action_level || undefined,
       measurement_methodology: riskForm.measurement_methodology || undefined,
+      evaluation_date: riskForm.evaluation_date || undefined,
+      evaluated_by: riskForm.evaluated_by.trim() || undefined,
       probability: classificacao.probabilidade,
       severity: classificacao.severidade,
       risk_level,
+      severity_justification: riskForm.severity_justification.trim() || undefined,
+      probability_justification: riskForm.probability_justification.trim() || undefined,
       epc_implemented: riskForm.epc_implemented,
       epc_description: riskForm.epc_description || undefined,
+      administrative_measures: riskForm.administrative_measures.trim() || undefined,
+      administrative_measures_na_reason: riskForm.administrative_measures_na_reason.trim() || undefined,
       // Implantado e eficaz sao coisas diferentes: a NR-01 exige o
       // acompanhamento da EFICACIA das medidas (subitem 1.5.5.3). Copiar um
       // no outro dava por aferida uma eficacia que ninguem mediu.
@@ -1752,6 +1789,30 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                     />
                   </div>
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-tinta-2 font-semibold mb-1">Data da avaliação</label>
+                    <input
+                      type="date"
+                      value={riskForm.evaluation_date}
+                      onChange={(e) => setRiskForm({ ...riskForm, evaluation_date: e.target.value })}
+                      className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-tinta-2 font-semibold mb-1">Avaliado por</label>
+                    <input
+                      type="text"
+                      placeholder="Nome de quem avaliou este risco"
+                      value={riskForm.evaluated_by}
+                      onChange={(e) => setRiskForm({ ...riskForm, evaluated_by: e.target.value })}
+                      className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-tinta-2">
+                  Data e avaliador alimentam o PGR. Em branco, ficam como não informados: o sistema não preenche por você.
+                </p>
               </div>
 
               {/* EPI and Control measures */}
@@ -1794,6 +1855,31 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                         {' '}(o EPC foi alterado ou retirado: a aferição anterior não vale para ele)
                       </span>
                     )}
+                  </p>
+                </div>
+                <div className="space-y-2 pt-2 border-t border-borda">
+                  <div>
+                    <label className="block text-tinta-2 font-semibold mb-1">Medida administrativa existente</label>
+                    <textarea
+                      rows={2}
+                      placeholder="Ex.: rodízio de tarefas, pausas programadas, procedimento de trabalho, treinamento"
+                      value={riskForm.administrative_measures}
+                      onChange={(e) => setRiskForm({ ...riskForm, administrative_measures: e.target.value })}
+                      className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-tinta-2 font-semibold mb-1">Medida administrativa não aplicável porque</label>
+                    <textarea
+                      rows={2}
+                      placeholder="Se não há medida administrativa para este risco, diga o motivo"
+                      value={riskForm.administrative_measures_na_reason}
+                      onChange={(e) => setRiskForm({ ...riskForm, administrative_measures_na_reason: e.target.value })}
+                      className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
+                    />
+                  </div>
+                  <p className="text-[11px] text-tinta-2">
+                    Alimentam o PGR: ou a medida administrativa que existe, ou o motivo de ela não se aplicar. Em branco, ficam como não informados.
                   </p>
                 </div>
                 {/* "EPI exigido" nao tinha campo: so o risco vindo do catalogo
@@ -1951,6 +2037,32 @@ export const GHERiskInventoryTab: React.FC<GHERiskInventoryTabProps> = ({ select
                         )}
                       </div>
                     </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="min-w-0">
+                        <label className="block text-tinta-2 font-semibold mb-1">Justificativa da severidade</label>
+                        <textarea
+                          rows={2}
+                          placeholder="Por que esta severidade para este risco"
+                          value={riskForm.severity_justification}
+                          onChange={(e) => setRiskForm({ ...riskForm, severity_justification: e.target.value })}
+                          className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label className="block text-tinta-2 font-semibold mb-1">Justificativa da probabilidade</label>
+                        <textarea
+                          rows={2}
+                          placeholder="Por que esta probabilidade para este risco"
+                          value={riskForm.probability_justification}
+                          onChange={(e) => setRiskForm({ ...riskForm, probability_justification: e.target.value })}
+                          className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-tinta-2">
+                      As justificativas alimentam o PGR: são o fundamento da classificação. Em branco, ficam como não informadas.
+                    </p>
 
                     <details className="text-[11px] text-tinta-2">
                       <summary className="cursor-pointer text-tinta font-semibold">

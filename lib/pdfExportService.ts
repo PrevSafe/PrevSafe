@@ -165,8 +165,19 @@ import {
   PGR_PROBABILIDADE_ERGONOMICO,
   PGR_REGRAS_DE_DECISAO,
   PGR_STATUS_DO_PLANO,
-  PGR_CHECKLIST
+  PGR_CHECKLIST,
+  ONDE_PREENCHER_GESTAO_PGR,
+  ONDE_PREENCHER_RISCO,
+  textoDoCampoGestao,
+  faltasDoRegistroGestao,
+  filtrarRegistrosGestaoPgr,
+  registrosGestaoCompletos,
+  ancoraDaProximaRevisaoPgr,
+  justificativaDoRiscoCompleta,
+  medidaAdministrativaCompleta,
+  situacaoDoItemChecklistPgr
 } from '@/lib/pgrModelo';
+import type { TipoRegistroGestaoPgr } from '@/lib/pgrModelo';
 import {
   PGRTR_NORMA_DE_REGENCIA,
   MEDIDAS_31_3_5,
@@ -3097,14 +3108,18 @@ export function exportTrainingAttendanceExcel(
  *
  * O QUE ESTE GERADOR NAO FAZ
  *
- * Nao inventa conteudo nem rotina. Levantamento preliminar, consulta aos
- * trabalhadores, vinculo com o PCMSO, analise de acidentes, acompanhamento
- * definido pela organizacao, data da ultima revisao da avaliacao e a
- * rastreabilidade de cada risco (data, avaliador, justificativa S x P) nao
- * tem registro no sistema: saem como pendencia nomeada na secao 7.2 e como
- * "A atestar" no checklist da 7.1, nunca como "Atendido" por existir
- * paragrafo generico. Um PGR com lacuna declarada e auditavel; um PGR com
- * lacuna preenchida por modelo e um problema.
+ * Nao inventa conteudo nem rotina. Levantamento preliminar, inspecoes,
+ * consulta aos trabalhadores, vinculo com o PCMSO, analise de acidentes,
+ * data da ultima revisao da avaliacao e guarda sao lidos dos registros de
+ * gestao (colecao pgrManagementRecords, Engenharia SST > 175 Gestao do
+ * PGR), e a rastreabilidade de cada risco (data, avaliador, justificativa
+ * S e P, medida administrativa ou fundamentacao de nao aplicacao) dos
+ * campos do risco (GHE & Inventario de Riscos (130)). Com registro ativo
+ * completo, a secao imprime o registro e nao gera pendencia; sem registro
+ * ou com registro incompleto, sai pendencia nomeada na secao 7.2 e
+ * "A atestar" no checklist da 7.1, nunca "Atendido" por existir paragrafo
+ * generico. Um PGR com lacuna declarada e auditavel; um PGR com lacuna
+ * preenchida por modelo e um problema.
  */
 function montarPgr({
   client,
@@ -3123,6 +3138,7 @@ function montarPgr({
   technicalProfessionals = [],
   technicalResponsibilities = [],
   pgrActionPlan = [],
+  registrosGestao = [],
   unitId,
   revisao
 }: {
@@ -3143,6 +3159,13 @@ function montarPgr({
   technicalResponsibilities?: TechnicalResponsibility[];
   /** Colecao pgrActionPlan (lib/planoDeAcao.ts). Pode vir com todos os clientes. */
   pgrActionPlan?: PgrActionPlanItem[];
+  /**
+   * Colecao pgrManagementRecords inteira (Engenharia SST > 175 Gestao do
+   * PGR). O gerador recorta: cliente deste documento, status ACTIVE e
+   * client_unit_id vazio ou igual a unidade do documento
+   * (filtrarRegistrosGestaoPgr, lib/pgrModelo.ts).
+   */
+  registrosGestao?: any[];
   /**
    * Estabelecimento deste PGR (subitem 1.5.3.1.1.1 da NR-01: o PGR e por
    * estabelecimento). Com unitId, GHEs, riscos, setores e empregados sao
@@ -3203,19 +3226,40 @@ function montarPgr({
     (employees || []).filter((e: any) => trabalhadorNoGrupo(e, gheId)).length;
 
   const emissao = dataDeHoje();
+
+  // Registros de gestao deste documento (secoes 2.1, 6.1, 6.2, 6.3, 6.6,
+  // 6.9 e 6.10). Unidade do documento: a selecionada, ou a unica unidade
+  // ativa quando nao ha recorte. Com varias unidades e sem recorte, so o
+  // registro sem unidade (do cliente inteiro) sustenta a secao.
+  const unidadeDoDocumento = estabelecimentoSelecionado?.id
+    || (unidadesDoCliente.length === 1 ? unidadesDoCliente[0]?.id : undefined);
+  const registrosDoDocumento = filtrarRegistrosGestaoPgr(
+    registrosGestao, client.id, unidadeDoDocumento
+  );
+  const completosDoTipo = (kind: TipoRegistroGestaoPgr) =>
+    registrosGestaoCompletos(registrosDoDocumento, kind);
+  const levantamentoRegistrado = completosDoTipo('LEVANTAMENTO_PRELIMINAR');
+  const inspecoesRegistradas = completosDoTipo('INSPECAO');
+  const integracaoPcmsoRegistrada = completosDoTipo('INTEGRACAO_PCMSO');
+  const analisesRegistradas = completosDoTipo('ANALISE_ACIDENTE');
+  const consultaRegistrada = completosDoTipo('CONSULTA_COMUNICACAO');
+  const revisoesRegistradas = completosDoTipo('REVISAO_AVALIACAO');
+  const guardaRegistrada = completosDoTipo('GUARDA');
+
   // Prazo de revisao NAO reinicia a cada PDF. O subitem 1.5.4.4.6 conta da
-  // ultima revisao da AVALIACAO, e o sistema nao tem esse campo. Ate ele
-  // existir, o prazo e ancorado na PRIMEIRA emissao registrada do documento
-  // (cadastro de documentos / REVnn): reemitir nao empurra o prazo. Sem
+  // ultima revisao da AVALIACAO: havendo registro REVISAO_AVALIACAO completo
+  // (Engenharia SST > 175 Gestao do PGR), a ancora e o reviewed_at mais
+  // recente + 24 meses. Sem registro, o fallback declarado e a PRIMEIRA
+  // emissao registrada do documento (cadastro de documentos / REVnn):
+  // reemitir nao empurra o prazo em nenhum dos casos. Sem registro e sem
   // emissao registrada, nao ha data calculada — a capa declara a falta e a
-  // secao 6.9 nomeia a pendencia. Limite declarado: o sistema nao distingue
-  // reemissao de revisao real da avaliacao, entao uma revisao de verdade
-  // tambem nao move a ancora ate existir o campo proprio.
+  // secao 6.9 nomeia a pendencia.
   const primeiraEmissaoRegistrada = revisao?.historico?.[0]?.data?.slice(0, 10)
     || (revisao && revisao.numero === 0 ? emissao : null);
-  const proximaRevisao = primeiraEmissaoRegistrada
-    ? somarMesesISO(primeiraEmissaoRegistrada, 24)
-    : null;
+  const ancoraRevisao = ancoraDaProximaRevisaoPgr(
+    registrosDoDocumento, primeiraEmissaoRegistrada
+  );
+  const proximaRevisao = ancoraRevisao ? somarMesesISO(ancoraRevisao.base, 24) : null;
 
   // Plano de acao (secao 5): os registros da colecao pgrActionPlan, pela
   // regra unica de lib/planoDeAcao.ts - a mesma do relatorio psicossocial,
@@ -3335,6 +3379,64 @@ function montarPgr({
    * hierarquia (ver PGR_CHECKLIST).
    */
   const requisitosComPendencia = new Set<string>();
+
+  /**
+   * Secoes cuja pendencia e ausencia de registro de gestao completo.
+   * E o que torna o item do checklist 7.1 "A atestar" (condicional):
+   * pendencia de outra natureza na mesma secao — revisao registrada e
+   * vencida, por exemplo — sai "Com pendencia", sem o sufixo de ausencia.
+   */
+  const secoesSemRegistroGestao = new Set<string>();
+
+  /** Data do registro formatada, ou '' se nao houver data valida. */
+  const dataDoRegistro = (valor: any): string => {
+    const texto = textoDoCampoGestao(valor).slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(texto) ? formatDate(texto) : '';
+  };
+
+  /** Linha "Rotulo: valor" so quando o registro tem o valor. */
+  const linhaDoRegistro = (rotulo: string, valor: any): string => {
+    const texto = textoDoCampoGestao(valor);
+    return texto ? `${rotulo}: ${texto}` : '';
+  };
+
+  const linhaDeDataDoRegistro = (rotulo: string, valor: any): string => {
+    const data = dataDoRegistro(valor);
+    return data ? `${rotulo}: ${data}` : '';
+  };
+
+  /** Evidencia referenciada no registro, quando houver. */
+  const linhaDeEvidencia = (registro: any): string =>
+    linhaDoRegistro('Evidência', registro?.evidence_ref);
+
+  /** Junta as linhas preenchidas de um registro, sem linha vazia. */
+  const conteudoDoRegistro = (linhas: string[]): string =>
+    linhas.filter(Boolean).join('\n');
+
+  /**
+   * Pendencia de secao sustentada por registro de gestao: sem registro
+   * ativo do tipo, ou com registro incompleto — nomeando o que falta no
+   * registro mais perto de fechar e onde preencher. Marca a secao em
+   * secoesSemRegistroGestao para o checklist sair "A atestar".
+   */
+  const pendenciaDeRegistroGestao = (
+    secao: string,
+    kind: TipoRegistroGestaoPgr,
+    textoSemRegistro: string
+  ): string => {
+    secoesSemRegistroGestao.add(secao);
+    const doTipo = registrosDoDocumento.filter((r: any) => r?.kind === kind);
+    if (doTipo.length === 0) {
+      return pendente(secao,
+        `${textoSemRegistro} Registre em ${ONDE_PREENCHER_GESTAO_PGR}.`);
+    }
+    const faltas = doTipo
+      .map((r: any) => faltasDoRegistroGestao(kind, r))
+      .sort((a, b) => a.length - b.length)[0];
+    return pendente(secao,
+      `${textoSemRegistro} Há registro ativo incompleto: falta ${faltas.join('; ')}. `
+      + `Complete em ${ONDE_PREENCHER_GESTAO_PGR}.`);
+  };
 
   // Vencimento a partir de uma data qualquer, com o fim de mes tratado:
   // 31/01 + 1 mes e 28/02, e nao 03/03 (lib/datas.ts).
@@ -3544,9 +3646,11 @@ function montarPgr({
     ['Código do documento', codigoDoDocumento],
     ['Revisão', textoDaRevisao(revisao)],
     ['Data de emissão', `${formatDate(emissao)} (data em que este PDF foi gerado; não é, por si, a data de elaboração nem de revisão do conteúdo)`],
-    ['Próxima revisão periódica', proximaRevisao
-      ? `Até ${formatDate(proximaRevisao)} — 24 meses da primeira emissão registrada (${formatDate(primeiraEmissaoRegistrada as string)}); reemitir o PDF não reinicia o prazo. A data da última revisão da avaliação não está registrada (seção 6.9)`
-      : 'Não calculada: sem emissão registrada no cadastro e sem data da última revisão da avaliação (seção 6.9)'], 
+    ['Próxima revisão periódica', proximaRevisao && ancoraRevisao?.origem === 'REVISAO_REGISTRADA'
+      ? `Até ${formatDate(proximaRevisao)} — 24 meses da última revisão da avaliação registrada (${formatDate(ancoraRevisao.base)}, seção 6.9); reemitir o PDF não reinicia o prazo`
+      : proximaRevisao && ancoraRevisao
+        ? `Até ${formatDate(proximaRevisao)} — 24 meses da primeira emissão registrada (${formatDate(ancoraRevisao.base)}), por não haver revisão da avaliação registrada; reemitir o PDF não reinicia o prazo (seção 6.9)`
+        : 'Não calculada: sem revisão da avaliação registrada e sem emissão registrada no cadastro (seção 6.9)'],
     ['Composição (subitem 1.5.7.1)', `Inventário de riscos (seção 4): ${riscosDoCliente.length} registro(s) · Plano de ação: seção 2 · Critérios: seção 2`],
     ['Responsável técnico pela elaboração', assinaturaPGR.linha]
   ]);
@@ -3826,7 +3930,9 @@ Data: ${data}`;
   tabela({
     head: [['Documento', 'Situação registrada neste cliente']],
     body: [
-      ['PCMSO (NR-07)', 'Vínculo com este PGR e retorno de dados de saúde sem registro (seção 6.2)'],
+      ['PCMSO (NR-07)', integracaoPcmsoRegistrada.length > 0
+        ? `PCMSO de ${dataDoRegistro(integracaoPcmsoRegistrada[0]?.pcmso_date)}, médico responsável ${textoDoCampoGestao(integracaoPcmsoRegistrada[0]?.pcmso_physician_name)}, com retorno de dados de saúde registrado (seção 6.2)`
+        : 'Vínculo com este PGR e retorno de dados de saúde sem registro completo (seção 6.2)'],
       ['AEP e AET (NR-17)', situacaoDaAep],
       ['Procedimentos de emergência e simulados', situacaoDaEmergencia],
       ['Produtos químicos e FDS (NR-26)', situacaoDasFds],
@@ -3849,17 +3955,37 @@ Data: ${data}`;
   );
 
   secao('2.1 Levantamento preliminar de perigos e riscos (subitem 1.5.4.2)');
-  // O sistema nao tem onde registrar a realizacao do levantamento. Sem
-  // campo, a etapa nao e narrada como se constasse do documento: e
-  // pendencia nomeada e "A atestar" no checklist, ate existir o registro.
-  paragrafo(
-    pendente('2.1',
-      'Levantamento preliminar de perigos (subitem 1.5.4.2 da NR-01) sem registro no sistema: ' +
-      'não constam data de realização, responsáveis, perigos eliminados ou evitados e riscos ' +
-      'evidentes identificados com suas medidas imediatas. Registre a realização (ou a dispensa ' +
-      'fundamentada) e anexe a evidência a este PGR.'),
-    7
-  );
+  // Registro de gestao LEVANTAMENTO_PRELIMINAR completo imprime e nao gera
+  // pendencia; sem registro ou incompleto, a etapa nao e narrada como se
+  // constasse do documento: pendencia nomeada e "A atestar" no checklist.
+  if (levantamentoRegistrado.length > 0) {
+    tabela({
+      head: [['Registro do levantamento preliminar', 'Conteúdo registrado']],
+      body: levantamentoRegistrado.map((r: any) => [
+        textoDoCampoGestao(r.waiver_justification)
+          ? 'Dispensa fundamentada'
+          : `Realizado em ${dataDoRegistro(r.performed_at)}`,
+        conteudoDoRegistro([
+          linhaDeDataDoRegistro('Data de realização', r.performed_at),
+          linhaDoRegistro('Responsáveis', r.responsible_names),
+          linhaDoRegistro('Perigos eliminados/evitados e riscos evidentes', r.description),
+          linhaDoRegistro('Detalhes', r.details),
+          linhaDoRegistro('Fundamentação da dispensa', r.waiver_justification),
+          linhaDeEvidencia(r)
+        ])
+      ]),
+      columnStyles: { 0: { cellWidth: util * 0.34, fontStyle: 'bold' } },
+      styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+    });
+  } else {
+    paragrafo(
+      pendenciaDeRegistroGestao('2.1', 'LEVANTAMENTO_PRELIMINAR',
+        'Levantamento preliminar de perigos (subitem 1.5.4.2 da NR-01) sem registro completo: '
+        + 'não constam data de realização, responsáveis, perigos eliminados ou evitados e riscos '
+        + 'evidentes identificados com suas medidas imediatas, nem a dispensa fundamentada.'),
+      7
+    );
+  }
 
   secao('2.2 Avaliação ergonômica e fatores psicossociais — método usado (item 17.3 da NR-17)');
   // Sem transcricao da NR-17: o que entra e o metodo de fato usado, quem
@@ -4392,14 +4518,17 @@ Data: ${data}`;
     );
   } else {
     // Rastreabilidade (MODELOS-1): data da avaliacao, avaliador, justificativa
-    // S x P, setor, atividade e medida administrativa saem de dado real
-    // quando existe. O cadastro do risco (SSTEnvironmentalRisk) nao tem campo
-    // de data da avaliacao, avaliador, justificativa nem medida
-    // administrativa: o que falta vira UMA pendencia nomeada por lacuna, com
-    // os registros atingidos — nao se inventa data de campo nem avaliador a
-    // partir da data de emissao do PDF. created_at/updated_at sao datas do
-    // CADASTRO e sao rotuladas como tais. Risco vindo de AEP herda data e
-    // avaliador da AEP de origem, que sao reais.
+    // S e P, setor, atividade e medida administrativa saem dos campos do
+    // risco (GHE & Inventario de Riscos (130): evaluation_date, evaluated_by,
+    // severity_justification, probability_justification,
+    // administrative_measures e administrative_measures_na_reason). O que
+    // falta vira UMA pendencia nomeada por lacuna, com os registros
+    // atingidos — nao se inventa data de campo nem avaliador a partir da
+    // data de emissao do PDF. created_at/updated_at sao datas do CADASTRO e
+    // sao rotuladas como tais. Risco vindo de AEP herda data e avaliador da
+    // AEP de origem, que sao reais. Justificativa exige as duas (S e P);
+    // medida administrativa fecha com a medida ou com a fundamentacao de
+    // nao se aplicar nenhuma (lib/pgrModelo.ts).
     const semDataOuAvaliador: string[] = [];
     const semJustificativa: string[] = [];
     const semMedidaAdministrativa: string[] = [];
@@ -4425,12 +4554,18 @@ Data: ${data}`;
       const medidaAdministrativa = String(
         r?.administrative_measures || r?.administrative_measure || r?.control_measures || ''
       ).trim();
-      if (!medidaAdministrativa) semMedidaAdministrativa.push(codigoDoRisco);
+      const fundamentacaoSemMedidaAdministrativa = textoDoCampoGestao(
+        r?.administrative_measures_na_reason
+      );
+      if (!medidaAdministrativaCompleta(r)) semMedidaAdministrativa.push(codigoDoRisco);
 
       const medidas = [
         r?.epc_implemented ? `Proteção coletiva: ${r?.epc_description?.trim() || 'descrição não informada'}` : '',
         r?.epc_implemented && !r?.epc_effective ? '(eficácia ainda não verificada — subitem 1.5.5.3)' : '',
         medidaAdministrativa ? `Administrativa / organização do trabalho: ${medidaAdministrativa}` : '',
+        fundamentacaoSemMedidaAdministrativa
+          ? `Administrativa / organização do trabalho: não aplicável — fundamentação: ${fundamentacaoSemMedidaAdministrativa}`
+          : '',
         r?.epi_required
           ? `EPI: ${(r?.epis || []).map((e: any) => `${e?.epi_name || 's/ nome'}${e?.ca_number ? ` (CA ${e.ca_number})` : ''}`).join('; ') || 'exigido, sem EPI cadastrado'}`
           : ''
@@ -4469,13 +4604,19 @@ Data: ${data}`;
         registroNoCadastro ? `Registro no cadastro: ${registroNoCadastro} (data do cadastro, não da avaliação de campo)` : ''
       ].filter(Boolean).join('\n');
 
+      const justificativaSeveridade = textoDoCampoGestao(r?.severity_justification);
+      const justificativaProbabilidade = textoDoCampoGestao(r?.probability_justification);
       const justificativa = [
-        String(r?.severity_justification || '').trim()
-          ? `S: ${String(r.severity_justification).trim()}` : '',
-        String(r?.probability_justification || '').trim()
-          ? `P: ${String(r.probability_justification).trim()}` : ''
+        justificativaSeveridade ? `S: ${justificativaSeveridade}` : '',
+        justificativaProbabilidade ? `P: ${justificativaProbabilidade}` : ''
       ].filter(Boolean).join('\n');
-      if (!justificativa) semJustificativa.push(codigoDoRisco);
+      // Exige as duas: uma so deixa o outro eixo sem o porque da graduacao.
+      if (!justificativaDoRiscoCompleta(r)) semJustificativa.push(codigoDoRisco);
+      const justificativaImpressa = justificativaDoRiscoCompleta(r)
+        ? `\nJustificativa: ${justificativa}`
+        : justificativa
+          ? `\nJustificativa incompleta: ${justificativa}\nFalta a justificativa de ${justificativaSeveridade ? 'probabilidade (P)' : 'severidade (S)'}`
+          : '\nJustificativa individual: não registrada';
 
       garantirEspaco(64);
       tabela({
@@ -4508,7 +4649,7 @@ Data: ${data}`;
           ['Severidade (S) e probabilidade (P)',
             classificado
               ? `S${classificado.severidade} x P${classificado.probabilidade} (critérios na seção 2)`
-                + (justificativa ? `\nJustificativa: ${justificativa}` : '\nJustificativa individual: não registrada')
+                + justificativaImpressa
               : 'não avaliadas'],
           ['Nível e classificação', nivel],
           ['Data e avaliador', rastreabilidade],
@@ -4523,15 +4664,15 @@ Data: ${data}`;
 
     if (semDataOuAvaliador.length > 0) {
       pendente('4.2',
-        `${semDataOuAvaliador.length} de ${riscosDoCliente.length} registro(s) do inventário sem data da avaliação e/ou avaliador (${semDataOuAvaliador.join(', ')}). O cadastro do risco não tem esses campos: registre a data da avaliação de campo e quem avaliou, ou anexe a evidência a este PGR. A data de emissão deste PDF não é a data da avaliação.`);
+        `${semDataOuAvaliador.length} de ${riscosDoCliente.length} registro(s) do inventário sem data da avaliação e/ou avaliador (${semDataOuAvaliador.join(', ')}): preencha a data da avaliação de campo e quem avaliou em ${ONDE_PREENCHER_RISCO}. A data de emissão deste PDF não é a data da avaliação.`);
     }
     if (semJustificativa.length > 0) {
       pendente('4.2',
-        `${semJustificativa.length} de ${riscosDoCliente.length} registro(s) do inventário sem justificativa individual de severidade e probabilidade (${semJustificativa.join(', ')}): constam S e P e os critérios da seção 2, mas não o porquê da gradação naquele GES. O cadastro do risco não tem esse campo.`);
+        `${semJustificativa.length} de ${riscosDoCliente.length} registro(s) do inventário sem justificativa individual completa de severidade e probabilidade (${semJustificativa.join(', ')}): a justificativa exige as duas, S e P, e não só uma delas. Preencha em ${ONDE_PREENCHER_RISCO}.`);
     }
     if (semMedidaAdministrativa.length > 0) {
       pendente('4.2',
-        `${semMedidaAdministrativa.length} de ${riscosDoCliente.length} registro(s) do inventário sem medida administrativa ou de organização do trabalho registrada (${semMedidaAdministrativa.join(', ')}): a alínea "f" do subitem 1.5.7.3.2 pede as medidas implementadas por nível da hierarquia, e o cadastro só guarda proteção coletiva e EPI.`);
+        `${semMedidaAdministrativa.length} de ${riscosDoCliente.length} registro(s) do inventário sem medida administrativa ou de organização do trabalho e sem fundamentação de não aplicação (${semMedidaAdministrativa.join(', ')}): a alínea "f" do subitem 1.5.7.3.2 pede as medidas implementadas por nível da hierarquia. Registre a medida, ou a fundamentação de não se aplicar nenhuma, em ${ONDE_PREENCHER_RISCO}.`);
     }
     if (semSetorOuAtividade.length > 0) {
       pendente('4.2',
@@ -4945,13 +5086,27 @@ Data: ${data}`;
           ? `${aceitas.length} ação(ões) aceita(s), ${aceitasComAcompanhamento} com forma de acompanhamento e aferição registradas (seção 5.1); responsáveis e prazos são os de cada ação`
           : 'Nenhuma ação aceita no plano (pendência na seção 5.1)'],
       ['Inspeções de locais e equipamentos',
-        pendente('6.1', 'Forma, periodicidade e responsável pelas inspeções de locais e equipamentos de trabalho (subitem 1.5.5.3.2) não registrados no sistema. Defina-os pela organização e registre-os; este documento não presume rotina de inspeção.')],
+        inspecoesRegistradas.length > 0
+          ? inspecoesRegistradas.map((r: any) => conteudoDoRegistro([
+              linhaDoRegistro('Forma', r.description),
+              linhaDoRegistro('Periodicidade', r.periodicity),
+              linhaDoRegistro('Responsável', r.responsible_names),
+              linhaDeDataDoRegistro('Última inspeção registrada', r.performed_at),
+              linhaDoRegistro('Detalhes', r.details),
+              linhaDeEvidencia(r)
+            ])).join('\n')
+          : pendenciaDeRegistroGestao('6.1', 'INSPECAO',
+              'Forma, periodicidade e responsável pelas inspeções de locais e equipamentos de '
+              + 'trabalho (subitem 1.5.5.3.2) sem registro completo; este documento não presume '
+              + 'rotina de inspeção.')],
       ['Monitoramento das condições ambientais e exposições',
         comMedicao.length > 0
           ? `${comMedicao.length} avaliação(ões) quantitativa(s) registrada(s) na seção 4.3; periodicidade de monitoramento não registrada`
           : 'Nenhuma avaliação quantitativa registrada (seção 4.3) e periodicidade de monitoramento não registrada'],
       ['Participação dos trabalhadores e da CIPA',
-        'Sem registro de consulta (pendência na seção 6.6)']
+        consultaRegistrada.length > 0
+          ? `Consulta registrada em ${dataDoRegistro(consultaRegistrada[0]?.performed_at)} e comunicação em ${dataDoRegistro(consultaRegistrada[0]?.communication_date)} (seção 6.6)`
+          : 'Sem registro completo de consulta (pendência na seção 6.6)']
     ],
     columnStyles: { 0: { cellWidth: util * 0.34, fontStyle: 'bold' } },
     styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
@@ -4975,24 +5130,83 @@ Data: ${data}`;
   );
 
   secao('6.2 Integração com o PCMSO (subitem 1.5.5.4)');
-  paragrafo(
-    pendente('6.2',
-      'Integração com o PCMSO sem registro no sistema: não constam a identificação do PCMSO '
-      + 'vigente considerado (data e médico responsável), nem o retorno de dados agregados de '
-      + 'saúde que indiquem associação entre agravos e riscos (subitens 1.5.5.4 e 1.5.5.4.2). '
-      + 'Registre o vínculo e o retorno, preservado o sigilo médico, ou anexe a evidência a este PGR.'),
-    7
-  );
+  if (integracaoPcmsoRegistrada.length > 0) {
+    tabela({
+      head: [['PCMSO vigente considerado', 'Vínculo e retorno registrados']],
+      body: integracaoPcmsoRegistrada.map((r: any) => [
+        conteudoDoRegistro([
+          linhaDeDataDoRegistro('Data do PCMSO', r.pcmso_date),
+          linhaDoRegistro('Médico responsável', r.pcmso_physician_name)
+        ]),
+        conteudoDoRegistro([
+          linhaDoRegistro('Retorno de dados agregados de saúde', r.health_data_feedback),
+          linhaDeDataDoRegistro('Data do retorno', r.feedback_at),
+          linhaDoRegistro('Descrição do vínculo', r.description),
+          linhaDoRegistro('Detalhes', r.details),
+          linhaDoRegistro('Responsáveis', r.responsible_names),
+          linhaDeEvidencia(r)
+        ])
+      ]),
+      columnStyles: { 0: { cellWidth: util * 0.34, fontStyle: 'bold' } },
+      styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+    });
+    paragrafo(
+      'O retorno acima é de dados agregados, preservado o sigilo médico '
+      + '(subitens 1.5.5.4 e 1.5.5.4.2 da NR-01).',
+      6.8
+    );
+  } else {
+    paragrafo(
+      pendenciaDeRegistroGestao('6.2', 'INTEGRACAO_PCMSO',
+        'Integração com o PCMSO sem registro completo: não constam a identificação do PCMSO '
+        + 'vigente considerado (data e médico responsável), nem o retorno de dados agregados de '
+        + 'saúde que indiquem associação entre agravos e riscos (subitens 1.5.5.4 e 1.5.5.4.2), '
+        + 'preservado o sigilo médico.'),
+      7
+    );
+  }
 
   secao('6.3 Análise de acidentes, doenças e eventos perigosos (subitem 1.5.5.5)');
-  paragrafo(
-    pendente('6.3',
-      'Análises de acidentes, doenças relacionadas ao trabalho e eventos perigosos do período '
-      + 'sem registro no sistema: não constam data, evento, causas e medidas decorrentes, nem '
-      + 'declaração de ausência de ocorrência com a fonte consultada (subitens 1.5.5.5.1 e '
-      + '1.5.5.5.1.1). Registre as análises realizadas ou a ausência fundamentada.'),
-    7
-  );
+  if (analisesRegistradas.length > 0) {
+    tabela({
+      head: [['Evento ou ausência declarada', 'Análise registrada']],
+      body: analisesRegistradas.map((r: any) => {
+        const ausencia = !dataDoRegistro(r.event_date)
+          && textoDoCampoGestao(r.source_consulted);
+        return [
+          ausencia
+            ? conteudoDoRegistro([
+                'Ausência de ocorrência declarada',
+                `Período: ${dataDoRegistro(r.absence_period_start)} a ${dataDoRegistro(r.absence_period_end)}`,
+                linhaDoRegistro('Fonte consultada', r.source_consulted)
+              ])
+            : conteudoDoRegistro([
+                linhaDeDataDoRegistro('Data do evento', r.event_date),
+                linhaDoRegistro('Evento', r.description)
+              ]),
+          conteudoDoRegistro([
+            linhaDoRegistro('Causas', r.causes),
+            linhaDoRegistro('Medidas decorrentes', r.resulting_measures),
+            linhaDoRegistro('Detalhes', r.details),
+            linhaDoRegistro('Responsáveis pela análise', r.responsible_names),
+            linhaDeDataDoRegistro('Data da análise', r.performed_at),
+            linhaDeEvidencia(r)
+          ]) || 'Declaração registrada, sem análise de evento no período.'
+        ];
+      }),
+      columnStyles: { 0: { cellWidth: util * 0.34, fontStyle: 'bold' } },
+      styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+    });
+  } else {
+    paragrafo(
+      pendenciaDeRegistroGestao('6.3', 'ANALISE_ACIDENTE',
+        'Análises de acidentes, doenças relacionadas ao trabalho e eventos perigosos do período '
+        + 'sem registro completo: não constam data, evento, causas e medidas decorrentes, nem '
+        + 'declaração de ausência de ocorrência com a fonte consultada e o período (subitens '
+        + '1.5.5.5.1 e 1.5.5.5.1.1).'),
+      7
+    );
+  }
 
   secao('6.4 Preparação e resposta a emergências (item 1.5.6)');
 
@@ -5177,19 +5391,42 @@ Data: ${data}`;
   }
 
   secao('6.6 Participação, consulta e comunicação (subitens 1.5.3.1.2 e 1.5.3.3)');
-  // Informar nao e consultar: a participacao dos trabalhadores e da CIPA
-  // no GRO (subitens 1.5.3.1.2 e 1.5.3.3) nao tem registro no sistema, e a
-  // secao saia como se o mecanismo existisse. Pendencia nomeada ate haver
-  // onde registrar a consulta e a manifestacao.
-  paragrafo(
-    pendente('6.6',
-      'Participação e consulta aos trabalhadores e à CIPA (subitens 1.5.3.1.2 e 1.5.3.3 da ' +
-      'NR-01) sem registro no sistema: não constam mecanismo de consulta, datas, participantes, ' +
-      'manifestações sobre os riscos e as medidas deste PGR, nem a comunicação do inventário e ' +
-      'do plano de ação aos trabalhadores, com data e meio. Registre a consulta e a comunicação ' +
-      '(ata, lista de presença ou manifestação da CIPA/nomeado) e anexe a evidência a este PGR.'),
-    7
-  );
+  // Informar nao e consultar: sem registro CONSULTA_COMUNICACAO completo, a
+  // secao nao sai como se o mecanismo existisse — pendencia nomeada. Com o
+  // registro, imprime mecanismo, consulta, manifestacoes e comunicacao.
+  if (consultaRegistrada.length > 0) {
+    tabela({
+      head: [['Consulta registrada', 'Comunicação registrada']],
+      body: consultaRegistrada.map((r: any) => [
+        conteudoDoRegistro([
+          linhaDoRegistro('Mecanismo de consulta', r.mechanism),
+          linhaDeDataDoRegistro('Data da consulta', r.performed_at),
+          linhaDoRegistro('Participantes', r.participants),
+          linhaDoRegistro('Manifestações dos trabalhadores/CIPA', r.worker_manifestations),
+          linhaDoRegistro('Descrição', r.description),
+          linhaDoRegistro('Detalhes', r.details),
+          linhaDoRegistro('Responsáveis', r.responsible_names)
+        ]),
+        conteudoDoRegistro([
+          linhaDeDataDoRegistro('Comunicação do inventário e do plano em', r.communication_date),
+          linhaDoRegistro('Meio da comunicação', r.communication_means),
+          linhaDeEvidencia(r)
+        ])
+      ]),
+      columnStyles: { 0: { cellWidth: util * 0.52 } },
+      styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+    });
+  } else {
+    paragrafo(
+      pendenciaDeRegistroGestao('6.6', 'CONSULTA_COMUNICACAO',
+        'Participação e consulta aos trabalhadores e à CIPA (subitens 1.5.3.1.2 e 1.5.3.3 da '
+        + 'NR-01) sem registro completo: não constam mecanismo de consulta, datas, participantes, '
+        + 'manifestações sobre os riscos e as medidas deste PGR, nem a comunicação do inventário e '
+        + 'do plano de ação aos trabalhadores, com data e meio (ata, lista de presença ou '
+        + 'manifestação da CIPA/nomeado).'),
+      7
+    );
+  }
 
   secao('6.7 Capacitação e treinamento — matriz registrada (item 1.7)');
   const matrizDoCliente = (trainingRequirements || []).filter(
@@ -5390,45 +5627,106 @@ Data: ${data}`;
   }
 
   secao('6.9 Revisão da avaliação de riscos (subitem 1.5.4.4.6)');
+  if (revisoesRegistradas.length > 0) {
+    tabela({
+      head: [['Revisão da avaliação registrada', 'Hipótese e conteúdo']],
+      body: [...revisoesRegistradas]
+        .sort((a: any, b: any) =>
+          textoDoCampoGestao(a.reviewed_at).localeCompare(textoDoCampoGestao(b.reviewed_at)))
+        .map((r: any) => [
+          conteudoDoRegistro([
+            linhaDeDataDoRegistro('Data da revisão', r.reviewed_at),
+            linhaDoRegistro('Responsáveis', r.responsible_names)
+          ]),
+          conteudoDoRegistro([
+            linhaDoRegistro('Hipótese (subitem 1.5.4.4.6)', r.review_trigger),
+            linhaDoRegistro('Descrição', r.description),
+            linhaDoRegistro('Detalhes', r.details),
+            linhaDeEvidencia(r)
+          ])
+        ]),
+      columnStyles: { 0: { cellWidth: util * 0.34, fontStyle: 'bold' } },
+      styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+    });
+  }
   paragrafo(
-    proximaRevisao
+    proximaRevisao && ancoraRevisao?.origem === 'REVISAO_REGISTRADA'
       ? `Próxima revisão periódica: até ${formatDate(proximaRevisao)} — 24 meses contados da `
-        + `primeira emissão registrada deste documento (${formatDate(primeiraEmissaoRegistrada as string)}). `
+        + `última revisão da avaliação registrada (${formatDate(ancoraRevisao.base)}). `
         + 'Reemitir o PDF não reinicia o prazo. Revisão antecipada nas hipóteses do subitem '
         + '1.5.4.4.6 (implementação de medidas, mudanças de processo ou organização, ineficácia, '
         + 'acidente ou doença, mudança legal, solicitação justificada dos trabalhadores ou da CIPA), '
-        + 'com o motivo registrado no controle de revisões.'
-      : 'Próxima revisão periódica não calculada: não há emissão registrada deste documento no '
-        + 'cadastro, e a data da última revisão da avaliação não está registrada. O prazo do '
-        + 'subitem 1.5.4.4.6.1 (24 meses; 36 com certificação SGSST válida) conta dessa data, '
-        + 'não da geração deste PDF.'
+        + 'com a hipótese registrada nesta seção.'
+      : proximaRevisao && ancoraRevisao
+        ? `Próxima revisão periódica: até ${formatDate(proximaRevisao)} — 24 meses contados da `
+          + `primeira emissão registrada deste documento (${formatDate(ancoraRevisao.base)}), por não `
+          + 'haver revisão da avaliação registrada. Reemitir o PDF não reinicia o prazo. Revisão '
+          + 'antecipada nas hipóteses do subitem 1.5.4.4.6 (implementação de medidas, mudanças de '
+          + 'processo ou organização, ineficácia, acidente ou doença, mudança legal, solicitação '
+          + 'justificada dos trabalhadores ou da CIPA).'
+        : 'Próxima revisão periódica não calculada: não há revisão da avaliação registrada nem '
+          + 'emissão registrada deste documento no cadastro. O prazo do subitem 1.5.4.4.6.1 '
+          + '(24 meses; 36 com certificação SGSST válida) conta da data da última revisão, '
+          + 'não da geração deste PDF.'
   );
-  paragrafo(
-    pendente('6.9',
-      'Data da última revisão da avaliação de riscos (subitem 1.5.4.4.6 da NR-01) não registrada: '
-      + 'o sistema não tem esse campo e não distingue reemissão do PDF de revisão real da '
-      + 'avaliação. Registre a data e a hipótese que motivou a última revisão; até lá, o prazo '
-      + 'acima é ancorado na primeira emissão registrada, quando houver.'),
-    7
-  );
+  // Pendencia de ausencia so sem registro completo; com registro, a unica
+  // pendencia possivel aqui e a revisao vencida, logo abaixo.
+  if (revisoesRegistradas.length === 0) {
+    paragrafo(
+      pendenciaDeRegistroGestao('6.9', 'REVISAO_AVALIACAO',
+        'Data da última revisão da avaliação de riscos (subitem 1.5.4.4.6 da NR-01) sem registro '
+        + 'completo: não constam a data nem a hipótese que motivou a última revisão, e reemissão '
+        + 'do PDF não é revisão real da avaliação. Até o registro, o prazo acima é ancorado na '
+        + 'primeira emissão registrada, quando houver.'),
+      7
+    );
+  }
   if (proximaRevisao && proximaRevisao < emissao) {
     paragrafo(
       pendente('6.9',
         `Revisão periódica vencida em ${formatDate(proximaRevisao)}: a avaliação de riscos deve `
-        + 'ser revista e o inventário atualizado (subitem 1.5.4.4.6).'),
+        + `ser revista e o inventário atualizado (subitem 1.5.4.4.6), com a nova revisão `
+        + `registrada em ${ONDE_PREENCHER_GESTAO_PGR}.`),
       7
     );
   }
 
   secao('6.10 Guarda e disponibilidade (subitens 1.5.7.2.1 e 1.5.7.3.3.1)');
-  paragrafo(
-    pendente('6.10',
-      'Local de guarda deste PGR, forma de disponibilidade aos trabalhadores interessados, '
-      + 'sindicatos e Inspeção do Trabalho (subitem 1.5.7.2.1) e guarda do histórico do '
-      + 'inventário por 20 anos (subitem 1.5.7.3.3.1) não registrados no sistema: a atestar '
-      + 'na entrega, com o local e o responsável pela guarda.'),
-    7
-  );
+  if (guardaRegistrada.length > 0) {
+    tabela({
+      head: [['Guarda registrada', 'Disponibilidade registrada']],
+      body: guardaRegistrada.map((r: any) => [
+        conteudoDoRegistro([
+          linhaDoRegistro('Local de guarda', r.storage_location),
+          linhaDoRegistro('Responsável pela guarda', r.custodian_name),
+          'Histórico do inventário mantido por no mínimo 20 anos '
+            + '(subitem 1.5.7.3.3.1): ciência registrada',
+          linhaDeDataDoRegistro('Data do registro', r.performed_at)
+        ]),
+        conteudoDoRegistro([
+          linhaDoRegistro(
+            'Disponibilidade aos trabalhadores interessados, sindicatos e Inspeção do Trabalho',
+            r.availability_means
+          ),
+          linhaDoRegistro('Descrição', r.description),
+          linhaDoRegistro('Detalhes', r.details),
+          linhaDoRegistro('Responsáveis', r.responsible_names),
+          linhaDeEvidencia(r)
+        ])
+      ]),
+      columnStyles: { 0: { cellWidth: util * 0.42 } },
+      styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
+    });
+  } else {
+    paragrafo(
+      pendenciaDeRegistroGestao('6.10', 'GUARDA',
+        'Local de guarda deste PGR, forma de disponibilidade aos trabalhadores interessados, '
+        + 'sindicatos e Inspeção do Trabalho (subitem 1.5.7.2.1), responsável pela guarda e '
+        + 'ciência da guarda do histórico do inventário por 20 anos (subitem 1.5.7.3.3.1) sem '
+        + 'registro completo.'),
+      7
+    );
+  }
 
   // Sem lista de anexos I a VIII prometidos e nao anexados: anexo que existe
   // entra com nome e data; o que nao existe nao se lista.
@@ -5440,26 +5738,29 @@ Data: ${data}`;
   tabela({
     head: [['Requisito', 'NR-01', 'Onde está', 'Situação']],
     body: PGR_CHECKLIST.map((item) => {
-      const naoAplicavel = naoAplicaveis.has(item.norma);
-      const pendente_ = !naoAplicavel
-        && (item.secoes.some((sec) => secoesComPendencia.has(sec)) || requisitosComPendencia.has(item.norma));
-      // "A atestar": sem registro no sistema que sustente o requisito. A
-      // hierarquia so e conferida se houver acao aceita para conferir.
-      const aAtestar = !naoAplicavel && Boolean(
-        item.atestar
-        || (item.norma === '1.4.1 "g" e 1.5.5.1.2' && aceitas.length === 0)
-      );
+      // "A atestar" condicional (situacaoDoItemChecklistPgr, lib/pgrModelo.ts):
+      // so quando a secao correspondente esta sem registro de gestao
+      // completo. Com o registro, o item sai "Atendido" e o sufixo de
+      // ausencia sai do texto; pendencia de outra natureza na secao (ex.:
+      // revisao registrada e vencida) sai "Com pendência", sem o sufixo.
+      // A hierarquia so e conferida se houver acao aceita para conferir.
+      const { situacao, mostrarSufixoAtestar } = situacaoDoItemChecklistPgr(item, {
+        secoesComPendencia,
+        secoesSemRegistro: secoesSemRegistroGestao,
+        naoAplicavel: naoAplicaveis.has(item.norma),
+        requisitoComPendencia: requisitosComPendencia.has(item.norma),
+        hierarquiaSemAcao: item.norma === '1.4.1 "g" e 1.5.5.1.2' && aceitas.length === 0
+      });
       return [
-        item.atestar ? `${item.requisito} — ${item.atestar}` : item.requisito,
+        mostrarSufixoAtestar && item.atestar
+          ? `${item.requisito} — ${item.atestar}` : item.requisito,
         item.norma,
         item.onde,
         {
-          content: naoAplicavel ? 'Não aplicável'
-            : aAtestar ? 'A atestar'
-            : pendente_ ? 'Com pendência' : 'Atendido',
-          styles: naoAplicavel
+          content: situacao,
+          styles: situacao === 'Não aplicável'
             ? { textColor: [100, 116, 139] as [number, number, number] }
-            : aAtestar || pendente_
+            : situacao === 'A atestar' || situacao === 'Com pendência'
               ? { textColor: [180, 83, 9] as [number, number, number], fontStyle: 'bold' as const }
               : {}
         }
@@ -5476,10 +5777,11 @@ Data: ${data}`;
   });
 
   paragrafo(
-    'Situação: "Atendido" é requisito conferido em dado real deste documento; "Com pendência" '
-    + 'é campo ou registro faltando, nomeado na seção 7.2; "A atestar" é requisito sem registro '
-    + 'no sistema, também nomeado na seção 7.2 — nenhum requisito consta atendido por existir '
-    + 'texto genérico sobre ele.',
+    'Situação: "Atendido" é requisito conferido em dado real deste documento, inclusive o '
+    + 'registro de gestão completo da seção correspondente; "Com pendência" é campo ou registro '
+    + 'faltando ou vencido, nomeado na seção 7.2; "A atestar" é requisito cuja seção está sem '
+    + 'registro de gestão completo, também nomeado na seção 7.2 — nenhum requisito consta '
+    + 'atendido por existir texto genérico sobre ele.',
     6.8
   );
 
@@ -6169,11 +6471,17 @@ function montarPgrtr({
       const medidaAdministrativa = String(
         r?.administrative_measures || r?.administrative_measure || r?.control_measures || ''
       ).trim();
-      if (!medidaAdministrativa) semMedidaAdministrativa.push(codigoDoRisco);
+      const fundamentacaoSemMedidaAdministrativa = textoDoCampoGestao(
+        r?.administrative_measures_na_reason
+      );
+      if (!medidaAdministrativaCompleta(r)) semMedidaAdministrativa.push(codigoDoRisco);
       const medidas = [
         r?.epc_implemented ? `Proteção coletiva: ${r?.epc_description?.trim() || 'descrição não informada'}` : '',
         r?.epc_implemented && !r?.epc_effective ? '(eficácia ainda não verificada)' : '',
         medidaAdministrativa ? `Administrativa / organização do trabalho: ${medidaAdministrativa}` : '',
+        fundamentacaoSemMedidaAdministrativa
+          ? `Administrativa / organização do trabalho: não aplicável — fundamentação: ${fundamentacaoSemMedidaAdministrativa}`
+          : '',
         r?.epi_required
           ? `EPI: ${(r?.epis || []).map((e: any) => `${e?.epi_name || 's/ nome'}${e?.ca_number ? ` (CA ${e.ca_number})` : ''}`).join('; ') || 'exigido, sem EPI cadastrado'}`
           : ''
@@ -6189,11 +6497,19 @@ function montarPgrtr({
       const dataDaAvaliacao = String(r?.evaluation_date || r?.assessment_date || '').trim();
       const avaliador = String(r?.evaluated_by || r?.assessor || '').trim();
       if (!dataDaAvaliacao || !avaliador) semDataOuAvaliador.push(codigoDoRisco);
+      const justificativaSeveridade = textoDoCampoGestao(r?.severity_justification);
+      const justificativaProbabilidade = textoDoCampoGestao(r?.probability_justification);
       const justificativa = [
-        String(r?.severity_justification || '').trim() ? `S: ${String(r.severity_justification).trim()}` : '',
-        String(r?.probability_justification || '').trim() ? `P: ${String(r.probability_justification).trim()}` : ''
+        justificativaSeveridade ? `S: ${justificativaSeveridade}` : '',
+        justificativaProbabilidade ? `P: ${justificativaProbabilidade}` : ''
       ].filter(Boolean).join('\n');
-      if (!justificativa) semJustificativa.push(codigoDoRisco);
+      // Exige as duas: uma so deixa o outro eixo sem o porque da graduacao.
+      if (!justificativaDoRiscoCompleta(r)) semJustificativa.push(codigoDoRisco);
+      const justificativaImpressa = justificativaDoRiscoCompleta(r)
+        ? `\nJustificativa: ${justificativa}`
+        : justificativa
+          ? `\nJustificativa incompleta: ${justificativa}\nFalta a justificativa de ${justificativaSeveridade ? 'probabilidade (P)' : 'severidade (S)'}`
+          : '\nJustificativa individual: não registrada';
       garantirEspaco(64);
       tabela({
         head: [[{
@@ -6224,7 +6540,7 @@ function montarPgrtr({
           ['Severidade (S) e probabilidade (P)',
             classificado
               ? `S${classificado.severidade} x P${classificado.probabilidade} (critérios na seção 2)`
-                + (justificativa ? `\nJustificativa: ${justificativa}` : '\nJustificativa individual: não registrada')
+                + justificativaImpressa
               : 'não avaliadas'],
           ['Avaliação e classificação (alínea "e")', nivel],
           ['Data e avaliador', [
@@ -6241,13 +6557,13 @@ function montarPgrtr({
       });
     });
     if (semDataOuAvaliador.length > 0) {
-      pendente('4', `${semDataOuAvaliador.length} de ${riscosDoCliente.length} registro(s) do inventário sem data da avaliação e/ou avaliador (${semDataOuAvaliador.join(', ')}). O cadastro do risco não tem esses campos: registre a data da avaliação de campo e quem avaliou, ou anexe a evidência. A data de emissão deste PDF não é a data da avaliação.`);
+      pendente('4', `${semDataOuAvaliador.length} de ${riscosDoCliente.length} registro(s) do inventário sem data da avaliação e/ou avaliador (${semDataOuAvaliador.join(', ')}): preencha a data da avaliação de campo e quem avaliou em ${ONDE_PREENCHER_RISCO}. A data de emissão deste PDF não é a data da avaliação.`);
     }
     if (semJustificativa.length > 0) {
-      pendente('4', `${semJustificativa.length} de ${riscosDoCliente.length} registro(s) sem justificativa individual de severidade e probabilidade (${semJustificativa.join(', ')}): constam S, P e os critérios da seção 2, mas não o porquê da gradação naquele grupo.`);
+      pendente('4', `${semJustificativa.length} de ${riscosDoCliente.length} registro(s) sem justificativa individual completa de severidade e probabilidade (${semJustificativa.join(', ')}): a justificativa exige as duas, S e P, e não só uma delas. Preencha em ${ONDE_PREENCHER_RISCO}.`);
     }
     if (semMedidaAdministrativa.length > 0) {
-      pendente('4', `${semMedidaAdministrativa.length} de ${riscosDoCliente.length} registro(s) sem medida administrativa ou de organização do trabalho registrada (${semMedidaAdministrativa.join(', ')}): o cadastro só guarda proteção coletiva e EPI.`);
+      pendente('4', `${semMedidaAdministrativa.length} de ${riscosDoCliente.length} registro(s) sem medida administrativa ou de organização do trabalho e sem fundamentação de não aplicação (${semMedidaAdministrativa.join(', ')}): registre a medida, ou a fundamentação de não se aplicar nenhuma, em ${ONDE_PREENCHER_RISCO}.`);
     }
     if (semMedidaImplementada.length > 0) {
       pendente('4', `${semMedidaImplementada.length} registro(s) sem nenhuma medida de controle registrada (${semMedidaImplementada.join(', ')}): se a medida existe, cadastre-a; se não existe, a ação aceita do plano (seção 5) é o registro da decisão.`);

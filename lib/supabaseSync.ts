@@ -79,6 +79,12 @@ export const SYNCED_COLLECTIONS = [
   'trainingRequirements',
   'ergonomicAssessments',
   'pgrActionPlan',
+  // Registros de gestao do PGR (types/index.ts, PgrManagementRecord):
+  // levantamento preliminar, inspecao, integracao com o PCMSO, analise de
+  // acidente, consulta/comunicacao, revisao e guarda. Nasce vazio, sem
+  // seed; sem restricao nova em lib/acessoPorPapel.ts (padrao: equipe
+  // grava, cliente nao).
+  'pgrManagementRecords',
   // Inspecao de campo com estimativa de multas (types/inspecao.ts).
   'inspectionTemplates',
   'fineTables',

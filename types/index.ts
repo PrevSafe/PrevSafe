@@ -2309,16 +2309,29 @@ export interface SSTEnvironmentalRisk {
   tolerance_limit?: string; // ex: "85.0 dB(A) para 8h (NR-15 Anexo 1)"
   action_level?: string; // ex: "80.0 dB(A) (NR-09)"
   measurement_methodology?: string; // ex: "NHO-01 Fundacentro com dosímetro integrador classe 1 calibrado RBC"
+  /** Data da avaliacao deste risco (AAAA-MM-DD). Ausente = nao informada; alimenta o PGR. */
+  evaluation_date?: string;
+  /** Quem avaliou o risco. Ausente = nao informado; alimenta o PGR. */
+  evaluated_by?: string;
 
   // PGR Risk Matrix
   probability: 1 | 2 | 3 | 4 | 5;
   severity: 1 | 2 | 3 | 4 | 5;
   risk_level: RiskLevelType;
+  /** Por que esta severidade. Ausente = nao justificada; alimenta o PGR. */
+  severity_justification?: string;
+  /** Por que esta probabilidade. Ausente = nao justificada; alimenta o PGR. */
+  probability_justification?: string;
 
   // Controls & Protections
   epc_implemented: boolean;
   epc_description?: string;
   epc_effective: boolean;
+
+  /** Medida administrativa existente para este risco. Ausente = nao informada; alimenta o PGR. */
+  administrative_measures?: string;
+  /** Por que medida administrativa nao se aplica a este risco (alternativa a administrative_measures). */
+  administrative_measures_na_reason?: string;
 
   epi_required: boolean;
   epis: Array<{
@@ -2355,6 +2368,80 @@ export interface SSTEnvironmentalRisk {
   origin_psychosocial_factor?: string;
 
   status: 'ACTIVE' | 'INACTIVE';
+  created_at: string;
+  updated_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// Registros de gestao do PGR (colecao sincronizada pgrManagementRecords)
+//
+// Um registro por fato de gestao do PGR do cliente (e, quando houver, da
+// unidade). Os campos usados dependem do kind:
+//  - LEVANTAMENTO_PRELIMINAR: performed_at, responsible_names,
+//    description = perigos eliminados/evitados, details = riscos
+//    evidentes + medidas imediatas; waiver_justification = dispensa
+//    fundamentada (alternativa ao levantamento).
+//  - INSPECAO: description = forma/escopo, periodicity,
+//    responsible_names, performed_at = ultima realizacao (opcional),
+//    details = achados.
+//  - INTEGRACAO_PCMSO: pcmso_date, pcmso_physician_name,
+//    health_data_feedback, feedback_at.
+//  - ANALISE_ACIDENTE: event_date, description = evento, causes,
+//    resulting_measures; ou absence_declared + absence_period_start/end
+//    + source_consulted (ausencia declarada no periodo).
+//  - CONSULTA_COMUNICACAO: mechanism, performed_at, participants,
+//    worker_manifestations, communication_date, communication_means.
+//  - REVISAO_AVALIACAO: reviewed_at, review_trigger, details = notas.
+//  - GUARDA: storage_location, availability_means, custodian_name,
+//    history_retention_ack.
+// Campo ausente = nao informado: nada aqui nasce preenchido por padrao.
+// ---------------------------------------------------------------------------
+
+export type PgrManagementRecordKind =
+  | 'LEVANTAMENTO_PRELIMINAR'
+  | 'INSPECAO'
+  | 'INTEGRACAO_PCMSO'
+  | 'ANALISE_ACIDENTE'
+  | 'CONSULTA_COMUNICACAO'
+  | 'REVISAO_AVALIACAO'
+  | 'GUARDA';
+
+export interface PgrManagementRecord {
+  id: string;
+  organization_id?: string;
+  client_id: string;
+  client_unit_id?: string;
+  kind: PgrManagementRecordKind;
+  status: 'ACTIVE' | 'INACTIVE';
+  performed_at?: string;
+  responsible_names?: string;
+  description?: string;
+  details?: string;
+  waiver_justification?: string;
+  periodicity?: string;
+  pcmso_date?: string;
+  pcmso_physician_name?: string;
+  health_data_feedback?: string;
+  feedback_at?: string;
+  event_date?: string;
+  causes?: string;
+  resulting_measures?: string;
+  absence_declared?: boolean;
+  absence_period_start?: string;
+  absence_period_end?: string;
+  source_consulted?: string;
+  mechanism?: string;
+  participants?: string;
+  worker_manifestations?: string;
+  communication_date?: string;
+  communication_means?: string;
+  reviewed_at?: string;
+  review_trigger?: string;
+  storage_location?: string;
+  availability_means?: string;
+  custodian_name?: string;
+  history_retention_ack?: boolean;
+  evidence_ref?: string;
   created_at: string;
   updated_at: string;
 }
