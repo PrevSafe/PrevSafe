@@ -224,6 +224,7 @@ import {
   riscosDaOrigem,
   PedidoDeInventario
 } from '@/lib/psicossocial';
+import { NR17_ASPECTOS } from '@/lib/nr17';
 import {
   habilitacaoParaPapel,
   definicaoDoPapel,
@@ -264,6 +265,7 @@ import {
   montarXmlDoS2230,
   montarXmlDoS2240,
   montarXmlDoS3000,
+  reciboDoESocialValido,
   type CabecalhoDoEvento,
   type MontagemDoEvento,
   type ResponsavelPeloRegistroAmbiental,
@@ -421,6 +423,8 @@ interface PrevSafeContextType {
   deleteErgonomicAssessment: (id: string) => { ok: boolean; message: string };
   /** Leva um fator psicossocial presente ao inventario de um GHE (17.3.5). */
   levarFatorAoInventario: (pedido: PedidoDeInventario) => { ok: boolean; message: string };
+  /** Leva os aspectos INADEQUADOS da AEP ao inventario + plano (17.3.5/17.3.6). */
+  levarAspectosInadequadosAoInventario: (aep: ErgonomicAssessment) => { ok: boolean; message: string };
   /**
    * Plano de acao do PGR (NR-01, subitens 1.5.5.2 e 1.5.5.3). As regras, e o
    * que cada funcao recusa, estao em lib/planoDeAcao.ts (conferirAcao).
@@ -4081,14 +4085,33 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     const nrCrmDoMedico = String(aso?.physician_crm || '').replace(/\D/g, '');
     const ufCrmDoMedico = String(aso?.physician_uf || '').trim().toUpperCase();
 
+    // Retificacao (MOS Cap. I, item 15.2): {indRetif} 2 exige o {nrRecibo} do
+    // evento retificado, e o leiaute so aceita {nrRecibo} nesse caso. Antes o
+    // recibo saia sempre que o campo estivesse preenchido - inclusive com
+    // indRetif 1 - e sumia em silencio numa retificacao sem recibo. Agora e
+    // a mesma regra de lib/esocialEventos.ts (xmlDoIdeEvento), com pendencia.
+    const reciboRetificado = String(event.rectified_receipt_number || '').trim();
+    const pendenciasDoS2220: string[] = [];
+    let linhaDoRecibo = '';
+    if (event.is_rectification) {
+      if (reciboDoESocialValido(reciboRetificado)) {
+        linhaDoRecibo = `\n      <nrRecibo>${reciboRetificado}</nrRecibo>`;
+      } else {
+        const motivo = reciboRetificado
+          ? `recibo "${reciboRetificado}" fora do formato do eSocial (1.N. e 19 algarismos)`
+          : 'retificação sem o número do recibo do evento retificado';
+        pendenciasDoS2220.push(`S-2220 {nrRecibo}: ${motivo}`);
+        linhaDoRecibo = `\n      <nrRecibo></nrRecibo><!-- ${motivo} -->`;
+      }
+    }
+
     // Sem <Signature>: o bloco que saia aqui tinha DigestValue e SignatureValue
     // de enfeite ("ICP-Brasil-A1-Signature-PrevSafe") e parecia assinatura.
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <eSocial xmlns="${namespaceDoEvento('S-2220')}">
   <evtMonit Id="${idEvt}">
     <ideEvento>
-      <indRetif>${event.is_rectification ? '2' : '1'}</indRetif>
-      ${event.rectified_receipt_number ? `<nrRecibo>${event.rectified_receipt_number}</nrRecibo>` : ''}
+      <indRetif>${event.is_rectification ? '2' : '1'}</indRetif>${linhaDoRecibo}
       <tpAmb>${event.environment === 'PRODUCAO' ? '1' : '2'}</tpAmb>
       <procEmi>1</procEmi>
       <verProc>${VERSAO_DO_APLICATIVO_EMISSOR}</verProc>
@@ -4115,8 +4138,9 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
   </evtMonit>
   ${COMENTARIO_SEM_ASSINATURA}
 </eSocial>`;
-    // As regras do S-2220 estao na validacao (errosDoEventoESocial).
-    return { xml, pendencias: [] };
+    // As demais regras do S-2220 estao na validacao (errosDoEventoESocial);
+    // a do {nrRecibo} vem daqui, como nos montadores de lib/esocialEventos.ts.
+    return { xml, pendencias: pendenciasDoS2220 };
   }, [blocoRespMonitXml, campoDoEvento, novoIdDoEvento, clients, responsaveisPeloRegistroAmbiental, workAbsences]);
 
   const generateESocialXmlPreview = useCallback(
@@ -6239,6 +6263,119 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     );
     return { ok: true, message: `"${conferido.fator.perigo}" entrou no inventário do GHE.` };
   }, [environmentalRisks, addEnvironmentalRisk, logAudit]);
+
+  /**
+   * Leva os aspectos avaliados como INADEQUADOS na AEP ao inventario de
+   * riscos e ao plano de acao (NR-17, itens 17.3.5 e 17.3.6; NR-01,
+   * 1.5.5.2). Antes, so o fator psicossocial tinha esse caminho: mobiliario,
+   * carga ou conforto inadequados imprimiam na AEP sem risco, sem
+   * classificacao e sem acao - o ciclo nao fechava (auditoria 28/12/2026).
+   *
+   * O risco nasce ergonomico, sem codigo da Tabela 24 (nao e agente do
+   * Anexo IV), NAO classificado - severidade e probabilidade sao juizo de
+   * quem avalia, nao default - e a medida nasce como acao SUGERIDA, para
+   * ser aceita com responsavel e prazo no plano. Aspecto que ja tem risco
+   * neste GHE nao duplica: so ganha a acao sugerida, se ainda nao tiver.
+   */
+  const levarAspectosInadequadosAoInventario = useCallback((
+    aep: ErgonomicAssessment
+  ): { ok: boolean; message: string } => {
+    const inadequados = NR17_ASPECTOS.filter(
+      (asp) => aep.aspects?.[asp.chave]?.conclusao === 'INADEQUADO'
+    );
+    if (inadequados.length === 0) {
+      return { ok: false, message: 'Nenhum aspecto avaliado como inadequado nesta AEP.' };
+    }
+    const gheIds = (aep.ghe_ids || []).filter((id) => ghes.some((g) => g.id === id));
+    if (gheIds.length === 0) {
+      return {
+        ok: false,
+        message: 'A situação não tem GHE vinculado: vincule um em "Editar avaliação" para levar os aspectos inadequados ao inventário.'
+      };
+    }
+
+    const nomeDoRisco = (rotulo: string) => `Ergonômico — ${rotulo} (AEP)`;
+    const novasAcoes: PgrActionPlanItem[] = [];
+    let criados = 0;
+    let jaExistiam = 0;
+
+    gheIds.forEach((gheId) => {
+      inadequados.forEach((asp) => {
+        const observacao = String(aep.aspects?.[asp.chave]?.observacao || '').trim();
+        const existente = environmentalRisks.find((r) =>
+          r.ghe_id === gheId && r.status !== 'INACTIVE'
+          && r.agent_name === nomeDoRisco(asp.rotulo)
+        );
+        const risco = existente || addEnvironmentalRisk({
+          client_id: aep.client_id,
+          client_unit_id: aep.client_unit_id || '',
+          ghe_id: gheId,
+          risk_category: 'ERGONÔMICO',
+          risk_code_table_24: '',
+          agent_name: nomeDoRisco(asp.rotulo),
+          generating_source: [aep.situation_name, observacao].filter(Boolean).join(': '),
+          propagation_path: 'Não se aplica (aspecto ergonômico da NR-17)',
+          health_effects: '',
+          evaluation_type: 'QUALITATIVA',
+          // Sem S/P: nasce nao classificado e o PGR cobra a classificacao.
+          severity: undefined as any,
+          probability: undefined as any,
+          risk_level: undefined as any,
+          epc_implemented: false,
+          epc_effective: false,
+          epi_required: false,
+          epis: [],
+          special_retirement_applies: false,
+          gfip_code: '00',
+          ltcat_technical_conclusion: 'Não é agente nocivo do Anexo IV do Decreto 3.048/1999.',
+          insalubridade_applies: false,
+          periculosidade_applies: false,
+          origin_aep_id: aep.id,
+          status: 'ACTIVE'
+        });
+        if (existente) jaExistiam++; else criados++;
+
+        const jaTemAcao = pgrActionPlan.some(
+          (a) => a.risk_id === risco.id && a.status !== 'DESCARTADA'
+        ) || novasAcoes.some((a) => a.risk_id === risco.id);
+        if (!jaTemAcao) {
+          novasAcoes.push(montarAcaoDoPlano({
+            client_id: aep.client_id,
+            risk_id: risco.id,
+            ghe_id: gheId,
+            origin: 'INVENTARIO',
+            measure:
+              `Corrigir o aspecto "${asp.rotulo}" (${asp.fonte} da NR-17), avaliado como ` +
+              `inadequado na AEP de ${aep.situation_name}` +
+              (observacao ? `: ${observacao}` : '.') +
+              (aep.prevention_description?.trim()
+                ? ` Medida registrada na AEP: ${aep.prevention_description.trim()}`
+                : ''),
+            // Organizacao do trabalho e a propria medida da NR-17, nao a
+            // excecao do 1.5.5.1.2 (ver exigeJustificativa, lib/planoDeAcao.ts).
+            hierarchy: 'ADMINISTRATIVA',
+            action_type: 'INTRODUZIR',
+            monitoring: 'Reavaliação do aspecto na AEP após a correção',
+            measurement: 'Nova conclusão do aspecto na AEP (adequado/inadequado)',
+            status: 'SUGERIDA'
+          }, 'Sugerida a partir de aspecto inadequado da AEP (NR-17, 17.3.6).'));
+        }
+      });
+    });
+
+    if (novasAcoes.length > 0) setPgrActionPlan(prev => [...prev, ...novasAcoes]);
+    logAudit('ADD_ERGONOMIC_RISK' as any, 'CLIENT' as any, aep.id,
+      `Aspectos inadequados da AEP levados ao inventário: ${aep.situation_name}`,
+      { aep: aep.id, criados, jaExistiam, acoes: novasAcoes.length });
+    return {
+      ok: true,
+      message:
+        `${criados} risco(s) ergonômico(s) criado(s) no inventário` +
+        (jaExistiam > 0 ? `, ${jaExistiam} já existia(m) e não foi(ram) duplicado(s)` : '') +
+        ` e ${novasAcoes.length} ação(ões) sugerida(s) no plano. ` +
+        'Classifique severidade e probabilidade no inventário e aceite as ações com responsável e prazo.'
+    };
+  }, [ghes, environmentalRisks, pgrActionPlan, addEnvironmentalRisk, montarAcaoDoPlano, logAudit]);
 
   const addExamProtocol = useCallback((data: Omit<SSTExamProtocol, 'id' | 'organization_id' | 'created_at'>): SSTExamProtocol => {
     const newProto: SSTExamProtocol = {
@@ -8549,6 +8686,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     updateErgonomicAssessment,
     deleteErgonomicAssessment,
     levarFatorAoInventario,
+    levarAspectosInadequadosAoInventario,
     pgrActionPlan,
     addPgrActionPlanItem,
     updatePgrActionPlanItem,
@@ -8877,6 +9015,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     updateErgonomicAssessment,
     deleteErgonomicAssessment,
     levarFatorAoInventario,
+    levarAspectosInadequadosAoInventario,
     pgrActionPlan,
     addPgrActionPlanItem,
     updatePgrActionPlanItem,

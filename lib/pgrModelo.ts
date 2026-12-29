@@ -294,7 +294,7 @@ export const PGR_CHECKLIST: Array<{
   { requisito: 'PGR por estabelecimento, abrangendo todos os tipos de risco, inclusive psicossociais', norma: '1.5.3.1.1.1 e 1.5.3.1.4', onde: '1.3, 5.2', secoes: ['1.3', '5.2'] },
   { requisito: 'Condições de trabalho da NR-17 consideradas', norma: '1.5.3.2.1', onde: '5.3, 7.4', secoes: ['5.3', '7.4'] },
   { requisito: 'Mecanismos de participação, consulta e comunicação', norma: '1.5.3.3', onde: '9.6', secoes: ['9.6'] },
-  { requisito: 'Levantamento preliminar e riscos evidentes', norma: '1.5.4.2', onde: '5.1', secoes: [] },
+  { requisito: 'Levantamento preliminar e riscos evidentes', norma: '1.5.4.2', onde: '5.1', secoes: ['5.1'] },
   // Pela norma, e nao pela secao: a 6.1 tem area, edificacoes e utilidades,
   // e a lacuna de qualquer uma marcava este requisito.
   { requisito: 'Perigos externos previsíveis', norma: '1.5.4.3.2', onde: '5.2, 6.1', secoes: [] },

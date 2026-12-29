@@ -405,8 +405,14 @@ export function camposDoRiscoAPartirDoCatalogo(
   item: Item,
   ajustes: Partial<SSTEnvironmentalRisk> = {}
 ): CamposDoCatalogoNoRisco {
-  const severidade = gradacaoOuNada(ajustes.severity) ?? gradacaoOuNada(item.default_severity);
-  const probabilidade = gradacaoOuNada(ajustes.probability) ?? gradacaoOuNada(item.default_probability);
+  // Severidade e probabilidade PADRAO do item nao classificam o risco do
+  // local: classificacao e juizo sobre a exposicao concreta (NR-01,
+  // 1.5.7.3.2, alinea "e") e define prioridade e prazo do plano. Sem o
+  // ajuste de quem aplica, o risco nasce nao classificado e o PGR cobra -
+  // o padrao do catalogo continua visivel na tela do catalogo, como
+  // referencia, nao como avaliacao feita.
+  const severidade = gradacaoOuNada(ajustes.severity);
+  const probabilidade = gradacaoOuNada(ajustes.probability);
   // A matriz do modelo (secao 5.6), a mesma da aba do GHE e do PGR.
   const classificacao = classificarRisco(severidade, probabilidade);
   const codigo = texto(item.code_table_24);
@@ -425,12 +431,12 @@ export function camposDoRiscoAPartirDoCatalogo(
     measurement_unit: texto(item.standard_unit) || undefined,
     tolerance_limit: texto(item.tolerance_limit_reference) || undefined,
     action_level: texto(item.action_level_reference) || undefined,
-    // `?? 0` gravava a string "0" como se fosse medicao, e a unidade
-    // padrao do catalogo ia junto: "0 dB(A)" num risco ergonomico.
-    // Sem valor sugerido, o campo fica vazio ate alguem medir.
-    measured_value:
-      ajustes.measured_value ||
-      (item.suggested_measured_value != null ? String(item.suggested_measured_value) : ''),
+    // Valor SUGERIDO pelo catalogo nao e medicao: gravado em measured_value,
+    // ele imprimia como "Resultado" da avaliacao no PGR/LTCAT (NR-01,
+    // 1.5.7.3.2, alinea "h") sem ninguem ter medido o local. So entra o
+    // valor que quem aplica informou/confirmou (ajustes); a referencia do
+    // catalogo vai citada na conclusao, abaixo, como referencia.
+    measured_value: ajustes.measured_value || '',
     severity: classificacao ? classificacao.severidade : undefined,
     probability: classificacao ? classificacao.probabilidade : undefined,
     risk_level: ajustes.risk_level || (classificacao ? classificacao.nivel : undefined),
@@ -444,13 +450,22 @@ export function camposDoRiscoAPartirDoCatalogo(
     ltcat_technical_conclusion:
       `Agente ${texto(item.name)}${codigo ? ` (${codigo})` : ''} incluído no inventário a partir do ` +
       'catálogo. Avaliação de exposição pendente: a caracterização para fins de LTCAT e ' +
-      'aposentadoria especial depende da avaliação no local.',
+      'aposentadoria especial depende da avaliação no local.' +
+      (item.suggested_measured_value != null && !ajustes.measured_value
+        ? ` Valor de referência do catálogo (não é medição do local): ` +
+          `${item.suggested_measured_value}${texto(item.standard_unit) ? ` ${texto(item.standard_unit)}` : ''}.`
+        : ''),
     insalubridade_applies: item.insalubridade_applicable,
     insalubridade_degree: item.insalubridade_degree_suggested,
     insalubridade_legal_basis: item.insalubridade_legal_basis,
     periculosidade_applies: item.periculosidade_applicable,
     periculosidade_legal_basis: item.periculosidade_legal_basis,
-    epi_required: (Array.isArray(item.recommended_epis) ? item.recommended_epis : []).length > 0,
+    // EPI RECOMENDADO nao e medida implementada (NR-01, 1.5.7.3.2, alinea
+    // "f"): epi_required nascia true so por haver recomendacao, e o PGR
+    // imprimia EPI como controle existente. A recomendacao vira acao
+    // SUGERIDA do plano (sugestoesDoCatalogo, em lib/planoDeAcao.ts); o
+    // risco so declara EPI exigido quando alguem confirmar no local.
+    epi_required: ajustes.epi_required ?? false,
     // O catalogo traz EPIs RECOMENDADOS, com CA de exemplo. Ao virar
     // registro do cliente, nada disso esta verificado:
     //
@@ -467,7 +482,11 @@ export function camposDoRiscoAPartirDoCatalogo(
     // Ficam em branco e em false ate alguem conferir no local.
     epis: (Array.isArray(item.recommended_epis) ? item.recommended_epis : []).map((epi) => ({
       epi_name: epi.name,
-      ca_number: epi.ca_example || '',
+      // CA de exemplo do catalogo nao e o CA do EPI entregue: gravado, ele
+      // ia para o S-2240 como se fosse o equipamento em uso. Fica vazio ate
+      // alguem conferir o EPI real; o nome recomendado segue visivel e
+      // editavel no formulario do risco.
+      ca_number: '',
       attenuation_factor: epi.attenuation,
       is_effective: false,
       complies_with_nr06: false,

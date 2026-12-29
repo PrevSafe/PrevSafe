@@ -417,6 +417,29 @@ function clientDocumentLine(client?: Client | null): string {
   return client?.document_number?.trim() || 'DOCUMENTO NÃO INFORMADO';
 }
 
+/**
+ * Codigo da EMISSAO, nao da revisao (auditoria 28/12/2026, Fase 2).
+ *
+ * PGR, AEP, psicossocial e PCMSO saiam sempre "REV00" com a data de hoje:
+ * a segunda, a terceira e a decima emissao se apresentavam como elaboracao
+ * inicial, e o historico de revisoes - que o subitem 1.5.7.3.3.1 da NR-01
+ * manda manter por 20 anos - era mascarado pelo proprio documento. O
+ * sistema tem o registro de documentos/versoes (types Document e
+ * DocumentVersion), mas ele nao e alimentado pela geracao destes PDFs nem
+ * chega aos geradores: nao ha de onde derivar um REVnn verdadeiro.
+ *
+ * Entao o codigo carrega a data de emissao, que e fato, e a ficha declara
+ * que a revisao nao e controlada. Numerar a revisao continua possivel -
+ * no controle de revisoes, por quem confere o historico de emissoes.
+ */
+function codigoDeEmissao(prefixo: string, client: Client, emissao: string): string {
+  const inscricao = (client.document_number || '').replace(/\D/g, '') || 'SEM-INSCRICAO';
+  return `${prefixo}-${inscricao}-${emissao}`;
+}
+
+const REVISAO_NAO_CONTROLADA =
+  'Não controlada pelo sistema — confira o histórico de emissões e numere a revisão antes de entregar';
+
 /** Documento da organizacao emitente, ou aviso de pendencia. */
 function organizationDocumentLine(organization?: Organization | null): string {
   return organization?.document_number?.trim() || 'CNPJ NÃO INFORMADO';
@@ -3001,7 +3024,8 @@ function montarPgr({
   ergonomicAssessments = [],
   technicalProfessionals = [],
   technicalResponsibilities = [],
-  pgrActionPlan = []
+  pgrActionPlan = [],
+  unitId
 }: {
   client: Client;
   organization: Organization;
@@ -3020,6 +3044,14 @@ function montarPgr({
   technicalResponsibilities?: TechnicalResponsibility[];
   /** Colecao pgrActionPlan (lib/planoDeAcao.ts). Pode vir com todos os clientes. */
   pgrActionPlan?: PgrActionPlanItem[];
+  /**
+   * Estabelecimento deste PGR (subitem 1.5.3.1.1.1 da NR-01: o PGR e por
+   * estabelecimento). Com unitId, GHEs, riscos, setores e empregados sao
+   * recortados pela unidade. Sem unitId e com mais de uma unidade, nada e
+   * filtrado em silencio: a secao 1.3 lista os estabelecimentos abrangidos
+   * e a mistura vira pendencia.
+   */
+  unitId?: string;
 }, pendenciasDaMinuta = 0): { doc: jsPDF; pendencias: number; arquivo: string } {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   // Com pendencia o documento e MINUTA: capa, cabecalho, termo e marca
@@ -3033,15 +3065,34 @@ function montarPgr({
   // ------------------------------------------------------------------
   // Apuracao
   // ------------------------------------------------------------------
-  const gheDoCliente = (ghes || []).filter((g: any) => !g?.client_id || g.client_id === client.id);
+  // O estabelecimento e a unidade de emissao do PGR (subitem 1.5.3.1.1.1).
+  // Apurado antes do recorte porque, com unitId, ele define o recorte.
+  const unidadesDoCliente = (units || []).filter(
+    (u: any) => u?.client_id === client.id && u?.status !== 'INACTIVE'
+  );
+  const estabelecimentoSelecionado = unitId
+    ? unidadesDoCliente.find((u: any) => u?.id === unitId) || null
+    : null;
+  const recortePorUnidade = Boolean(estabelecimentoSelecionado);
+  const daUnidade = (registro: any) =>
+    !recortePorUnidade || registro?.client_unit_id === unitId;
+
+  const gheDoCliente = (ghes || []).filter(
+    (g: any) => (!g?.client_id || g.client_id === client.id) && daUnidade(g)
+  );
   const idsDeGhe = new Set(gheDoCliente.map((g: any) => g?.id));
 
   // `risks` chega com o inventario de TODOS os clientes: a tela passa
   // environmentalRisks inteiro. O plano de acao da versao anterior nao
-  // filtrava, e o PGR de um cliente listava risco de outro.
+  // filtrava, e o PGR de um cliente listava risco de outro. Com unitId, o
+  // risco de outra unidade tambem fica fora, mesmo com o client_id certo.
   const riscosDoCliente = (risks || []).filter(
-    (r: any) => idsDeGhe.has(r?.ghe_id) || r?.client_id === client.id
+    (r: any) => (idsDeGhe.has(r?.ghe_id) || r?.client_id === client.id) && daUnidade(r)
   );
+  if (recortePorUnidade) {
+    sectors = (sectors || []).filter(daUnidade);
+    employees = (employees || []).filter(daUnidade);
+  }
 
   const expostosDoGhe = (gheId: string) =>
     (employees || []).filter((e: any) => trabalhadorNoGrupo(e, gheId)).length;
@@ -3071,12 +3122,11 @@ function montarPgr({
       : `${doRisco.map((a) => a.numero).join(', ')} — sem ação aceita (pendência na seção 8.2)`;
   };
 
-  // O estabelecimento e a unidade de emissao do PGR (subitem 1.5.3.1.1.1) e
-  // guarda a caracterizacao (secao 6.1) e os campos das secoes 1.1 a 1.3.
-  const unidadesDoCliente = (units || []).filter(
-    (u: any) => u?.client_id === client.id && u?.status !== 'INACTIVE'
-  );
-  const estabelecimento = unidadesDoCliente[0] || null;
+  // Sem unitId, a caracterizacao (secao 6.1) e os campos das secoes 1.1 a
+  // 1.3 vem da primeira unidade - e a secao 1.3 declara isso quando ha
+  // mais de uma, em vez de o documento fingir um estabelecimento so.
+  const estabelecimento = estabelecimentoSelecionado || unidadesDoCliente[0] || null;
+  const multiplasUnidadesSemRecorte = !recortePorUnidade && unidadesDoCliente.length > 1;
 
   // AEP da NR-17 (item 17.3.1): alimenta as secoes 5.3 e 7.4.
   const aepsDoCliente = (ergonomicAssessments || []).filter(
@@ -3135,7 +3185,7 @@ function montarPgr({
   );
   const emergenciaEmBranco = Object.values(emergencia).every((v) => !v);
 
-  const codigoDoDocumento = `PGR-${(client.document_number || 'SEM-INSCRICAO').replace(/\D/g, '') || 'SEM-INSCRICAO'}-${emissao.slice(0, 4)}-REV00`;
+  const codigoDoDocumento = codigoDeEmissao('PGR', client, emissao);
 
   // Pendencias: alimentam o checklist da secao 10.2 e o aviso da capa.
   const pendencias: Array<{ secao: string; texto: string }> = [];
@@ -3152,6 +3202,9 @@ function montarPgr({
     'PGR_RESP', client, organization, emissao, technicalProfessionals, technicalResponsibilities
   );
   if (assinaturaPGR.pendencia) pendente('Responsabilidade técnica', assinaturaPGR.pendencia);
+  if (unitId && !estabelecimentoSelecionado) {
+    pendente('1.3', 'Estabelecimento selecionado para este PGR não encontrado entre as unidades ativas do cliente: nenhum recorte por unidade foi aplicado.');
+  }
 
   /**
    * Requisitos que o enquadramento afasta, pela chave `norma` do checklist.
@@ -3332,7 +3385,7 @@ function montarPgr({
   doc.setFontSize(9);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text(`Revisão ${'00'} — emitido em ${formatDate(emissao)}`, pageWidth / 2, 200, { align: 'center' });
+  doc.text(`Emitido em ${formatDate(emissao)}`, pageWidth / 2, 200, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
@@ -3341,20 +3394,27 @@ function montarPgr({
     `Próxima revisão periódica: ${formatDate(proximaRevisao)}`,
     pageWidth / 2, 212, { align: 'center' }
   );
+  doc.setFontSize(7.5);
+  doc.text(
+    'Revisão não controlada pelo sistema — confira o histórico de emissões (controle de revisões).',
+    pageWidth / 2, 218, { align: 'center', maxWidth: util }
+  );
   if (minuta) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(180, 83, 9);
     doc.text(
       `MINUTA — ${pendenciasDaMinuta} pendência(s) na seção 10.3. Não entregar como PGR concluído.`,
-      pageWidth / 2, 224, { align: 'center', maxWidth: util }
+      pageWidth / 2, 228, { align: 'center', maxWidth: util }
     );
   }
 
   novaPagina();
   duasColunas('ORGANIZAÇÃO E ESTABELECIMENTO', [
     ['Organização', client.legal_name || client.trade_name || NAO_INFORMADO],
-    ['Estabelecimento', client.trade_name || client.legal_name || NAO_INFORMADO],
+    ['Estabelecimento', multiplasUnidadesSemRecorte
+      ? `MÚLTIPLOS (${unidadesDoCliente.length}) — sem recorte por unidade; ver seção 1.3`
+      : (estabelecimento?.name || client.trade_name || client.legal_name || NAO_INFORMADO)],
     ['Inscrição', clientDocumentLine(client)],
     ['Endereço', [client.address, client.city && `${client.city}/${client.state || ''}`]
       .filter(Boolean).join(' — ') || NAO_INFORMADO],
@@ -3365,8 +3425,8 @@ function montarPgr({
 
   duasColunas('IDENTIFICAÇÃO DO DOCUMENTO', [
     ['Código do documento', codigoDoDocumento],
-    ['Revisão', '00'],
-    ['Data de emissão', formatDate(emissao)],
+    ['Revisão', REVISAO_NAO_CONTROLADA],
+    ['Data de emissão', `${formatDate(emissao)} (data em que este PDF foi gerado; não é, por si, a data de elaboração nem de revisão do conteúdo)`],
     ['Próxima revisão periódica', `${formatDate(proximaRevisao)} (24 meses; 36 meses com certificação SGSST válida, subitem 1.5.4.4.6.1)`],
     ['Composição (subitem 1.5.7.1)', `Inventário de riscos: ${riscosDoCliente.length} registro(s) · Plano de ação: seção 8`],
     ['Responsável técnico pela elaboração', assinaturaPGR.linha]
@@ -3379,15 +3439,18 @@ function montarPgr({
   secao('CONTROLE DE REVISÕES');
   paragrafo(
     'Toda revisão indica a hipótese do subitem 1.5.4.4.6 que a motivou (seção 9.9). ' +
-    'O histórico não pode ser apagado: é mantido por no mínimo 20 anos (subitem 1.5.7.3.3.1).'
+    'O histórico não pode ser apagado: é mantido por no mínimo 20 anos (subitem 1.5.7.3.3.1). ' +
+    'O sistema não controla a numeração de revisões nem registra as emissões anteriores: a linha ' +
+    'abaixo é a emissão deste PDF, e o número da revisão deve ser preenchido por quem confere o ' +
+    'histórico de emissões antes da entrega.'
   );
   tabela({
     head: [['Rev.', 'Data', 'Motivo (subitem 1.5.4.4.6)', 'Itens alterados', 'Elaborado por', 'Aprovado por']],
     body: [[
-      '00',
+      LINHA_PARA_PREENCHER,
       formatDate(emissao),
-      'Elaboração inicial',
-      'Documento integral',
+      'Emissão gerada pelo sistema — confira o histórico de emissões e registre a hipótese do subitem 1.5.4.4.6',
+      'Conteúdo conforme o cadastro na data de emissão',
       assinaturaPGR.nome || LINHA_PARA_PREENCHER,
       LINHA_PARA_PREENCHER
     ]],
@@ -3547,9 +3610,40 @@ Data: ${data}`;
 
   secao('1.3 Abrangência');
   paragrafo(PGR_ABRANGENCIA);
+  // Por estabelecimento (subitem 1.5.3.1.1.1): com recorte, diz qual; sem
+  // recorte e com varias unidades, lista todas com o que cada uma tem no
+  // inventario - misturar unidades em silencio fazia o PGR de uma filial
+  // carregar os riscos da outra.
+  const abrangenciaPorUnidade = (() => {
+    if (recortePorUnidade) {
+      return `Estabelecimento único: ${estabelecimentoSelecionado.name}` +
+        `${estabelecimentoSelecionado.code ? ` (${estabelecimentoSelecionado.code})` : ''}. ` +
+        'GHEs, riscos, setores e trabalhadores de outras unidades ficaram fora deste documento.';
+    }
+    if (unidadesDoCliente.length === 0) {
+      return pendente('1.3', 'Nenhum estabelecimento cadastrado em Hierarquia > Estabelecimentos: o PGR é emitido por estabelecimento (subitem 1.5.3.1.1.1) e não há a qual se referir.');
+    }
+    if (unidadesDoCliente.length === 1) {
+      const u = unidadesDoCliente[0];
+      return `Estabelecimento único cadastrado: ${u.name}${u.code ? ` (${u.code})` : ''}.`;
+    }
+    const detalhe = unidadesDoCliente.map((u: any) => {
+      const ghesDaUnidade = gheDoCliente.filter((g: any) => g?.client_unit_id === u.id).length;
+      const riscosDaUnidade = riscosDoCliente.filter((r: any) => r?.client_unit_id === u.id).length;
+      return `${u.name}${u.code ? ` (${u.code})` : ''}: ${ghesDaUnidade} GHE(s), ${riscosDaUnidade} risco(s)`;
+    }).join('; ');
+    const semUnidade = riscosDoCliente.filter((r: any) => !r?.client_unit_id).length;
+    return pendente('1.3',
+      `Este PGR abrange ${unidadesDoCliente.length} estabelecimentos sem recorte, e o subitem ` +
+      `1.5.3.1.1.1 exige um PGR por estabelecimento. Abrangidos: ${detalhe}` +
+      `${semUnidade > 0 ? `; e ${semUnidade} risco(s) sem unidade informada` : ''}. ` +
+      'Emita um PGR para cada estabelecimento (selecione a unidade ao gerar) ou registre a ' +
+      'justificativa de abrangência conjunta.');
+  })();
   tabela({
     head: [['Item', 'Preenchimento']],
     body: [
+      ['Estabelecimento(s) abrangido(s)', abrangenciaPorUnidade],
       ['Unidades / setores abrangidos',
         (sectors || []).length > 0
           ? (sectors || []).map((s: any) => s?.name).filter(Boolean).join('; ')
@@ -3690,6 +3784,17 @@ Data: ${data}`;
     'evitar ou eliminar perigos já no projeto e para identificar riscos evidentes, que recebem ' +
     'medida imediata. Risco evidente sem medida imediata possível é registrado no inventário e ' +
     'levado ao plano de ação (subitem 1.5.4.2.1.3).'
+  );
+  // O sistema nao tem onde registrar a realizacao do levantamento: sem
+  // campo, o paragrafo acima descrevia a etapa como se ela constasse do
+  // documento. Vira pendencia nomeada ate existir o registro.
+  paragrafo(
+    pendente('5.1',
+      'Levantamento preliminar de perigos (subitem 1.5.4.2 da NR-01) sem registro no sistema: ' +
+      'não constam data de realização, responsáveis, perigos eliminados ou evitados e riscos ' +
+      'evidentes identificados com suas medidas imediatas. Registre a realização (ou a dispensa ' +
+      'fundamentada) e anexe a evidência a este PGR.'),
+    7
   );
 
   secao('5.2 Identificação de perigos');
@@ -3893,11 +3998,11 @@ Data: ${data}`;
     'registros do inventário.'
   );
 
-  if (unidadesDoCliente.length > 1) {
+  if (multiplasUnidadesSemRecorte) {
     pendente(
       '6.1',
-      `Este cliente tem ${unidadesDoCliente.length} estabelecimentos cadastrados e o PGR é emitido por estabelecimento ` +
-      `(subitem 1.5.3.1.1.1). A caracterização abaixo é a de "${estabelecimento?.name || ''}"; emita um PGR para cada um.`
+      `A caracterização abaixo é a de "${estabelecimento?.name || ''}", o primeiro estabelecimento ` +
+      'cadastrado; os demais abrangidos estão listados na seção 1.3 e não têm caracterização neste documento.'
     );
   }
 
@@ -5076,6 +5181,18 @@ Data: ${data}`;
     'e 1.4.4). As ordens de serviço de SST são emitidas com ciência do trabalhador (alínea "c" do ' +
     'item 1.4.1) e ficam registradas no sistema.'
   );
+  // Informar nao e consultar: a participacao dos trabalhadores e da CIPA
+  // no GRO (subitens 1.5.3.1.2 e 1.5.3.3) nao tem registro no sistema, e a
+  // secao saia como se o mecanismo existisse. Pendencia nomeada ate haver
+  // onde registrar a consulta e a manifestacao.
+  paragrafo(
+    pendente('9.6',
+      'Participação e consulta aos trabalhadores e à CIPA (subitens 1.5.3.1.2 e 1.5.3.3 da ' +
+      'NR-01) sem registro no sistema: não constam mecanismo de consulta, datas, participantes ' +
+      'nem manifestações sobre os riscos e as medidas deste PGR. Registre a consulta (ata, ' +
+      'lista de presença ou manifestação da CIPA/nomeado) e anexe a evidência a este PGR.'),
+    7
+  );
 
   secao('9.7 Capacitação e treinamento (item 1.7)');
   paragrafo(
@@ -5696,7 +5813,7 @@ export function exportAEPDocumentPdf({
   const util = pageWidth - margin * 2;
 
   const emissao = dataDeHoje();
-  const codigoDoDocumento = `AEP-${(client.document_number || 'SEM-INSCRICAO').replace(/\D/g, '') || 'SEM-INSCRICAO'}-${emissao.slice(0, 4)}-REV00`;
+  const codigoDoDocumento = codigoDeEmissao('AEP', client, emissao);
 
   const unidadesDoCliente = (units || []).filter(
     (u: any) => u?.client_id === client.id && u?.status !== 'INACTIVE'
@@ -5900,8 +6017,8 @@ export function exportAEPDocumentPdf({
 
   duasColunas('IDENTIFICAÇÃO DO DOCUMENTO', [
     ['Código do documento', codigoDoDocumento],
-    ['Revisão', '00'],
-    ['Data de emissão', formatDate(emissao)],
+    ['Revisão', REVISAO_NAO_CONTROLADA],
+    ['Data de emissão', `${formatDate(emissao)} (data em que este PDF foi gerado; não é, por si, a data da avaliação)`],
     ['Situações avaliadas', String(aeps.length)],
     ['Responsável técnico', assinaturaAEP.linha],
     ['Integração com o PGR', 'Os resultados desta avaliação integram o inventário de riscos (item 17.3.5) e as medidas decorrentes entram no plano de ação (item 17.3.6) — seções 5.3 e 7.4 do PGR.']
@@ -6381,7 +6498,7 @@ export function exportPsychosocialReportPdf({
   const util = pageWidth - margin * 2;
 
   const emissao = dataDeHoje();
-  const codigoDoDocumento = `PSICO-${(client.document_number || 'SEM-INSCRICAO').replace(/\D/g, '') || 'SEM-INSCRICAO'}-${emissao.slice(0, 4)}-REV00`;
+  const codigoDoDocumento = codigoDeEmissao('PSICO', client, emissao);
 
   const unidadesDoCliente = (units || []).filter(
     (u: any) => u?.client_id === client.id && u?.status !== 'INACTIVE'
@@ -6570,7 +6687,8 @@ export function exportPsychosocialReportPdf({
   ]);
   duasColunas('IDENTIFICAÇÃO DO DOCUMENTO', [
     ['Código do documento', codigoDoDocumento],
-    ['Data de emissão', formatDate(emissao)],
+    ['Revisão', REVISAO_NAO_CONTROLADA],
+    ['Data de emissão', `${formatDate(emissao)} (data em que este PDF foi gerado)`],
     ['Situações de trabalho avaliadas', String(aeps.length)],
     ['Responsável técnico pela avaliação', assinatura.linha],
     ['Natureza', 'Recorte da AEP e do PGR. Não traz avaliação nem conclusão própria.']
@@ -6892,7 +7010,7 @@ export function exportPCMSODocumentPdf({
   const util = pageWidth - margin * 2;
 
   const emissao = dataDeHoje();
-  const codigoDoDocumento = `PCMSO-${(client.document_number || 'SEM-INSCRICAO').replace(/\D/g, '') || 'SEM-INSCRICAO'}-${emissao.slice(0, 4)}-REV00`;
+  const codigoDoDocumento = codigoDeEmissao('PCMSO', client, emissao);
 
   const unidadesDoCliente = (units || []).filter(
     (u: any) => u?.client_id === client.id && u?.status !== 'INACTIVE'
@@ -7116,9 +7234,16 @@ export function exportPCMSODocumentPdf({
     head: [['Revisão', 'Data', 'Descrição', 'Responsável']],
     body: [minuta
       ? ['Minuta', formatDate(emissao), 'Minuta: aguarda a indicação do médico responsável (subitem 7.4.1, "c")', LINHA_PARA_PREENCHER]
-      : ['00', formatDate(emissao), 'Emissão inicial deste documento', nomeDoCoordenador]],
+      : [LINHA_PARA_PREENCHER, formatDate(emissao),
+          'Emissão gerada pelo sistema — confira o histórico de emissões e numere a revisão antes de entregar',
+          nomeDoCoordenador]],
     styles: { fontSize: 7, cellPadding: 1.8 }
   });
+  paragrafo(
+    'O sistema não controla a numeração de revisões nem registra as emissões anteriores deste ' +
+    'PCMSO: a data acima é a de emissão deste PDF, não a de elaboração do programa.',
+    6.8
+  );
   paragrafo(PCMSO_SOBRE_A_REVISAO, 6.8);
 
   secao('TERMO DE RESPONSABILIDADE');

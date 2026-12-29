@@ -71,6 +71,7 @@ import { dataDeHoje, novoId } from '@/lib/datas';
 import { conferirDocumento } from '@/lib/validacoesBr';
 import { riscosDoColaborador, montarCondicoesAmbientais } from '@/lib/esocialDados';
 import { codigoExisteNaTabela24, CODIGO_AUSENCIA_DE_RISCO } from '@/lib/tabela24';
+import { reciboDoESocialValido } from '@/lib/esocialEventos';
 import { inscricaoDoEmpregador, namespaceDoEvento, VERSAO_DO_LEIAUTE_ESOCIAL } from '@/lib/esocialEmpregador';
 
 interface ESocialEventsViewProps {
@@ -139,6 +140,11 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
   // Modals
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<ESocialEvent | null>(null);
+  // Evento transmitido sendo retificado: o formulario abre com os dados dele,
+  // mas salva um rascunho NOVO com indRetif=2 e o nrRecibo do original
+  // (MOS Cap. I, item 15.2). Nao e edicao: o original continua como foi
+  // transmitido, e a retificacao o substitui integralmente no eSocial.
+  const [retificandoEvent, setRetificandoEvent] = useState<ESocialEvent | null>(null);
   const [xmlModalEvent, setXmlModalEvent] = useState<ESocialEvent | null>(null);
   // Recibo devolvido pelo eSocial apos o envio no canal oficial.
   const [eventoDoRecibo, setEventoDoRecibo] = useState<ESocialEvent | null>(null);
@@ -464,6 +470,7 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
               icone={Plus}
               onClick={() => {
                 setEditingEvent(null);
+                setRetificandoEvent(null);
                 setIsCreateModalOpen(true);
               }}
             >
@@ -1098,6 +1105,14 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                               {evt.event_type === 'S-2210' && 'Comunicação Acidente (CAT)'}
                               {evt.event_type === 'S-3000' && 'Exclusão de Evento'}
                             </span>
+                            {evt.is_rectification && (
+                              <span
+                                className="text-[11px] font-semibold text-amber-700 block mt-0.5 truncate max-w-[180px]"
+                                title={evt.rectified_receipt_number}
+                              >
+                                Retificação de {evt.rectified_receipt_number || '(recibo não informado)'}
+                              </span>
+                            )}
                           </td>
 
                           {/* Worker Details */}
@@ -1285,12 +1300,43 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
                                   id={`btn-edit-${evt.id}`}
                                   onClick={() => {
                                     setEditingEvent(evt);
+                                    setRetificandoEvent(null);
                                     setIsCreateModalOpen(true);
                                   }}
                                   title="Editar Dados do Evento"
                                   className="p-1.5 rounded-lg bg-superficie-2 hover:bg-superficie-3 text-tinta hover:text-tinta transition"
                                 >
                                   <Edit className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+
+                              {/* Retificacao de evento transmitido (MOS Cap. I,
+                                  item 15.2): corrigir e retificar, nao excluir
+                                  e reenviar - a exclusao perde o prazo original.
+                                  O S-3000 nao se retifica: ele mesmo e a exclusao. */}
+                              {/* S-2230 fora: o formulario nao tem secao de afastamento e
+                                  salvaria a retificacao sem absence_data. O XML ja suporta;
+                                  falta a tela. */}
+                              {evt.status === 'SUCCESS' && evt.event_type !== 'S-3000' && evt.event_type !== 'S-2230' && (
+                                <button
+                                  id={`btn-retificar-${evt.id}`}
+                                  onClick={() => {
+                                    if (!evt.receipt_number) {
+                                      alert(
+                                        'Este evento consta como transmitido, mas sem o recibo registrado. ' +
+                                        'A retificação precisa citar o número do recibo do evento original ' +
+                                        '(nrRecibo): registre o recibo antes de retificar.'
+                                      );
+                                      return;
+                                    }
+                                    setEditingEvent(null);
+                                    setRetificandoEvent(evt);
+                                    setIsCreateModalOpen(true);
+                                  }}
+                                  title="Retificar este evento (novo rascunho com indRetif=2 e o recibo do original)"
+                                  className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 transition border border-amber-200"
+                                >
+                                  <RefreshCw className="w-3.5 h-3.5" />
                                 </button>
                               )}
 
@@ -1814,7 +1860,8 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
       {/* ========================================================================= */}
       {isCreateModalOpen && (
         <CreateEditEventModal
-          initialEvent={editingEvent}
+          initialEvent={editingEvent || retificandoEvent}
+          rectificationOf={retificandoEvent}
           clients={clients}
           onClose={() => setIsCreateModalOpen(false)}
           onSave={(data) => {
@@ -1823,9 +1870,15 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
               showToast(`Evento ${editingEvent.event_number} atualizado com sucesso!`, 'success');
             } else {
               const created = createESocialEvent(data);
-              showToast(`Novo evento ${created.event_number} (${created.event_type}) cadastrado!`, 'success');
+              showToast(
+                retificandoEvent
+                  ? `Retificação ${created.event_number} (${created.event_type}) criada como rascunho, citando o recibo ${data.rectified_receipt_number}. Confira e envie pelo canal oficial.`
+                  : `Novo evento ${created.event_number} (${created.event_type}) cadastrado!`,
+                'success'
+              );
             }
             setIsCreateModalOpen(false);
+            setRetificandoEvent(null);
           }}
         />
       )}
@@ -2045,6 +2098,12 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
 // =========================================================================
 interface CreateEditEventModalProps {
   initialEvent: ESocialEvent | null;
+  /**
+   * Evento transmitido que este rascunho retifica, quando aberto pela acao
+   * "Retificar". O formulario vem preenchido com os dados dele, mas o
+   * salvamento cria um evento novo (indRetif=2 + nrRecibo do original).
+   */
+  rectificationOf?: ESocialEvent | null;
   clients: any[];
   onClose: () => void;
   onSave: (data: any) => void;
@@ -2052,6 +2111,7 @@ interface CreateEditEventModalProps {
 
 const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
   initialEvent,
+  rectificationOf = null,
   clients,
   onClose,
   onSave
@@ -2060,7 +2120,8 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
     employees,
     environmentalRisks,
     technicalProfessionals,
-    technicalResponsibilities
+    technicalResponsibilities,
+    esocialEvents = []
   } = usePrevSafe();
 
   const [eventType, setEventType] = useState<ESocialEventType>(initialEvent?.event_type || 'S-2240');
@@ -2165,7 +2226,14 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
   }, [workerCpf, employees, environmentalRisks, s2240TechName, s2240TechCpf,
       s2240TechCrea, s2240TechUf, s2240Environment, s2240Description, s2240StartDate]);
 
-  const fatoresDeRisco = montagemAmbiental?.dados.ambient_risks || [];
+  // Sem colaborador localizado pelo CPF, a montagem nao roda - e editar ou
+  // retificar um S-2240 existente apagaria os agentes dele ao salvar. Nesse
+  // caso ficam os agentes que o evento ja tinha (mesmo CPF, para nao
+  // reaproveitar risco de outra pessoa se o CPF for trocado no formulario).
+  const fatoresDeRisco = montagemAmbiental?.dados.ambient_risks
+    || (initialEvent && initialEvent.worker_cpf.replace(/\D/g, '') === workerCpf.replace(/\D/g, '')
+      ? initialEvent.ambient_data?.ambient_risks || []
+      : []);
 
   // S-2210 State
   const [s2210CatType, setS2210CatType] = useState<any>(initialEvent?.cat_data?.cat_type || 'INICIAL');
@@ -2190,6 +2258,29 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
   const [s3000Receipt, setS3000Receipt] = useState<string>(initialEvent?.exclusion_data?.target_receipt_number || '');
   const [s3000Reason, setS3000Reason] = useState<string>(initialEvent?.exclusion_data?.exclusion_reason || '');
 
+  // Retificacao (MOS Cap. I, item 15.2): indRetif=2 + nrRecibo do evento
+  // original, substituindo-o integralmente e preservando o prazo dele.
+  // Aberto pela acao "Retificar", ja vem marcado com o recibo do original;
+  // editando um rascunho de retificacao, mantem o que ele ja tinha - antes
+  // salvar forcava is_rectification:false e apagava a retificacao. Num
+  // evento novo, o usuario pode marcar e escolher o original transmitido.
+  const [isRectification, setIsRectification] = useState<boolean>(
+    Boolean(rectificationOf) || Boolean(initialEvent?.is_rectification)
+  );
+  const [rectifiedReceipt, setRectifiedReceipt] = useState<string>(
+    rectificationOf?.receipt_number || initialEvent?.rectified_receipt_number || ''
+  );
+  // Originais que da para retificar: mesmo tipo, transmitidos, com recibo.
+  // Com o CPF preenchido, so os daquele trabalhador - retificar evento de
+  // outra pessoa e o erro que esta lista existe para nao deixar acontecer.
+  const cpfDoFormulario = workerCpf.replace(/\D/g, '');
+  const originaisRetificaveis = esocialEvents.filter((e: ESocialEvent) =>
+    e.event_type === eventType
+    && e.status === 'SUCCESS'
+    && Boolean(e.receipt_number)
+    && (!cpfDoFormulario || e.worker_cpf.replace(/\D/g, '') === cpfDoFormulario)
+  );
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -2198,6 +2289,28 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
     const confTrab = conferirDocumento(workerCpf, 'CPF');
     if (!confTrab.valido) {
       alert(`CPF do trabalhador: ${confTrab.motivo}`);
+      return;
+    }
+
+    // Retificacao sem recibo, ou com recibo fora do formato, e recusada
+    // pelo eSocial e nao retifica nada: nao salva nem como rascunho, para
+    // ninguem transmitir achando que corrigiu. O S-3000 nao se retifica
+    // (o ideEvento dele nem tem indRetif/nrRecibo).
+    const retificando = isRectification && eventType !== 'S-3000';
+    if (retificando && !rectifiedReceipt.trim()) {
+      alert(
+        'Retificação sem o número do recibo do evento original. Informe o nrRecibo ' +
+        '(formato 1.N. seguido de 19 algarismos) ou desmarque a retificação para ' +
+        'salvar como evento original (indRetif=1).'
+      );
+      return;
+    }
+    if (retificando && !reciboDoESocialValido(rectifiedReceipt)) {
+      alert(
+        `O recibo "${rectifiedReceipt.trim()}" está fora do formato do eSocial ` +
+        '(1.N. seguido de 19 algarismos, ex.: 1.2.0000000000000000000). ' +
+        'Confira o número no retorno do envio do evento original.'
+      );
       return;
     }
 
@@ -2263,8 +2376,15 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
     const payload: any = {
       client_id: clientId,
       event_type: eventType,
-      environment: 'PRODUCAO',
-      is_rectification: false,
+      // O ambiente do evento que esta sendo editado/retificado: retificar em
+      // producao um evento de producao restrita (ou o contrario) nao
+      // encontra o original. Evento novo continua em producao, como antes.
+      environment: initialEvent?.environment || 'PRODUCAO',
+      // Antes era false fixo: salvar pelo formulario apagava qualquer
+      // retificacao. Sem a marca, nenhum nrRecibo vai junto (o leiaute so
+      // aceita o campo com indRetif=2).
+      is_rectification: retificando,
+      rectified_receipt_number: retificando ? rectifiedReceipt.trim() : undefined,
       worker_name: workerName,
       worker_cpf: workerCpf,
       worker_registration: workerRegistration,
@@ -2336,7 +2456,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
           <div className="flex items-center space-x-2.5">
             <ShieldCheck className="w-5 h-5 text-marca-escura" />
             <h3 className="font-bold text-tinta text-base">
-              {initialEvent ? `Editar Evento ${initialEvent.event_number}` : 'Cadastrar Novo Evento eSocial'}
+              {rectificationOf ? `Retificar ${rectificationOf.event_type} ${rectificationOf.event_number}` : initialEvent ? `Editar Evento ${initialEvent.event_number}` : 'Cadastrar Novo Evento eSocial'}
             </h3>
           </div>
           <button onClick={onClose} className="text-tinta-2 hover:text-tinta">
@@ -2377,6 +2497,74 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
               </select>
             </div>
           </div>
+
+          {/* Retificacao: indRetif=2 + nrRecibo do original (MOS Cap. I,
+              item 15.2). O S-3000 fica de fora: excluir nao se retifica. */}
+          {eventType !== 'S-3000' && (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+              <label className="flex items-start space-x-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isRectification}
+                  onChange={e => setIsRectification(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="font-bold text-tinta text-xs uppercase tracking-wide block">
+                    É retificação de evento já transmitido (indRetif=2)
+                  </span>
+                  <span className="text-[11px] text-tinta-2 block mt-0.5">
+                    A retificação substitui o evento original por inteiro e preserva o prazo
+                    dele — corrigir excluindo (S-3000) e reenviando perde esse prazo.
+                    {eventType === 'S-2240' && ' Mudança de condição de exposição não é retificação: é um S-2240 original novo, com nova data de início (MOS S-2240, item 9.4).'}
+                  </span>
+                </span>
+              </label>
+
+              {isRectification && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-tinta-2 mb-1">
+                      Evento original transmitido {cpfDoFormulario ? '(deste trabalhador)' : ''}
+                    </label>
+                    <select
+                      value={originaisRetificaveis.some(e => e.receipt_number === rectifiedReceipt) ? rectifiedReceipt : ''}
+                      onChange={e => setRectifiedReceipt(e.target.value)}
+                      className="w-full p-2 bg-superficie border border-borda rounded-lg text-tinta"
+                    >
+                      <option value="">
+                        {originaisRetificaveis.length > 0
+                          ? 'Selecione o evento original...'
+                          : 'Nenhum evento transmitido com recibo para este tipo/CPF'}
+                      </option>
+                      {originaisRetificaveis.map(e => (
+                        <option key={e.id} value={e.receipt_number}>
+                          {e.event_number} · {e.worker_name} · recibo {e.receipt_number}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-tinta-2 mb-1">
+                      Recibo do evento original (nrRecibo) *
+                    </label>
+                    <input
+                      type="text"
+                      value={rectifiedReceipt}
+                      onChange={e => setRectifiedReceipt(e.target.value)}
+                      placeholder="1.2.0000000000000000000"
+                      className="w-full p-2 bg-superficie border border-borda rounded-lg text-tinta font-mono"
+                    />
+                    {rectifiedReceipt.trim() && !reciboDoESocialValido(rectifiedReceipt) && (
+                      <span className="block text-[11px] font-semibold text-rose-700 mt-1">
+                        Fora do formato do eSocial: 1.N. seguido de 19 algarismos.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Worker Common Information */}
           <div className="p-4 rounded-2xl bg-fundo border border-borda space-y-3">
@@ -2869,7 +3057,7 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
               type="submit"
               className="px-5 py-2 bg-marca-escura hover:opacity-90 text-white text-xs font-semibold rounded-xl transition shadow-sm"
             >
-              {initialEvent ? 'Salvar Alterações' : 'Salvar Evento (Rascunho)'}
+              {rectificationOf ? 'Salvar Retificação (Rascunho)' : initialEvent ? 'Salvar Alterações' : 'Salvar Evento (Rascunho)'}
             </button>
           </div>
         </form>
@@ -2899,7 +3087,10 @@ function ModalDeRecibo({
   const [protocolo, setProtocolo] = useState('');
   const [quando, setQuando] = useState('');
 
-  const podeConfirmar = recibo.trim().length > 0;
+  // Formato conferido aqui: recibo torto registrado hoje e a retificacao
+  // (nrRecibo) e a exclusao (S-3000) recusadas amanha, sem dizer por que.
+  const reciboValido = reciboDoESocialValido(recibo);
+  const podeConfirmar = reciboValido;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/40 p-4">
@@ -2931,8 +3122,14 @@ function ModalDeRecibo({
               className="mt-1.5 w-full px-3 py-2 rounded-xl border border-borda bg-superficie-2 text-sm font-mono outline-none focus:border-marca-escura"
             />
             <span className="mt-1 block text-[11px] text-tinta-2">
-              É o número que o S-3000 precisa citar para excluir este evento depois.
+              É o número que a retificação (nrRecibo) e o S-3000 precisam citar para
+              corrigir ou excluir este evento depois.
             </span>
+            {recibo.trim() && !reciboValido && (
+              <span className="mt-1 block text-[11px] font-semibold text-rose-700">
+                Fora do formato do eSocial: 1.N. seguido de 19 algarismos.
+              </span>
+            )}
           </label>
 
           <div className="grid sm:grid-cols-2 gap-3">

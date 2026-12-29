@@ -94,7 +94,8 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
     ergonomicAssessments,
     addErgonomicAssessment,
     updateErgonomicAssessment,
-    deleteErgonomicAssessment
+    deleteErgonomicAssessment,
+    levarAspectosInadequadosAoInventario
   } = usePrevSafe();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -508,6 +509,19 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
               rotulo: 'Psicossocial',
               icone: Brain,
               aoClicar: (a: ErgonomicAssessment) => setPsicossocialDe(a),
+            },
+            // Aspecto inadequado precisa virar risco e acao (NR-17, 17.3.5 e
+            // 17.3.6): sem este caminho, ele so imprimia na AEP, fora do
+            // inventario e do plano (auditoria 28/12/2026).
+            {
+              rotulo: 'Levar inadequados ao inventário',
+              icone: AlertTriangle,
+              visivel: (a: ErgonomicAssessment) =>
+                NR17_ASPECTOS.some((asp) => a.aspects?.[asp.chave]?.conclusao === 'INADEQUADO'),
+              aoClicar: (a: ErgonomicAssessment) => {
+                const r = levarAspectosInadequadosAoInventario(a);
+                alert(r.message);
+              },
             },
             {
               rotulo: 'Fotos',
