@@ -31,6 +31,7 @@ import { dataDeHoje, somarMesesISO, dataDoRegistro, dataHoraDoRegistro } from '@
 import { formatarCPF } from '@/lib/validacoesBr';
 import { nomeDoAmbiente } from '@/lib/ambientesFisicos';
 import { exameSugeridosParaAso } from '@/lib/esocialDados';
+import { codigoExisteNaTabela24, consultarAgente, CODIGO_AUSENCIA_DE_RISCO } from '@/lib/tabela24';
 import { assinaturaDoDocumento, linhaDeResponsaveis, responsaveisDoCliente, linhaDeAssinatura } from '@/lib/responsabilidadeTecnica';
 import {
   evidenciasParaImpressao,
@@ -7776,7 +7777,23 @@ export function exportPCMSODocumentPdf({
 }
 
 /**
- * Export full LTCAT (Laudo Técnico das Condições Ambientais do Trabalho - INSS)
+ * LTCAT - Laudo Tecnico das Condicoes Ambientais do Trabalho.
+ *
+ * ELEMENTOS DO ART. 276 DA IN PRES/INSS 128/2022 (auditoria 28/12/2026)
+ *
+ * A versao anterior gerava cabecalho, uma tabela GHE x agente e a prancha,
+ * intitulada "LTCAT - INSS" mesmo sem responsavel atribuido ou com o
+ * inventario vazio, e sem assinatura nem data ao final. Faltavam o carater
+ * coletivo, a caracterizacao do ambiente e das atividades, fontes
+ * geradoras, via e periodicidade de exposicao, metodologia, medidas de
+ * controle e a conclusao fundamentada - justamente o que o INSS confere
+ * para aceitar o laudo como lastro do S-2240 e do PPP.
+ *
+ * Agora: agente so entra na conclusao se tiver codigo valido da Tabela 24
+ * (Anexo IV do Decreto 3.048/1999) - filtrar so por categoria deixava
+ * agente fora do Anexo IV sair como "nocivo". Fisico/quimico/biologico sem
+ * codigo valido vira pendencia nomeada, nao conclusao. Com pendencia, o
+ * documento sai como MINUTA, no titulo e em faixa, como o PGR e o PCMSO.
  */
 export function exportLTCATDocumentPdf({
   client,
@@ -7797,8 +7814,74 @@ export function exportLTCATDocumentPdf({
 }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
+  const emissao = dataDeHoje();
+  const assinatura = assinaturaDoCliente(
+    'LTCAT_RESP', client, organization, emissao, technicalProfessionals, technicalResponsibilities
+  );
 
+  // ---- Triagem dos agentes: Anexo IV ou pendencia, nunca conclusao torta.
+  const pendencias: string[] = [];
+  if (assinatura.pendencia) pendencias.push(assinatura.pendencia);
+  if (!assinatura.registro) {
+    pendencias.push(
+      'Responsável técnico sem registro profissional (CREA/CRM) cadastrado. O LTCAT deve ser ' +
+      'elaborado por médico do trabalho ou engenheiro de segurança do trabalho ' +
+      '(Lei 8.213/91, art. 58, § 1º).'
+    );
+  }
+
+  const semAcento = (t: string) =>
+    String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const ehFisQuiBio = (r: any) =>
+    ['FISICO', 'QUIMICO', 'BIOLOGICO'].some((c) => semAcento(r?.risk_category).startsWith(c));
+
+  interface AgenteLtcat { ghe: any; risco: any; codigo: string; nomeOficial: string }
+  const agentes: AgenteLtcat[] = [];
+  ghes.forEach((ghe: any) => {
+    risks
+      .filter((r: any) => r.ghe_id === ghe.id && r.status !== 'INACTIVE')
+      .forEach((r: any) => {
+        if (ehFatorErgonomico(r) || ehRiscoDeAcidente(r)) return;
+        const agente = consultarAgente(r.risk_code_table_24);
+        if (agente && agente.codigo !== CODIGO_AUSENCIA_DE_RISCO) {
+          agentes.push({ ghe, risco: r, codigo: agente.codigo, nomeOficial: agente.nome });
+        } else if (ehFisQuiBio(r)) {
+          pendencias.push(
+            `O risco "${r.agent_name || 'sem nome'}" (${ghe.code || ghe.name || 'GHE'}) é ` +
+            `${String(r.risk_category || '').toLowerCase()} e não tem código válido da Tabela 24. ` +
+            'Ele ficou fora da conclusão: confirme se o agente consta do Anexo IV do Decreto ' +
+            '3.048/1999 e informe o código no inventário, ou registre por que não consta.'
+          );
+        }
+      });
+  });
+  if (agentes.length === 0) {
+    pendencias.push(
+      'Nenhum agente nocivo do Anexo IV caracterizado. Este documento não conclui pela ' +
+      'existência nem pela inexistência de exposição e não deve embasar o S-2240 nem o PPP ' +
+      'até o inventário ser concluído.'
+    );
+  }
+  agentes.forEach(({ ghe, risco: r }) => {
+    const onde = `"${r.agent_name}" (${ghe.code || ghe.name || 'GHE'})`;
+    if (!r.generating_source?.trim()) pendencias.push(`Fonte geradora não registrada para ${onde}.`);
+    if (!r.propagation_path?.trim()) pendencias.push(`Via de exposição não registrada para ${onde}.`);
+    if (r.evaluation_type === 'QUANTITATIVA' && !r.measurement_methodology?.trim()) {
+      pendencias.push(`Metodologia/equipamento de medição não registrados para ${onde}.`);
+    }
+    if (!r.ltcat_technical_conclusion?.trim()) {
+      pendencias.push(`Conclusão técnica não registrada para ${onde}: o laudo não conclui por conta própria.`);
+    }
+    if (r.special_retirement_applies && !r.gfip_code) {
+      pendencias.push(`Aposentadoria especial indicada sem código GFIP para ${onde}: enquadramento incompleto.`);
+    }
+  });
+
+  const minuta = pendencias.length > 0;
+
+  // ---- Cabecalho
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, pageWidth, 28, 'F');
   doc.setTextColor(255, 255, 255);
@@ -7808,145 +7891,201 @@ export function exportLTCATDocumentPdf({
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text('LAUDO TÉCNICO DAS CONDIÇÕES AMBIENTAIS DO TRABALHO (LTCAT - INSS)', margin, 18);
+  doc.text(
+    minuta
+      ? 'MINUTA DE LTCAT — COM PENDÊNCIAS (SEÇÃO 6)'
+      : 'LAUDO TÉCNICO DAS CONDIÇÕES AMBIENTAIS DO TRABALHO (LTCAT)',
+    margin, 18
+  );
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.text(`LEGISLAÇÃO PREVIDENCIÁRIA`, pageWidth - margin, 12, { align: 'right' });
-  doc.setFillColor(168, 85, 247); // purple-500
+  doc.text('LEGISLAÇÃO PREVIDENCIÁRIA', pageWidth - margin, 12, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.text(`Emissão: ${formatDate(emissao)}`, pageWidth - margin, 18, { align: 'right' });
+  doc.setFillColor(168, 85, 247);
   doc.rect(0, 28, pageWidth, 2, 'F');
 
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(margin, 34, pageWidth - (margin * 2), 14, 2, 2, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.text('LTCAT: CARACTERIZAÇÃO DE APOSENTADORIA ESPECIAL & EVENTO S-2240 eSocial', pageWidth / 2, 41, { align: 'center' });
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(71, 85, 105);
-  doc.text('Elaborado conforme Art. 58 da Lei 8.213/91, Decreto 3.048/99 e IN PRES/INSS nº 128/2022', pageWidth / 2, 45.5, { align: 'center' });
-
-  autoTable(doc, {
-    startY: 52,
-    margin: { left: margin, right: margin },
-    theme: 'grid',
-    head: [[
-      { content: '1. DADOS CADASTRAIS DA EMPRESA E ENGENHARIA DE SEGURANÇA', colSpan: 4, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
-    ]],
-    body: [
-      [
-        { content: 'Empresa:', styles: { fontStyle: 'bold', cellWidth: 26 } },
-        { content: client.legal_name || client.trade_name },
-        { content: 'CNPJ:', styles: { fontStyle: 'bold', cellWidth: 26 } },
-        { content: clientDocumentLine(client) }
-      ],
-      [
-        { content: 'Responsável Técnico:', styles: { fontStyle: 'bold' } },
-        { content: assinaturaDoCliente('LTCAT_RESP', client, organization, dataDeHoje(), technicalProfessionals, technicalResponsibilities).linha },
-        { content: 'Enquadramento Geral:', styles: { fontStyle: 'bold' } },
-        { content: 'Decreto 3.048/99 Anexo IV / Tabela 24 eSocial' }
-      ]
-    ],
-    styles: { fontSize: 7.2, cellPadding: 2 }
-  });
-
-  const curY = (doc as any).lastAutoTable.finalY + 6;
-
-  // O codigo GFIP define 15, 20 ou 25 anos de aposentadoria especial. O default
-  // '04' (25 anos) fazia o laudo afirmar um enquadramento previdenciario que
-  // ninguem tinha classificado - e esse numero vai para o eSocial S-2240.
-  const ltcatRows: any[] = [];
-  // Os mesmos agentes da secao 2, como objetos, para a prancha da secao 3.
-  // Tem que ser o mesmo filtro: uma prancha com agente que a tabela nao
-  // lista (ou sem um que ela lista) contradiz o proprio laudo.
-  const agentesNocivos: any[] = [];
-  ghes.forEach((ghe: any) => {
-    // O LTCAT trata de AGENTE NOCIVO (Anexo IV do Decreto 3.048/1999). Fator
-    // ergonomico - inclusive psicossocial - e risco de acidente ficam no PGR:
-    // listados aqui, sairiam como "Agente Nocivo" num laudo para o INSS.
-    const gheRisks = risks.filter(
-      (r: any) => r.ghe_id === ghe.id && r.status !== 'INACTIVE'
-        && !ehFatorErgonomico(r) && !ehRiscoDeAcidente(r)
+  let y = 34;
+  if (minuta) {
+    doc.setFillColor(254, 243, 199);
+    doc.roundedRect(margin, y, pageWidth - margin * 2, 12, 2, 2, 'F');
+    doc.setTextColor(146, 64, 14);
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'bold');
+    doc.text(
+      `MINUTA — ${pendencias.length} pendência(s) na seção 6. Não assine nem entregue como LTCAT concluído.`,
+      pageWidth / 2, y + 7.5, { align: 'center' }
     );
-    gheRisks.forEach((r: any) => {
-      agentesNocivos.push(r);
-      const aposentadoria = r.special_retirement_applies
-        ? (r.gfip_code
-            ? `SIM — Código GFIP ${r.gfip_code}`
-            : 'SIM, MAS CÓDIGO GFIP NÃO CLASSIFICADO — enquadramento incompleto')
-        : 'NÃO ENSEJA APOSENTADORIA ESPECIAL';
-      ltcatRows.push([
-        ghe.code?.trim() || 'SEM CÓDIGO',
-        ghe.name?.trim() || 'GHE sem identificação',
-        `${r.agent_name || 'Agente não identificado'} (${r.risk_code_table_24?.trim() ? `Tab.24: ${r.risk_code_table_24}` : 'Tab.24 não informada'})`,
-        r.measured_value ? `${r.measured_value} ${r.measurement_unit || ''}`.trim() : 'Sem medição registrada (avaliação qualitativa)',
-        aposentadoria,
-        r.epi_required
-          ? (r.epis?.some((e: any) => e?.is_effective) ? 'EPI com CA declarado eficaz' : 'EPI exigido, eficácia não confirmada')
-          : 'EPI não exigido para este agente'
-      ]);
-    });
-  });
+    y += 16;
+  }
 
-  autoTable(doc, {
-    startY: curY,
-    margin: { left: margin, right: margin },
-    theme: 'grid',
-    head: [[
-      { content: '2. CONCLUSÃO TÉCNICA DE EXPOSIÇÃO A AGENTES NOCIVOS E ENQUADRAMENTO PREVIDENCIÁRIO', colSpan: 6, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }
-    ], [
-      'GHE', 'Setor / Posto', 'Agente Nocivo', 'Intensidade / Concentração', 'Aposentadoria Especial (INSS)', 'Eficácia EPI (eSocial)'
-    ]],
-    body: ltcatRows.length > 0 ? ltcatRows : [
-      [{
-        content:
-          'INVENTÁRIO DE RISCOS VAZIO. Não há agente nocivo registrado para este estabelecimento. ' +
-          'Este LTCAT não conclui pela existência nem pela inexistência de exposição a agentes nocivos e ' +
-          'não deve embasar o evento S-2240 do eSocial nem o preenchimento de PPP.',
-        colSpan: 6,
-        styles: { textColor: [180, 83, 9], fontStyle: 'bold' }
-      }]
-    ],
-    styles: { fontSize: 6.8, cellPadding: 2 },
-    headStyles: { fillColor: [126, 34, 206], textColor: [255, 255, 255], fontStyle: 'bold' }
-  });
-
-  // 3. Perfil de exposicao -- a mesma prancha da secao 7.2 do PGR, aqui
-  // depois da conclusao tecnica. A secao 2 lista agente por agente com a
-  // sua intensidade; esta pagina mostra os mesmos agentes contra os seus
-  // limites, de uma vez, para quem le o laudo antes de ler a tabela.
-  {
-    const alturaPagina = doc.internal.pageSize.getHeight();
-    let yPrancha = ((doc as any).lastAutoTable?.finalY ?? curY) + 8;
-    if (yPrancha + 100 > alturaPagina - 20) {
-      doc.addPage();
-      yPrancha = 24;
-    }
+  const secao = (titulo: string, corpo: any[][]) => {
     autoTable(doc, {
-      startY: yPrancha,
+      startY: y,
       margin: { left: margin, right: margin },
       theme: 'grid',
       head: [[{
-        content: '3. PERFIL DE EXPOSIÇÃO — MEDIÇÃO CONTRA O LIMITE DE TOLERÂNCIA',
+        content: titulo, colSpan: 2,
+        styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 }
+      }]],
+      body: corpo,
+      styles: { fontSize: 7.2, cellPadding: 2 },
+      columnStyles: { 0: { fontStyle: 'bold', cellWidth: 42 } }
+    });
+    y = (doc as any).lastAutoTable.finalY + 6;
+  };
+  const falta = (texto: string) => `NÃO INFORMADO — ${texto}`;
+
+  // ---- 1. Identificacao (art. 276: empresa, carater, responsavel, data)
+  secao('1. IDENTIFICAÇÃO', [
+    ['Empresa', client.legal_name || client.trade_name || falta('razão social')],
+    ['Inscrição', clientDocumentLine(client)],
+    ['Endereço', [client.address, client.neighborhood, client.city, client.state]
+      .filter(Boolean).join(', ') || falta('endereço do estabelecimento')],
+    ['Caráter do laudo', 'Coletivo — por Grupo Homogêneo de Exposição (GHE), abrangendo os trabalhadores dos cargos nele agrupados'],
+    ['Responsável técnico', assinatura.linha],
+    ['Data de emissão', formatDate(emissao)],
+    ['Fundamentação', 'Lei 8.213/91, art. 58; Decreto 3.048/1999, Anexo IV; IN PRES/INSS nº 128/2022, art. 276; Tabela 24 do eSocial'],
+    ['Finalidade', 'Caracterização de exposição a agentes nocivos para aposentadoria especial, lastro do evento S-2240 do eSocial e do PPP eletrônico']
+  ]);
+
+  // ---- 2. Caracterizacao dos ambientes e atividades, por GHE
+  const ghesComAgente = [...new Map(agentes.map((a) => [a.ghe.id, a.ghe])).values()];
+  secao('2. CARACTERIZAÇÃO DOS AMBIENTES E DAS ATIVIDADES', ghesComAgente.length > 0
+    ? ghesComAgente.flatMap((ghe: any) => [
+        [`${ghe.code || 'GHE'} — ${ghe.name || ''}`, ghe.environment_description?.trim() || falta('descrição do ambiente de trabalho')],
+        ['Atividades', ghe.description?.trim() || falta('descrição das atividades do grupo')],
+        ['Jornada', ghe.work_schedule_description?.trim() || falta('jornada e turnos')],
+        ['Trabalhadores expostos', ghe.total_exposed_workers
+          ? String(ghe.total_exposed_workers)
+          : falta('número de trabalhadores do grupo')]
+      ])
+    : [['Ambientes', 'Nenhum GHE com agente do Anexo IV caracterizado (ver pendências).']]);
+
+  // ---- 3. Agentes: fonte, via/periodicidade, metodologia, controles
+  secao('3. AGENTES NOCIVOS — AVALIAÇÃO E MEDIDAS DE CONTROLE', agentes.length > 0
+    ? agentes.flatMap(({ ghe, risco: r, codigo, nomeOficial }) => {
+        const epis = (r.epis || []).filter((e: any) => e?.ca_number?.trim());
+        return [
+          [`${codigo} — ${nomeOficial}`,
+            `${ghe.code || ''} ${ghe.name || ''} · nome no inventário: ${r.agent_name || 'não identificado'}`],
+          ['Fonte geradora', r.generating_source?.trim() || falta('fonte geradora')],
+          ['Via e periodicidade', [
+            r.propagation_path?.trim(),
+            descreverSituacao(r.operational_situation, r.operational_situation_note)
+          ].filter(Boolean).join(' · ') || falta('via e periodicidade de exposição')],
+          ['Avaliação', r.evaluation_type === 'QUANTITATIVA'
+            ? [
+                r.measured_value ? `Resultado: ${r.measured_value} ${r.measurement_unit || ''}`.trim() : falta('valor medido'),
+                r.action_level ? `Nível de ação: ${r.action_level}` : '',
+                r.tolerance_limit ? `Limite de tolerância: ${r.tolerance_limit}` : '',
+                r.measurement_methodology?.trim()
+                  ? `Metodologia/equipamento: ${r.measurement_methodology.trim()}`
+                  : falta('metodologia e equipamento de medição')
+              ].filter(Boolean).join('\n')
+            : 'Qualitativa — sem medição registrada'],
+          ['Medidas de controle (EPC)', r.epc_implemented
+            ? `${r.epc_description?.trim() || 'EPC implantado, sem descrição'}${r.epc_effective ? ' (eficácia aferida)' : ' (eficácia não aferida)'}`
+            : 'Nenhum EPC registrado para este agente'],
+          ['EPI', r.epi_required
+            ? (epis.length > 0
+                ? epis.map((e: any) =>
+                    `${e.epi_name || 'EPI'} (CA ${e.ca_number}) — ${e.is_effective ? 'eficácia comprovada' : 'eficácia não comprovada'}`
+                  ).join('\n')
+                : falta('EPI exigido sem CA registrado'))
+            : 'EPI não exigido para este agente'],
+          ['Conclusão do avaliador', r.ltcat_technical_conclusion?.trim()
+            || falta('conclusão técnica fundamentada do responsável')]
+        ];
+      })
+    : [['Agentes', 'Nenhum agente do Anexo IV caracterizado (ver pendências).']]);
+
+  // ---- 4. Conclusao de enquadramento
+  const linhasConclusao = agentes.map(({ ghe, risco: r, codigo, nomeOficial }) => [
+    ghe.code?.trim() || 'SEM CÓDIGO',
+    ghe.name?.trim() || 'GHE sem identificação',
+    `${nomeOficial} (${codigo})`,
+    r.measured_value ? `${r.measured_value} ${r.measurement_unit || ''}`.trim() : 'Qualitativa',
+    r.special_retirement_applies
+      ? (r.gfip_code
+          ? `SIM — Código GFIP ${r.gfip_code}`
+          : 'SIM, MAS CÓDIGO GFIP NÃO CLASSIFICADO — enquadramento incompleto')
+      : 'NÃO ENSEJA APOSENTADORIA ESPECIAL',
+    r.epi_required
+      ? (r.epis?.some((e: any) => e?.is_effective) ? 'EPI com CA declarado eficaz' : 'EPI exigido, eficácia não confirmada')
+      : 'EPI não exigido'
+  ]);
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    head: [[{
+      content: '4. CONCLUSÃO — ENQUADRAMENTO PREVIDENCIÁRIO POR AGENTE', colSpan: 6,
+      styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 }
+    }], ['GHE', 'Setor / Posto', 'Agente nocivo (Tabela 24)', 'Intensidade / Concentração', 'Aposentadoria especial', 'EPI']],
+    body: linhasConclusao.length > 0 ? linhasConclusao : [[{
+      content: 'Sem agentes caracterizados: nenhuma conclusão de enquadramento é emitida.',
+      colSpan: 6, styles: { textColor: [180, 83, 9], fontStyle: 'bold' }
+    }]],
+    styles: { fontSize: 6.8, cellPadding: 2 },
+    headStyles: { fillColor: [126, 34, 206], textColor: [255, 255, 255], fontStyle: 'bold' }
+  });
+  y = (doc as any).lastAutoTable.finalY + 6;
+
+  // ---- 5. Prancha de exposicao (mesmos agentes da conclusao)
+  if (agentes.length > 0) {
+    if (y + 100 > pageHeight - 20) { doc.addPage(); y = 24; }
+    autoTable(doc, {
+      startY: y,
+      margin: { left: margin, right: margin },
+      theme: 'grid',
+      head: [[{
+        content: '5. PERFIL DE EXPOSIÇÃO — MEDIÇÃO CONTRA O LIMITE DE TOLERÂNCIA',
         styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 }
       }]],
       body: []
     });
-    const prancha = desenharPranchaExposicao(doc, agentesNocivos, {
+    const prancha = desenharPranchaExposicao(doc, agentes.map((a) => a.risco), {
       topo: (doc as any).lastAutoTable.finalY + 8,
       margem: margin,
-      largura: pageWidth - margin * 2,
+      largura: pageWidth - margin * 2
     });
-    // A prancha desenha fora do autoTable, entao devolve o cursor: hoje a
-    // secao 3 e a ultima, mas a proxima secao que alguem acrescentar aqui
-    // comecaria por cima do desenho.
-    (doc as any).lastAutoTable = {
-      finalY: (doc as any).lastAutoTable.finalY + 8 + prancha.altura,
-    };
+    y = (doc as any).lastAutoTable.finalY + 8 + prancha.altura + 6;
   }
 
+  // ---- 6. Pendencias
+  secao('6. PENDÊNCIAS', pendencias.length > 0
+    ? pendencias.map((p, i) => [`${i + 1}`, p])
+    : [['—', 'Nenhuma pendência registrada na emissão.']]);
+
+  // ---- 7. Assinatura e data
+  if (y + 42 > pageHeight - 16) { doc.addPage(); y = 24; }
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'bold');
+  doc.text('7. RESPONSABILIDADE TÉCNICA', margin, y);
+  y += 6;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.text(
+    minuta
+      ? 'Minuta gerada pelo sistema a partir do inventário de riscos. Só vira LTCAT após sanadas ' +
+        'as pendências da seção 6 e assinado pelo responsável técnico.'
+      : 'Laudo elaborado a partir da avaliação das condições ambientais registradas no inventário ' +
+        'de riscos do estabelecimento.',
+    margin, y, { maxWidth: pageWidth - margin * 2 }
+  );
+  y += 16;
+  doc.setDrawColor(15, 23, 42);
+  doc.line(margin, y, margin + 80, y);
+  doc.setFontSize(8.5);
+  doc.text(assinatura.nome || 'Responsável técnico não informado', margin, y + 5);
+  doc.text(assinatura.linha, margin, y + 10);
+  doc.text(`Data: ${formatDate(emissao)}`, margin + 95, y + 5);
+
   applyPageNumbers(doc);
-  doc.save(`ltcat-inss-${(client.trade_name || client.legal_name || 'empresa').replace(/\s+/g, '_').toLowerCase()}.pdf`);
+  doc.save(`${minuta ? 'minuta-' : ''}ltcat-${(client.trade_name || client.legal_name || 'empresa').replace(/\s+/g, '_').toLowerCase()}.pdf`);
 }
 
 /**

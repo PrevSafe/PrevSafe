@@ -69,7 +69,8 @@ import { SSTDeadlineAlertBanner } from './SSTDeadlineAlertBanner';
 import { exportESocialEventLogsPdf } from '@/lib/pdfExportService';
 import { dataDeHoje, novoId } from '@/lib/datas';
 import { conferirDocumento } from '@/lib/validacoesBr';
-import { riscosDoColaborador, montarFatorDeRisco } from '@/lib/esocialDados';
+import { riscosDoColaborador, montarCondicoesAmbientais } from '@/lib/esocialDados';
+import { codigoExisteNaTabela24, CODIGO_AUSENCIA_DE_RISCO } from '@/lib/tabela24';
 import { inscricaoDoEmpregador, namespaceDoEvento, VERSAO_DO_LEIAUTE_ESOCIAL } from '@/lib/esocialEmpregador';
 
 interface ESocialEventsViewProps {
@@ -2135,15 +2136,36 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
   );
 
   // Riscos reais do trabalhador, localizados pelo CPF digitado.
-  const fatoresDeRisco = useMemo(() => {
+  //
+  // UNIFICADO com o caminho da ordem de servico (auditoria 28/12/2026): este
+  // formulario mapeava risco a risco com montarFatorDeRisco e DESCARTAVA as
+  // pendencias. Resultado: risco ergonomico entrava no evento com codAgNoc
+  // vazio, codigo invalido passava, duplicidade passava e, sem nenhum agente
+  // do Anexo IV, o 09.01.001 (ausencia, MOS S-1.3 S-2240 item 1.1) nunca era
+  // gerado. Agora quem monta e montarCondicoesAmbientais - a mesma funcao do
+  // caminho validado - e as pendencias dela sao conferidas ao salvar.
+  const montagemAmbiental = useMemo(() => {
     const digitos = (workerCpf || '').replace(/\D/g, '');
-    if (digitos.length !== 11) return [];
+    if (digitos.length !== 11) return null;
 
     const colaborador = employees.find(e => (e.cpf || '').replace(/\D/g, '') === digitos);
-    if (!colaborador) return [];
+    if (!colaborador) return null;
 
-    return riscosDoColaborador(colaborador, environmentalRisks).map(r => montarFatorDeRisco(r).fator);
-  }, [workerCpf, employees, environmentalRisks]);
+    return montarCondicoesAmbientais({
+      colaborador,
+      riscos: riscosDoColaborador(colaborador, environmentalRisks),
+      responsavelNome: s2240TechName || undefined,
+      responsavelCpf: s2240TechCpf || undefined,
+      responsavelRegistro: s2240TechCrea || undefined,
+      responsavelUf: s2240TechUf.trim().toUpperCase() || undefined,
+      ambiente: s2240Environment,
+      atividades: s2240Description,
+      dataInicio: s2240StartDate,
+    });
+  }, [workerCpf, employees, environmentalRisks, s2240TechName, s2240TechCpf,
+      s2240TechCrea, s2240TechUf, s2240Environment, s2240Description, s2240StartDate]);
+
+  const fatoresDeRisco = montagemAmbiental?.dados.ambient_risks || [];
 
   // S-2210 State
   const [s2210CatType, setS2210CatType] = useState<any>(initialEvent?.cat_data?.cat_type || 'INICIAL');
@@ -2186,6 +2208,56 @@ const CreateEditEventModal: React.FC<CreateEditEventModalProps> = ({
         'Riscos Ambientais antes de emitir o evento.'
       );
       return;
+    }
+
+    if (eventType === 'S-2240') {
+      // As mesmas travas do caminho validado, agora tambem aqui. Codigo
+      // vazio ou fora da Tabela 24 reprova no leiaute; 09.01.001 junto de
+      // outro agente e proibido (validacao do codAgNoc nos Leiautes S-1.3);
+      // o mesmo agente duas vezes nao cabe no evento, porque o S-2240
+      // identifica o agente pelo codigo.
+      const codigos = fatoresDeRisco.map(f => (f.risk_code_table_24 || '').trim());
+      const invalido = fatoresDeRisco.find(f => !codigoExisteNaTabela24(f.risk_code_table_24));
+      if (invalido) {
+        alert(
+          `O agente "${invalido.description}" está com o código ` +
+          `"${invalido.risk_code_table_24 || '(vazio)'}", que não consta na Tabela 24 do eSocial. ` +
+          'Corrija o código no inventário de riscos, ou deixe o risco sem código se ele não ' +
+          'consta do Anexo IV do Decreto 3.048/1999 (ergonômico e de acidente não entram no S-2240).'
+        );
+        return;
+      }
+      if (codigos.includes(CODIGO_AUSENCIA_DE_RISCO) && codigos.length > 1) {
+        alert(
+          `O código ${CODIGO_AUSENCIA_DE_RISCO} (ausência de agente nocivo) não pode vir junto ` +
+          'de outro agente no mesmo S-2240. Se há exposição, remova o registro de ausência; ' +
+          'se não há, remova os demais agentes.'
+        );
+        return;
+      }
+      const duplicado = codigos.find((c, i) => codigos.indexOf(c) !== i);
+      if (duplicado) {
+        alert(
+          `O agente ${duplicado} aparece mais de uma vez para este trabalhador. ` +
+          'Deixe cada agente em um só dos grupos dele (GHE ou inventário do cargo) ' +
+          'antes de emitir o S-2240.'
+        );
+        return;
+      }
+      // Pendencias da montagem que impedem declarar com verdade: codigo
+      // invalido/vazio em risco da familia do Anexo IV e ausencia provisoria.
+      // As demais (responsavel, medicao) continuam como pendencia do rascunho,
+      // para a validacao do evento apontar - salvar rascunho nao e transmitir.
+      const impeditivas = (montagemAmbiental?.pendencias || []).filter(p =>
+        /ficou de fora do evento|Não transmita a ausência/.test(p.motivo)
+      );
+      if (impeditivas.length > 0) {
+        alert(
+          'Antes de salvar o S-2240, resolva no inventário de riscos:\n\n' +
+          impeditivas.map(p => `• ${p.motivo}`).join('\n\n')
+        );
+        return;
+      }
     }
 
     const payload: any = {
