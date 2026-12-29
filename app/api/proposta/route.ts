@@ -40,7 +40,9 @@ function texto(v: unknown, max = 200): string {
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
 }
 
-type Supabase = ReturnType<typeof createClient>;
+// Cliente sem schema tipado, como nas rotas /api/leads e /api/validar:
+// ReturnType<typeof createClient> vira never[] no upsert.
+type Supabase = any;
 
 async function buscarRegistro(supabase: Supabase, collection: string, organizationId: string, recordId: string) {
   const { data } = await supabase
