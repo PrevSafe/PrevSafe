@@ -2191,13 +2191,27 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
    * inventa um - e correto omitir, porque o mesmo item diz que, inexistindo
    * obrigatoriedade de PCMSO, o campo nao precisa ser preenchido.
    */
-  const blocoRespMonitXml = useCallback((clientId: string, data: string, recuo = '    '): string => {
+  // Devolve tambem a pendencia: o comentario no XML nao aparece na tela, e
+  // respMonit ausente so em comentario e omissao silenciosa para quem
+  // transmite. A pendencia entra na lista do montador (errosDoEventoESocial).
+  const blocoRespMonitXml = useCallback((clientId: string, data: string, recuo = '    '): { xml: string; pendencia?: string } => {
     const resp = respMonitDoCliente(
       technicalResponsibilities, technicalProfessionals, clientId, data
     );
     if (!resp) {
-      return `${recuo}<!-- respMonit ausente: nenhum médico coordenador do PCMSO atribuído a `
-        + `este cliente (Engenharia SST > Responsabilidade Técnica) -->`;
+      // Sem coordenador atribuido nao se inventa um (MOS S-2220, item 1.7:
+      // obrigatorio "sempre que houver" coordenador). Mas o sistema nao sabe
+      // se o cliente esta dispensado de PCMSO ou se so falta cadastrar -
+      // por isso pendencia nomeada, nao silencio.
+      const pendencia = 'S-2220 {respMonit}: nenhum médico coordenador do PCMSO atribuído a este '
+        + 'cliente. Se houver coordenador, atribua em Engenharia SST > Responsabilidade Técnica '
+        + '(o grupo é obrigatório sempre que houver coordenador - MOS S-2220, item 1.7); '
+        + 'só transmita sem ele se o cliente estiver dispensado de PCMSO.';
+      return {
+        xml: `${recuo}<!-- respMonit ausente: nenhum médico coordenador do PCMSO atribuído a `
+          + `este cliente (Engenharia SST > Responsabilidade Técnica) -->`,
+        pendencia,
+      };
     }
     // Leiaute S-1.3: dentro de [respMonit], nmResp, nrCRM e ufCRM tem ocorrencia
     // 1. O grupo saia sem nrCRM/ufCRM quando o cadastro nao os tinha - invalido.
@@ -2210,9 +2224,14 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       !UFS_DO_CRM.has(ufCRM) && 'UF do CRM',
     ].filter(Boolean);
     if (faltam.length > 0) {
-      return `${recuo}<!-- respMonit pendente: o médico coordenador do PCMSO deste cliente está sem `
-        + `${faltam.join(', ')} no cadastro (Engenharia SST > Responsabilidade Técnica); o leiaute `
-        + `exige nmResp, nrCRM e ufCRM no grupo -->`;
+      return {
+        xml: `${recuo}<!-- respMonit pendente: o médico coordenador do PCMSO deste cliente está sem `
+          + `${faltam.join(', ')} no cadastro (Engenharia SST > Responsabilidade Técnica); o leiaute `
+          + `exige nmResp, nrCRM e ufCRM no grupo -->`,
+        pendencia: `S-2220 {respMonit}: o médico coordenador do PCMSO deste cliente está sem `
+          + `${faltam.join(', ')} no cadastro (Engenharia SST > Responsabilidade Técnica); `
+          + 'o leiaute exige nmResp, nrCRM e ufCRM no grupo.',
+      };
     }
     // cpfResp e 0-1: "Se informado, deve ser um CPF valido". Saia <cpfResp></cpfResp>
     // vazio quando o cadastro nao tinha CPF.
@@ -2222,12 +2241,20 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       : cpfResp
         ? `${recuo}  <!-- cpfResp omitido: o CPF cadastrado do coordenador não é válido -->\n`
         : '';
-    return `${recuo}<respMonit>\n`
-      + linhaDoCpf
-      + `${recuo}  <nmResp>${textoXml(resp.nome)}</nmResp>\n`
-      + `${recuo}  <nrCRM>${nrCRM}</nrCRM>\n`
-      + `${recuo}  <ufCRM>${ufCRM}</ufCRM>\n`
-      + `${recuo}</respMonit>`;
+    return {
+      xml: `${recuo}<respMonit>\n`
+        + linhaDoCpf
+        + `${recuo}  <nmResp>${textoXml(resp.nome)}</nmResp>\n`
+        + `${recuo}  <nrCRM>${nrCRM}</nrCRM>\n`
+        + `${recuo}  <ufCRM>${ufCRM}</ufCRM>\n`
+        + `${recuo}</respMonit>`,
+      // cpfResp e opcional no leiaute, mas CPF cadastrado invalido e erro de
+      // cadastro que precisa aparecer, nao sumir em comentario.
+      pendencia: cpfResp && !validarCPF(cpfResp)
+        ? 'S-2220 {respMonit}: o CPF cadastrado do médico coordenador do PCMSO não é válido e '
+          + 'foi omitido do grupo; corrija o cadastro.'
+        : undefined,
+    };
   }, [technicalResponsibilities, technicalProfessionals]);
 
   const addTechnicalProfessional = useCallback((
@@ -4105,6 +4132,9 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const respMonit = blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ');
+    if (respMonit.pendencia) pendenciasDoS2220.push(respMonit.pendencia);
+
     // Sem <Signature>: o bloco que saia aqui tinha DigestValue e SignatureValue
     // de enfeite ("ICP-Brasil-A1-Signature-PrevSafe") e parecia assinatura.
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -4133,7 +4163,7 @@ ${examsXml}
           ${UFS_DO_CRM.has(ufCrmDoMedico) ? `<ufCRM>${ufCrmDoMedico}</ufCRM>` : '<!-- ufCRM omitido: UF do CRM do médico emitente não informada ou inválida -->'}
         </medico>
       </aso>
-${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
+${respMonit.xml}
     </exMedOcup>
   </evtMonit>
   ${COMENTARIO_SEM_ASSINATURA}
@@ -6887,17 +6917,18 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
   }, [acessoAResultadosDeExame, employees, logAudit]);
 
   const addCatRecord = useCallback((data: Omit<SSTCATRecord, 'id' | 'organization_id' | 'created_at'>): SSTCATRecord => {
-    const count = catRecords.length + 1;
-    const catNumber = `CAT-${new Date().getFullYear()}-${String(count).padStart(6, '0')}`;
+    // Sem numero fabricado: "CAT-AAAA-000001" local se confunde com o
+    // numero oficial da CAT. O numero e o do recibo do envio; ate la,
+    // vazio e a tela diz "sem numero oficial".
     const newCat: SSTCATRecord = {
       ...data,
       id: `cat-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       organization_id: organization.id,
-      cat_number: catNumber,
+      cat_number: String(data.cat_number || '').trim(),
       created_at: new Date().toISOString()
     };
     setCatRecords(prev => [newCat, ...prev]);
-    logAudit('CREATE_CAT' as any, 'CLIENT' as any, newCat.id, newCat.cat_number, { worker: newCat.worker_name, cid: newCat.cid_10 });
+    logAudit('CREATE_CAT' as any, 'CLIENT' as any, newCat.id, newCat.cat_number || newCat.id, { worker: newCat.worker_name, cid: newCat.cid_10 });
     return newCat;
   }, [organization.id, catRecords.length, logAudit]);
 
@@ -6930,7 +6961,7 @@ ${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
       organization_id: organization.id,
       client_id: cat.client_id,
       event_type: 'S-2210',
-      event_number: cat.cat_number,
+      event_number: cat.cat_number || cat.id,
       status: 'DRAFT',
       environment: 'PRODUCAO',
       is_rectification: false,

@@ -6,6 +6,7 @@ import { Estado } from '@/components/ui/CabecalhoDePagina';
 import { estadoDaCAT, estadoDoAfastamento } from '@/components/ui/estados';
 import { SSTCATRecord, SSTWorkAbsence } from '@/types';
 import { dataDeHoje, dataEmDias } from '@/lib/datas';
+import { prazoS2210 } from '@/lib/esocialPrazos';
 import { 
   AlertOctagon, 
   Plus, 
@@ -48,17 +49,22 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
 
   // CAT Modal
   const [isCatModalOpen, setIsCatModalOpen] = useState(false);
+  // Nenhum campo nasce preenchido com fato: tipo da CAT, tipo do acidente,
+  // local, tratamento, obito e afastamento sao declaracao com efeito
+  // previdenciario (Lei 8.213/91, art. 22). Antes vinham INICIAL/TIPICO/
+  // estabelecimento do empregador/ambulatorial/sem obito/0 dias escondidos
+  // - nem apareciam no formulario - e o primeiro trabalhador da lista.
   const [catForm, setCatForm] = useState<{
     employee_id: string;
-    cat_type: 'INICIAL' | 'REABERTURA' | 'COMUNICACAO_OBITO';
-    accident_type: 'TIPICO' | 'TRAJETO' | 'DOENCA_OCUPACIONAL';
+    cat_type: '' | 'INICIAL' | 'REABERTURA' | 'COMUNICACAO_OBITO';
+    accident_type: '' | 'TIPICO' | 'TRAJETO' | 'DOENCA_OCUPACIONAL';
     accident_date: string;
     accident_time: string;
     hours_worked_before_accident: string;
-    death_occurred: boolean;
+    death_occurred: '' | 'SIM' | 'NAO';
     death_date?: string;
-    police_report: boolean;
-    location_type: 'ESTABELECIMENTO_EMPREGADOR' | 'EMPRESA_TERCEIRA' | 'VIA_PUBLICA' | 'EMBARCACAO' | 'OUTROS';
+    police_report: '' | 'SIM' | 'NAO';
+    location_type: '' | 'ESTABELECIMENTO_EMPREGADOR' | 'EMPRESA_TERCEIRA' | 'VIA_PUBLICA' | 'EMBARCACAO' | 'OUTROS';
     location_description: string;
     body_part_code: string;
     body_part_name: string;
@@ -68,18 +74,20 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
     medical_crm: string;
     medical_uf: string;
     cid_10: string;
-    days_away: number;
-    treatment_type: 'AMBULATORIAL' | 'INTERNACAO';
+    days_away: string;
+    treatment_type: '' | 'AMBULATORIAL' | 'INTERNACAO';
+    copy_worker_date: string;
+    copy_union_date: string;
   }>({
-    employee_id: employees[0]?.id || '',
-    cat_type: 'INICIAL',
-    accident_type: 'TIPICO',
-    accident_date: todayISO(),
+    employee_id: '',
+    cat_type: '',
+    accident_type: '',
+    accident_date: '',
     accident_time: '',
     hours_worked_before_accident: '',
-    death_occurred: false,
-    police_report: false,
-    location_type: 'ESTABELECIMENTO_EMPREGADOR',
+    death_occurred: '',
+    police_report: '',
+    location_type: '',
     location_description: '',
     body_part_code: '',
     body_part_name: '',
@@ -89,8 +97,10 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
     medical_crm: '',
     medical_uf: '',
     cid_10: '',
-    days_away: 0,
-    treatment_type: 'AMBULATORIAL'
+    days_away: '',
+    treatment_type: '',
+    copy_worker_date: '',
+    copy_union_date: ''
   });
 
   // Absence Modal
@@ -160,11 +170,27 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
     e.preventDefault();
     const emp = employees.find(x => x.id === catForm.employee_id);
     if (!emp || !catForm.cid_10) return;
+    const faltando = [
+      !catForm.cat_type && 'tipo da CAT',
+      !catForm.accident_type && 'tipo do acidente',
+      !catForm.location_type && 'local do acidente',
+      !catForm.treatment_type && 'tipo de tratamento',
+      !catForm.death_occurred && 'se houve óbito',
+      !catForm.police_report && 'se houve boletim de ocorrência',
+      catForm.days_away === '' && 'dias de afastamento (0 se não houve)'
+    ].filter(Boolean);
+    if (faltando.length > 0) {
+      avisar(`CAT não registrada. Informe: ${faltando.join(', ')}. Nada disso é presumido.`, true);
+      return;
+    }
 
     const newCat = addCatRecord({
       client_id: emp.client_id,
       employee_id: emp.id,
-      cat_number: `CAT-${new Date().getFullYear()}-${String(catRecords.length + 1).padStart(6, '0')}`,
+      // Sem numero fabricado: o numero da CAT e o do recibo oficial. Vazio
+      // ate o envio ser registrado - "CAT-2026-000001" local se confunde
+      // com numero oficial.
+      cat_number: '',
       worker_name: emp.name,
       worker_cpf: emp.cpf,
       worker_registration: emp.registration_number,
@@ -173,15 +199,15 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
       // funcao declarada e o que caracteriza o acidente de trabalho.
       worker_cbo: emp.cbo || '',
       worker_role: emp.job_title || '',
-      cat_type: catForm.cat_type,
+      cat_type: catForm.cat_type as 'INICIAL' | 'REABERTURA' | 'COMUNICACAO_OBITO',
       accident_date: catForm.accident_date,
       accident_time: catForm.accident_time,
-      accident_type: catForm.accident_type,
+      accident_type: catForm.accident_type as 'TIPICO' | 'TRAJETO' | 'DOENCA_OCUPACIONAL',
       hours_worked_before_accident: catForm.hours_worked_before_accident,
-      death_occurred: catForm.death_occurred,
-      death_date: catForm.death_date,
-      police_report: catForm.police_report,
-      location_type: catForm.location_type,
+      death_occurred: catForm.death_occurred === 'SIM',
+      death_date: catForm.death_occurred === 'SIM' ? catForm.death_date : undefined,
+      police_report: catForm.police_report === 'SIM',
+      location_type: catForm.location_type as 'ESTABELECIMENTO_EMPREGADOR' | 'EMPRESA_TERCEIRA' | 'VIA_PUBLICA' | 'EMBARCACAO' | 'OUTROS',
       location_description: catForm.location_description,
       body_part_code: catForm.body_part_code,
       body_part_name: catForm.body_part_name,
@@ -191,8 +217,12 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
       medical_crm: catForm.medical_crm,
       medical_uf: catForm.medical_uf,
       cid_10: catForm.cid_10,
-      days_away: catForm.days_away,
-      treatment_type: catForm.treatment_type,
+      days_away: Number(catForm.days_away) || 0,
+      treatment_type: catForm.treatment_type as 'AMBULATORIAL' | 'INTERNACAO',
+      copies_delivered: {
+        worker: catForm.copy_worker_date || undefined,
+        union: catForm.copy_union_date || undefined
+      },
       // DRAFT: so fica pronta para envio depois de o S-2210 passar na conferencia.
       status: 'DRAFT'
     });
@@ -200,9 +230,9 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
     // A CAT recem-gravada vai junto: o estado ainda nao a tem.
     const { evento, pendencias } = generateS2210FromCat(newCat.id, newCat);
     if (evento) {
-      avisar(`CAT ${newCat.cat_number} registrada. S-2210 montado com os campos conferidos; não validado contra o XSD, não assinado e não transmitido.`);
+      avisar(`CAT registrada (sem número oficial até o envio). S-2210 montado com os campos conferidos; não validado contra o XSD, não assinado e não transmitido.`);
     } else {
-      avisar(`CAT ${newCat.cat_number} registrada. ${comPendencias('O S-2210', pendencias)}`, true);
+      avisar(`CAT registrada (sem número oficial até o envio). ${comPendencias('O S-2210', pendencias)}`, true);
     }
     setIsCatModalOpen(false);
   };
@@ -364,7 +394,7 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="px-2 py-0.5 bg-rose-500/10 border border-rose-500/30 text-rose-700 text-[11px] font-mono font-bold rounded">
-                        {cat.cat_number} • {cat.cat_type}
+                        {cat.receipt_number || cat.cat_number || 'Sem número oficial'} • {cat.cat_type}
                       </span>
                       <span className="px-2 py-0.5 bg-superficie-2 text-tinta text-[11px] rounded">
                         Acidente {cat.accident_type}
@@ -400,6 +430,39 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                     <span className="font-mono text-rose-700 font-bold">{cat.cid_10}</span>
                   </div>
                 </div>
+
+                {/* Prazo legal e copias: art. 22 da Lei 8.213/91. O prazo e
+                    calculado da data do acidente (1o dia util seguinte;
+                    obito, imediato) e as copias nao registradas aparecem
+                    como pendencia - nunca como entregues. */}
+                {(() => {
+                  const prazo = prazoS2210(cat.accident_date, todayISO(), !!cat.death_occurred);
+                  const copias: Array<[string, string | undefined]> = [
+                    ['INSS (envio)', cat.copies_delivered?.inss || (cat.status === 'TRANSMITTED' ? cat.receipt_number : undefined)],
+                    ['Trabalhador/dependentes', cat.copies_delivered?.worker],
+                    ['Sindicato', cat.copies_delivered?.union],
+                    ['Empresa', cat.copies_delivered?.company]
+                  ];
+                  const pendentes = copias.filter(([, d]) => !d).map(([r]) => r);
+                  return (
+                    <div className="text-xs bg-fundo p-3 rounded-lg border border-borda space-y-1">
+                      {prazo && cat.status !== 'TRANSMITTED' && (
+                        <p className={prazo.situacao === 'VENCIDO' || prazo.situacao === 'IMEDIATO' ? 'text-rose-700 font-bold' : 'text-tinta'}>
+                          Prazo da CAT: {prazo.descricao} (limite {prazo.dataLimite})
+                          {prazo.situacao === 'VENCIDO' ? ` — vencido há ${Math.abs(prazo.diasRestantes)} dia(s)` : ''}
+                        </p>
+                      )}
+                      <p className="text-tinta-2">
+                        Cópias: {copias.map(([r, d]) => `${r}: ${d || 'não registrada'}`).join(' • ')}
+                      </p>
+                      {pendentes.length > 0 && (
+                        <p className="text-amber-700 font-semibold">
+                          Pendente registrar entrega: {pendentes.join(', ')} (art. 22, § 1º, Lei 8.213/91).
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div className="flex items-center justify-between pt-2 border-t border-borda text-xs">
                   <span className="text-tinta-2">
@@ -511,10 +574,12 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                 <div>
                   <label className="block text-tinta-2 font-semibold mb-1">Colaborador Acidentado</label>
                   <select
+                    required
                     value={catForm.employee_id}
                     onChange={(e) => setCatForm({ ...catForm, employee_id: e.target.value })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
                   >
+                    <option value="">Selecione o colaborador</option>
                     {clientEmployees.map(emp => (
                       <option key={emp.id} value={emp.id}>{emp.name} (CPF: {emp.cpf})</option>
                     ))}
@@ -523,10 +588,12 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                 <div>
                   <label className="block text-tinta-2 font-semibold mb-1">Tipo de Acidente (eSocial)</label>
                   <select
+                    required
                     value={catForm.accident_type}
                     onChange={(e) => setCatForm({ ...catForm, accident_type: e.target.value as any })}
                     className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
                   >
+                    <option value="">Selecione o tipo</option>
                     <option value="TIPICO">1 - Típico (No local de trabalho)</option>
                     <option value="TRAJETO">2 - De Trajeto (Ida/Volta)</option>
                     <option value="DOENCA_OCUPACIONAL">3 - Doença Ocupacional</option>
@@ -615,8 +682,11 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                   <label className="block text-tinta-2 font-semibold mb-1">Dias de Afastamento</label>
                   <input
                     type="number"
+                    min="0"
+                    required
+                    placeholder="0 se não houve"
                     value={catForm.days_away}
-                    onChange={(e) => setCatForm({ ...catForm, days_away: Number(e.target.value) })}
+                    onChange={(e) => setCatForm({ ...catForm, days_away: e.target.value })}
                     className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
                   />
                 </div>
@@ -652,6 +722,91 @@ export const CatAndAbsenceTab: React.FC<CatAndAbsenceTabProps> = ({ selectedClie
                       className="w-1/3 bg-fundo border border-borda rounded-lg px-1 py-2 text-tinta font-mono text-center"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Campos que antes iam escondidos com padrao: tipo da CAT,
+                  local, tratamento, obito e boletim sao declaracao, nao
+                  preenchimento automatico. */}
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-tinta-2 font-semibold mb-1">Tipo da CAT</label>
+                  <select required value={catForm.cat_type}
+                    onChange={(e) => setCatForm({ ...catForm, cat_type: e.target.value as any })}
+                    className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta">
+                    <option value="">Selecione</option>
+                    <option value="INICIAL">Inicial</option>
+                    <option value="REABERTURA">Reabertura</option>
+                    <option value="COMUNICACAO_OBITO">Comunicação de óbito</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-tinta-2 font-semibold mb-1">Local do acidente</label>
+                  <select required value={catForm.location_type}
+                    onChange={(e) => setCatForm({ ...catForm, location_type: e.target.value as any })}
+                    className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta">
+                    <option value="">Selecione</option>
+                    <option value="ESTABELECIMENTO_EMPREGADOR">Estabelecimento do empregador</option>
+                    <option value="EMPRESA_TERCEIRA">Empresa terceira</option>
+                    <option value="VIA_PUBLICA">Via pública</option>
+                    <option value="EMBARCACAO">Embarcação</option>
+                    <option value="OUTROS">Outros</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-tinta-2 font-semibold mb-1">Tratamento</label>
+                  <select required value={catForm.treatment_type}
+                    onChange={(e) => setCatForm({ ...catForm, treatment_type: e.target.value as any })}
+                    className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta">
+                    <option value="">Selecione</option>
+                    <option value="AMBULATORIAL">Ambulatorial</option>
+                    <option value="INTERNACAO">Internação</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-tinta-2 font-semibold mb-1">Houve óbito?</label>
+                  <select required value={catForm.death_occurred}
+                    onChange={(e) => setCatForm({ ...catForm, death_occurred: e.target.value as any })}
+                    className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta">
+                    <option value="">Selecione</option>
+                    <option value="NAO">Não</option>
+                    <option value="SIM">Sim — comunicação imediata</option>
+                  </select>
+                </div>
+                {catForm.death_occurred === 'SIM' && (
+                  <div>
+                    <label className="block text-tinta-2 font-semibold mb-1">Data do óbito</label>
+                    <input type="date" required value={catForm.death_date || ''}
+                      onChange={(e) => setCatForm({ ...catForm, death_date: e.target.value })}
+                      className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta" />
+                  </div>
+                )}
+                <div>
+                  <label className="block text-tinta-2 font-semibold mb-1">Boletim de ocorrência?</label>
+                  <select required value={catForm.police_report}
+                    onChange={(e) => setCatForm({ ...catForm, police_report: e.target.value as any })}
+                    className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta">
+                    <option value="">Selecione</option>
+                    <option value="NAO">Não</option>
+                    <option value="SIM">Sim</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Copias do art. 22, § 1º: data so se ja entregues. Em branco
+                  fica pendencia no cartao, nunca "entregue". */}
+              <div className="grid grid-cols-2 gap-3 bg-fundo p-3 rounded-lg border border-borda">
+                <div>
+                  <label className="block text-tinta-2 font-semibold mb-1">Cópia ao trabalhador/dependentes entregue em</label>
+                  <input type="date" value={catForm.copy_worker_date}
+                    onChange={(e) => setCatForm({ ...catForm, copy_worker_date: e.target.value })}
+                    className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta" />
+                </div>
+                <div>
+                  <label className="block text-tinta-2 font-semibold mb-1">Cópia ao sindicato entregue em</label>
+                  <input type="date" value={catForm.copy_union_date}
+                    onChange={(e) => setCatForm({ ...catForm, copy_union_date: e.target.value })}
+                    className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta" />
                 </div>
               </div>
 

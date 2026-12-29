@@ -41,6 +41,7 @@ import {
 import { PcmsoPendencias } from './PcmsoResumo';
 import { PcmsoConteudoSetorial } from './PcmsoConteudoSetorial';
 import { procedimentoVedado, PROCEDIMENTOS_QUE_EXIGEM_JUSTIFICATIVA, exigenciasSetoriais } from '@/lib/pcmso';
+import { exportASODocumentPdf, exportPPPPapelPdf } from '@/lib/pdfExportService';
 
 interface ExamPCMSOTabProps {
   selectedClientId: string;
@@ -57,6 +58,7 @@ type ExameNoFormulario = EmployeeExamRecord & { result?: ResultadoDeExame | ''; 
 
 export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) => {
   const {
+    organization,
     clients,
     environmentalRisks,
     trainingRequirements,
@@ -792,6 +794,46 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
             },
           ]}
           acoes={[
+            {
+              // ASO em si (NR-07, 7.5.19.1): sai do ultimo registro; sem
+              // resultado do medico, o gerador emite MINUTA, nunca APTO.
+              rotulo: 'Emitir ASO (PDF)',
+              icone: FileCheck2,
+              aoClicar: (emp) => {
+                const cliente = clients.find((c) => c.id === selectedClientId);
+                const ultimoAso = emp.aso_history?.[0];
+                if (!cliente || !ultimoAso) {
+                  alert('Sem ASO registrado para este trabalhador: registre o exame antes de emitir o atestado.');
+                  return;
+                }
+                const grupos = emp.ghe_ids?.length ? emp.ghe_ids : (emp.ghe_id ? [emp.ghe_id] : []);
+                exportASODocumentPdf({
+                  client: cliente,
+                  organization,
+                  employee: emp,
+                  aso: ultimoAso,
+                  risks: environmentalRisks.filter((r) => grupos.includes(r.ghe_id) && r.status !== 'INACTIVE')
+                });
+              },
+            },
+            {
+              // PPP papel cobre so o periodo anterior a 01/01/2023; dai em
+              // diante e eletronico, via S-2240.
+              rotulo: 'PPP pré-2023 (PDF)',
+              icone: FileCheck2,
+              aoClicar: (emp) => {
+                const cliente = clients.find((c) => c.id === selectedClientId);
+                if (!cliente) return;
+                const grupos = emp.ghe_ids?.length ? emp.ghe_ids : (emp.ghe_id ? [emp.ghe_id] : []);
+                exportPPPPapelPdf({
+                  client: cliente,
+                  organization,
+                  employee: emp,
+                  risks: environmentalRisks.filter((r) => grupos.includes(r.ghe_id)),
+                  ghes
+                });
+              },
+            },
             {
               rotulo: 'Novo ASO S-2220',
               icone: Stethoscope,

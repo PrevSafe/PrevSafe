@@ -481,6 +481,23 @@ export interface ErgonomicAssessment {
   /** Data do relatorio de AET, quando realizada (guarda de 20 anos, 17.3.7). */
   aet_report_date?: string;
   aet_report_reference?: string;
+  /**
+   * Etapas da AET registradas (NR-17, item 17.3.3): demanda, analise da
+   * atividade/situacao, metodos, diagnostico, recomendacoes e
+   * validacao/restituicao com os trabalhadores. E registro estruturado do
+   * que foi feito - nao substitui o relatorio, que continua identificado
+   * em aet_report_reference e guardado por 20 anos (17.3.7). Etapa vazia =
+   * nao registrada, e sai como pendencia quando a AET e devida.
+   */
+  aet?: {
+    demand?: string;
+    activity_analysis?: string;
+    methods?: string;
+    diagnosis?: string;
+    recommendations?: string;
+    validation?: string;
+    responsible?: string;
+  };
 
   /**
    * Fotografias da situacao de trabalho. As regras - hash, legenda, troca e
@@ -2485,6 +2502,19 @@ export interface SSTCATRecord {
   days_away: number;
   caused_absence?: boolean;
   treatment_type: 'AMBULATORIAL' | 'INTERNACAO';
+
+  /**
+   * Copias da CAT entregues, com a data de cada entrega (Lei 8.213/91,
+   * art. 22, § 1º: copia ao acidentado/dependentes e ao sindicato; a
+   * comunicacao ao INSS e o proprio envio). Vazio = nao registrado, e a
+   * tela cobra como pendencia - nunca presume entregue.
+   */
+  copies_delivered?: {
+    inss?: string;
+    worker?: string;
+    union?: string;
+    company?: string;
+  };
 
   // Status & eSocial Protocol
   status: 'DRAFT' | 'READY_TO_SEND' | 'TRANSMITTED' | 'REJECTED';
