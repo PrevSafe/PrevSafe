@@ -31,6 +31,11 @@ export const PAPEIS_COM_COLECOES_DE_SAUDE = ['ADMIN', 'GESTOR', 'SAUDE'] as cons
 /** Mesma lista de public.prevsafe_colecao_de_saude (migracao 20260921000000). */
 export const COLECOES_DE_SAUDE = ['examProtocols', 'workAbsences', 'catRecords'] as const;
 
+/** Catalogo de exames (075) fica FORA das listas acima de proposito: e
+ * configuracao tecnica (periodicidade e tipos ADM/DEM/RET/PER/MRO), nao
+ * resultado clinico nem protocolo de cliente. Como o catalogo de riscos,
+ * a equipe grava TUDO e a conta de cliente, NADA (nao esta no portal). */
+
 /** Resultado de exame, observacao clinica e restricao do ASO. */
 export const COLECAO_DE_RESULTADOS_DE_EXAME = 'examResults';
 

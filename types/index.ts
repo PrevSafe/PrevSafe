@@ -2421,6 +2421,44 @@ export interface PgrActionPlanItem {
   updated_at: string;
 }
 
+// 48.2 Catalogo de exames (tela 075) - cadastro-mestre de padroes de exame
+export type ExamTrigger = 'ADMISSIONAL' | 'PERIODICO' | 'RETORNO_TRABALHO' | 'MUDANCA_RISCO' | 'DEMISSIONAL';
+export type ExamMandatoryStandard = 'NR-07' | 'NR-11' | 'NR-15' | 'NR-35' | 'NR-33' | 'NR-10' | 'CRITERIO_MEDICO';
+
+/**
+ * Padrao de exame definido pela equipe: periodicidade e tipos (ADM, DEM,
+ * RET, PER, MRO) que servem de ponto de partida ao criar um protocolo na
+ * matriz do PCMSO (aba 220). NAO e resultado clinico nem protocolo de um
+ * cliente/GHE: o protocolo continua sendo o snapshot por GHE, e editar o
+ * catalogo depois nao altera protocolo ja criado (mesmo padrao do catalogo
+ * de riscos, tela 070).
+ *
+ * O catalogo nasce VAZIO: nenhum item de sistema e inventado no codigo.
+ * Itens entram pela tela ou pela importacao do que ja existe (protocolos da
+ * matriz e exames sugeridos do catalogo de riscos).
+ */
+export interface ExamCatalogItem {
+  id: string;
+  organization_id?: string;
+  /** Nome de exibicao, ajustavel pela equipe (pode diferir do nome oficial da Tabela 27). */
+  name: string;
+  /** Codigo da Tabela 27 do eSocial. Opcional; preenchido, tem de existir na tabela. */
+  exam_code_table_27?: string;
+  /** Periodicidade em meses. null = conforme o PCMSO, sem periodicidade fixa definida aqui. */
+  periodicity_months: number | null;
+  triggers: ExamTrigger[];
+  mandatory_by_standard?: ExamMandatoryStandard;
+  preparation_instructions?: string;
+  technical_justification?: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  /** Sempre falso/ausente hoje: nao ha item de sistema. Fica para o dia em que houver. */
+  is_system_default?: boolean;
+  /** De onde o item veio: cadastro manual ou importacao do que ja existia. */
+  origin?: 'MANUAL' | 'IMPORTADO_PROTOCOLO' | 'IMPORTADO_CATALOGO_RISCOS';
+  created_at: string;
+  updated_at: string;
+}
+
 // 49. Occupational Exam Protocol (PCMSO / NR-07 / eSocial S-2220)
 export interface SSTExamProtocol {
   id: string;

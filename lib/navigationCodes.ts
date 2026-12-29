@@ -165,6 +165,15 @@ export const NAVIGATION_CODES: NavigationCodeItem[] = [
     badge: 'Tabela 24'
   },
   {
+    code: '075',
+    aliases: ['75', 'catalogo-exames', 'exames-catalogo'],
+    viewId: 'exam-catalog',
+    title: 'Catálogo de exames',
+    category: 'ENGENHARIA SST',
+    description: 'Padrões de exame do PCMSO: periodicidade e tipos ADM, DEM, RET, PER e MRO',
+    badge: 'Tabela 27'
+  },
+  {
     code: '080',
     aliases: ['80', 'documentos', 'laudos'],
     viewId: 'documents',

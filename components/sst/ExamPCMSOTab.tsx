@@ -41,6 +41,7 @@ import {
 import { PcmsoPendencias } from './PcmsoResumo';
 import { PcmsoConteudoSetorial } from './PcmsoConteudoSetorial';
 import { procedimentoVedado, PROCEDIMENTOS_QUE_EXIGEM_JUSTIFICATIVA, exigenciasSetoriais } from '@/lib/pcmso';
+import { SIGLA_DO_TIPO, triggersCanonicos } from '@/lib/catalogoDeExames';
 import { exportASODocumentPdf, exportPPPPapelPdf } from '@/lib/pdfExportService';
 
 interface ExamPCMSOTabProps {
@@ -64,6 +65,7 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
     trainingRequirements,
     hierarchyJobs,
     examProtocols,
+    examCatalog,
     ghes,
     employees,
     addExamProtocol,
@@ -103,6 +105,10 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
     technical_justification: '',
     interpretation_criteria: ''
   });
+
+  /** Item do catalogo de exames (075) escolhido para pre-preencher o protocolo novo. */
+  const [catalogoEscolhidoId, setCatalogoEscolhidoId] = useState('');
+  const [avisoDoCatalogo, setAvisoDoCatalogo] = useState<string | null>(null);
 
   // Apply ASO Modal
   const [isAsoModalOpen, setIsAsoModalOpen] = useState(false);
@@ -222,7 +228,46 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
         interpretation_criteria: ''
       });
     }
+    setCatalogoEscolhidoId('');
+    setAvisoDoCatalogo(null);
     setIsProtocolModalOpen(true);
+  };
+
+  /**
+   * Pre-preenche o protocolo NOVO a partir de um padrao do catalogo de
+   * exames (075): copia codigo/nome/periodicidade/norma/preparo/justificativa
+   * e os tipos (triggers). Os tipos nao sao editaveis neste modal hoje, entao
+   * os do catalogo sao os que serao gravados - eles aparecem no formulario
+   * para conferencia. Editar o catalogo depois nao altera este protocolo:
+   * e copia (snapshot), como o catalogo de riscos no inventario.
+   * Periodicidade "conforme o PCMSO" (null) nao vira numero inventado: o
+   * campo mantem o valor atual e o aviso pede a definicao para este GHE.
+   */
+  const preencherDoCatalogo = (itemId: string) => {
+    setCatalogoEscolhidoId(itemId);
+    const item = examCatalog.find((i) => i.id === itemId && i.status !== 'INACTIVE');
+    if (!item) {
+      setAvisoDoCatalogo(null);
+      return;
+    }
+    const avisos: string[] = [];
+    if (!item.exam_code_table_27) {
+      avisos.push('Este padrão não tem código da Tabela 27: escolha o procedimento abaixo para o protocolo poder ser salvo.');
+    }
+    if (!item.periodicity_months) {
+      avisos.push('No catálogo a periodicidade é "conforme o PCMSO": defina a periodicidade deste protocolo no campo abaixo.');
+    }
+    setAvisoDoCatalogo(avisos.length > 0 ? avisos.join(' ') : null);
+    setProtocolForm((atual) => ({
+      ...atual,
+      exam_name: item.name,
+      exam_code_table_27: item.exam_code_table_27 ?? '',
+      periodicity_months: item.periodicity_months ?? atual.periodicity_months,
+      triggers: triggersCanonicos(item.triggers).length > 0 ? triggersCanonicos(item.triggers) : atual.triggers,
+      mandatory_by_standard: item.mandatory_by_standard ?? atual.mandatory_by_standard,
+      preparation_instructions: item.preparation_instructions ?? '',
+      technical_justification: item.technical_justification ?? '',
+    }));
   };
 
   const handleSaveProtocol = (e: React.FormEvent) => {
@@ -867,6 +912,33 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
             </div>
 
             <form onSubmit={handleSaveProtocol} className="space-y-4 text-xs">
+              {!editingProtocol && examCatalog.some((i) => i.status !== 'INACTIVE') && (
+                <div>
+                  <label className="block text-tinta-2 font-semibold mb-1">
+                    Preencher a partir do catálogo de exames (075)
+                  </label>
+                  <select
+                    value={catalogoEscolhidoId}
+                    onChange={(e) => preencherDoCatalogo(e.target.value)}
+                    className="w-full bg-fundo border border-borda rounded-lg px-3 py-2 text-tinta focus:outline-none focus:border-teal-500"
+                  >
+                    <option value="">Não usar o catálogo (preencher manualmente)</option>
+                    {examCatalog
+                      .filter((i) => i.status !== 'INACTIVE')
+                      .slice()
+                      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.exam_code_table_27 ? `${item.exam_code_table_27} · ` : ''}{item.name}
+                          {item.periodicity_months ? ` · a cada ${item.periodicity_months} meses` : ' · conforme o PCMSO'}
+                        </option>
+                      ))}
+                  </select>
+                  {avisoDoCatalogo && (
+                    <p className="mt-1 text-[11px] text-amber-700">{avisoDoCatalogo}</p>
+                  )}
+                </div>
+              )}
               <div>
                 <label className="block text-tinta-2 font-semibold mb-1">GHE / Grupo de Exposição Aplicável</label>
                 {clientGhes.length === 0 ? (
@@ -943,6 +1015,19 @@ export const ExamPCMSOTab: React.FC<ExamPCMSOTabProps> = ({ selectedClientId }) 
                     <option value="CRITERIO_MEDICO">A critério do médico (subitem 7.5.18: exige justificativa)</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-tinta-2 font-semibold mb-1">Tipos deste protocolo</label>
+                <p className="text-[11px] text-tinta-2">
+                  {triggersCanonicos(protocolForm.triggers).length > 0
+                    ? triggersCanonicos(protocolForm.triggers).map((t) => SIGLA_DO_TIPO[t]).join(' · ')
+                    : 'Nenhum tipo definido'}
+                  {' '}(ADM admissional, PER periódico, RET retorno ao trabalho, MRO mudança de
+                  risco, DEM demissional). Os tipos vêm do padrão escolhido ou do protocolo
+                  copiado; este formulário não os edita — para mudar o padrão, use o catálogo de
+                  exames (075) antes de criar o protocolo.
+                </p>
               </div>
 
               <div>

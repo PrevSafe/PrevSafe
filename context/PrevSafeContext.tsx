@@ -101,6 +101,7 @@ import {
   CipaMeetingRecord,
   CipaVoteVerificationMethod,
   OccupationalRiskCatalogItem,
+  ExamCatalogItem,
   PgrActionPlanItem
 } from '@/types';
 
@@ -794,6 +795,13 @@ interface PrevSafeContextType {
 
   // Occupational Risks Catalog (Tabela 24 eSocial) & Global Application Assistants
   occupationalRisksCatalog: OccupationalRiskCatalogItem[];
+  // Catalogo de exames (075): padroes de periodicidade/tipos. Nasce vazio.
+  examCatalog: ExamCatalogItem[];
+  addExamCatalogItem: (data: Omit<ExamCatalogItem, 'id' | 'created_at' | 'updated_at'>) => ExamCatalogItem;
+  updateExamCatalogItem: (id: string, updates: Partial<ExamCatalogItem>) => void;
+  deleteExamCatalogItem: (id: string) => void;
+  /** Importacao em lote do que ja existe (matriz + catalogo de riscos). */
+  importExamCatalogItems: (items: Array<Omit<ExamCatalogItem, 'id' | 'created_at' | 'updated_at'>>) => ExamCatalogItem[];
   addOccupationalRiskCatalogItem: (data: Omit<OccupationalRiskCatalogItem, 'id' | 'created_at' | 'updated_at'>) => OccupationalRiskCatalogItem;
   updateOccupationalRiskCatalogItem: (id: string, updates: Partial<OccupationalRiskCatalogItem>) => void;
   deleteOccupationalRiskCatalogItem: (id: string) => void;
@@ -1125,6 +1133,8 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   const [ergonomicAssessments, setErgonomicAssessments] = useState<ErgonomicAssessment[]>([]);
   const [pgrActionPlan, setPgrActionPlan] = useState<PgrActionPlanItem[]>([]);
   const [occupationalRisksCatalog, setOccupationalRisksCatalog] = useState<OccupationalRiskCatalogItem[]>(INITIAL_OCCUPATIONAL_RISKS_CATALOG);
+  // Nasce vazio de proposito: nenhum exame padrao inventado no codigo.
+  const [examCatalog, setExamCatalog] = useState<ExamCatalogItem[]>([]);
 
   // Estado da sincronizacao com o Supabase, exposto na barra superior.
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('IDLE');
@@ -1251,6 +1261,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       list<OccupationalRiskCatalogItem>(parsed.occupationalRisksCatalog, INITIAL_OCCUPATIONAL_RISKS_CATALOG, 'occupationalRisksCatalog'),
       RISCOS_DA_LISTAGEM
     ));
+    apply(setExamCatalog, list(parsed.examCatalog, []));
   }, []);
 
   const readLocalCache = useCallback((authUserId: string, organizationId: string): any | null => {
@@ -1316,6 +1327,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     sstSignatures,
     cipaProcesses,
     occupationalRisksCatalog,
+    examCatalog,
     contractedOrganizations,
     technicalProfessionals,
     technicalResponsibilities,
@@ -1370,6 +1382,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     sstSignatures,
     cipaProcesses,
     occupationalRisksCatalog,
+    examCatalog,
     contractedOrganizations,
     technicalProfessionals,
     technicalResponsibilities,
@@ -6638,6 +6651,64 @@ ${respMonit.xml}
     logAudit('DELETE_ESTABLISHMENT_SECTOR' as any, 'CLIENT' as any, id, 'Risco removido do catálogo');
   }, [occupationalRisksCatalog, logAudit]);
 
+  // ==========================================
+  // Catalogo de exames (075) - padroes de periodicidade e tipos
+  // ==========================================
+  const addExamCatalogItem = useCallback((data: Omit<ExamCatalogItem, 'id' | 'created_at' | 'updated_at'>): ExamCatalogItem => {
+    const now = new Date().toISOString();
+    const newItem: ExamCatalogItem = {
+      ...data,
+      id: `exam-cat-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      organization_id: data.organization_id || organization.id,
+      origin: data.origin || 'MANUAL',
+      created_at: now,
+      updated_at: now
+    };
+    setExamCatalog(prev => [newItem, ...prev]);
+    logAudit('CREATE_ESTABLISHMENT_SECTOR' as any, 'CLIENT' as any, newItem.id, `Novo exame no catálogo: ${newItem.name}`, { code_27: newItem.exam_code_table_27, periodicity_months: newItem.periodicity_months, triggers: newItem.triggers });
+    return newItem;
+  }, [organization.id, logAudit]);
+
+  const updateExamCatalogItem = useCallback((id: string, updates: Partial<ExamCatalogItem>) => {
+    // Id e origem nao mudam pela edicao. Desativar/reativar passa por aqui.
+    const { id: _id, origin: _origin, created_at: _created, ...resto } = updates as Partial<ExamCatalogItem>;
+    setExamCatalog(prev => prev.map(item => item.id === id ? { ...item, ...resto, updated_at: new Date().toISOString() } : item));
+    const soStatus = Object.keys(updates).length === 1 && !!updates.status;
+    logAudit('UPDATE_ESTABLISHMENT_SECTOR' as any, 'CLIENT' as any, id,
+      soStatus
+        ? (updates.status === 'INACTIVE' ? 'Exame desativado no catálogo' : 'Exame reativado no catálogo')
+        : updates.name ? `Exame atualizado: ${updates.name}` : 'Exame do catálogo atualizado',
+      updates);
+  }, [logAudit]);
+
+  /**
+   * Exclusao fisica no estado; no Supabase vira deleted_at (exclusao logica
+   * da linha), como nas demais colecoes sincronizadas. Nao ha item do
+   * sistema para proteger: o catalogo nasce vazio.
+   */
+  const deleteExamCatalogItem = useCallback((id: string) => {
+    const alvo = examCatalog.find(item => item.id === id);
+    setExamCatalog(prev => prev.filter(item => item.id !== id));
+    logAudit('DELETE_ESTABLISHMENT_SECTOR' as any, 'CLIENT' as any, id,
+      alvo ? `Exame removido do catálogo: ${alvo.name}` : 'Exame removido do catálogo');
+  }, [examCatalog, logAudit]);
+
+  const importExamCatalogItems = useCallback((items: Array<Omit<ExamCatalogItem, 'id' | 'created_at' | 'updated_at'>>): ExamCatalogItem[] => {
+    const now = new Date().toISOString();
+    const novos: ExamCatalogItem[] = items.map((data, i) => ({
+      ...data,
+      id: `exam-cat-${Date.now()}-${i}-${Math.random().toString(36).substring(2, 6)}`,
+      organization_id: data.organization_id || organization.id,
+      created_at: now,
+      updated_at: now
+    }));
+    if (novos.length > 0) setExamCatalog(prev => [...novos, ...prev]);
+    logAudit('CREATE_ESTABLISHMENT_SECTOR' as any, 'CLIENT' as any, 'exam-catalog-import',
+      `Importação para o catálogo de exames: ${novos.length} exame(s) criado(s) a partir do que já existia`,
+      { created: novos.length, names: novos.map(n => n.name) });
+    return novos;
+  }, [organization.id, logAudit]);
+
   /**
    * Os itens do sistema voltam a versao do codigo; os criados pelo usuario
    * ficam (lib/catalogoDeRiscos.ts). Trocava o catalogo inteiro pelo inicial,
@@ -8996,6 +9067,7 @@ ${respMonit.xml}
     environmentalRisks,
     examProtocols,
     occupationalRisksCatalog,
+    examCatalog,
     employees,
     catRecords,
     workAbsences,
@@ -9016,6 +9088,10 @@ ${respMonit.xml}
     addExamProtocol,
     updateExamProtocol,
     deleteExamProtocol,
+    addExamCatalogItem,
+    updateExamCatalogItem,
+    deleteExamCatalogItem,
+    importExamCatalogItems,
     addOccupationalRiskCatalogItem,
     updateOccupationalRiskCatalogItem,
     deleteOccupationalRiskCatalogItem,
@@ -9172,6 +9248,7 @@ ${respMonit.xml}
     environmentalRisks,
     examProtocols,
     occupationalRisksCatalog,
+    examCatalog,
     employees,
     catRecords,
     workAbsences,
@@ -9335,6 +9412,10 @@ ${respMonit.xml}
     addExamProtocol,
     updateExamProtocol,
     deleteExamProtocol,
+    addExamCatalogItem,
+    updateExamCatalogItem,
+    deleteExamCatalogItem,
+    importExamCatalogItems,
     addOccupationalRiskCatalogItem,
     updateOccupationalRiskCatalogItem,
     deleteOccupationalRiskCatalogItem,
