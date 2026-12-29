@@ -711,6 +711,21 @@ interface PrevSafeContextType {
     discount?: number;
     notes?: string;
   }) => void;
+  /**
+   * Correcao controlada de baixa (recebimento/pagamento ja liquidado).
+   * So ADMIN ou FINANCEIRO (papel real da conta); a tela exige step-up
+   * (senha ou codigo 2FA) antes de chamar. Registra antes/depois e motivo
+   * na auditoria e no historico do titulo. Retorna false sem alterar nada
+   * quando papel, titulo, organizacao, status ou dados nao conferem.
+   */
+  corrigirBaixaFinanceira: (id: string, correcao: {
+    payment_date: string;
+    payment_method?: FinancialPaymentMethod;
+    amount: number;
+    discount?: number;
+    fine_interest?: number;
+    reason: string;
+  }) => boolean;
   markTransactionAsPaidOrReceived: (id: string, options?: {
     payment_date?: string;
     payment_method?: FinancialPaymentMethod;
@@ -5722,6 +5737,80 @@ ${respMonit.xml}
     logAudit('FINANCIAL_TRANSACTION_SETTLED' as any, 'FINANCIAL_TRANSACTION' as any, id, 'Baixa/Liquidação', options);
   }, [logAudit]);
 
+
+  const corrigirBaixaFinanceira = useCallback((id: string, correcao: {
+    payment_date: string;
+    payment_method?: FinancialPaymentMethod;
+    amount: number;
+    discount?: number;
+    fine_interest?: number;
+    reason: string;
+  }): boolean => {
+    // Papel real do vinculo (prevsafe_members), nao o papel simulado da tela.
+    const papelReal = String(papelDaConta || '').trim().toUpperCase();
+    if (papelReal !== 'ADMIN' && papelReal !== 'FINANCEIRO') return false;
+    const tx = transactions.find(t => t.id === id);
+    if (!tx || tx.organization_id !== organization.id || tx.status !== 'PAID') return false;
+    const motivo = correcao.reason?.trim();
+    if (!motivo) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(correcao.payment_date || '')) return false;
+    if (correcao.payment_date > dataDeHoje()) return false;
+    const amount = Number(correcao.amount);
+    const discount = Number(correcao.discount) || 0;
+    const fine_interest = Number(correcao.fine_interest) || 0;
+    if (!Number.isFinite(amount) || amount <= 0 || discount < 0 || fine_interest < 0) return false;
+    const final_amount = amount - discount + fine_interest;
+    if (final_amount < 0) return false;
+
+    const antes = {
+      payment_date: tx.payment_date,
+      payment_method: tx.payment_method,
+      amount: tx.amount,
+      discount: tx.discount,
+      fine_interest: tx.fine_interest,
+      final_amount: tx.final_amount
+    };
+    const depois = {
+      payment_date: correcao.payment_date,
+      payment_method: correcao.payment_method || tx.payment_method,
+      amount,
+      discount,
+      fine_interest,
+      final_amount
+    };
+    const agora = new Date().toISOString();
+    setTransactions(prev => prev.map(t => t.id !== id ? t : {
+      ...t,
+      payment_date: depois.payment_date,
+      payment_method: depois.payment_method,
+      amount,
+      discount,
+      fine_interest,
+      final_amount,
+      settlement_corrections: [
+        ...(t.settlement_corrections || []),
+        {
+          corrected_at: agora,
+          corrected_by: currentProfile.full_name,
+          corrected_by_role: papelReal,
+          reason: motivo,
+          before: antes,
+          after: depois
+        }
+      ],
+      updated_at: agora
+    }));
+    logAudit(
+      'FINANCIAL_TRANSACTION_UPDATED' as any,
+      'FINANCIAL_TRANSACTION' as any,
+      id,
+      `Correcao de ${tx.type === 'RECEIVABLE' ? 'recebimento' : 'pagamento'}: ${tx.title}`,
+      { ...depois, reason: motivo },
+      antes
+    );
+    return true;
+  }, [papelDaConta, transactions, organization.id, currentProfile.full_name, logAudit]);
+
   const markTransactionAsPaidOrReceived = useCallback((
     id: string,
     options?: {
@@ -9172,6 +9261,7 @@ ${respMonit.xml}
     updateTransaction,
     deleteTransaction,
     settleTransaction,
+    corrigirBaixaFinanceira,
     markTransactionAsPaidOrReceived,
     reconcileTransaction,
     unreconcileTransaction,
@@ -9513,6 +9603,7 @@ ${respMonit.xml}
     updateTransaction,
     deleteTransaction,
     settleTransaction,
+    corrigirBaixaFinanceira,
     markTransactionAsPaidOrReceived,
     reconcileTransaction,
     unreconcileTransaction,

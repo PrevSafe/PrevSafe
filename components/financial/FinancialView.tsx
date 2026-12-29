@@ -73,6 +73,7 @@ import { DueSoonAlertsTab } from './DueSoonAlertsTab';
 import { FinancialReconciliationModal } from './FinancialReconciliationModal';
 import { FinancialReminderModal } from './FinancialReminderModal';
 import { dataDeHoje } from '@/lib/datas';
+import { contaTemTotpVerificado, verificarStepUp } from '@/lib/segurancaConta';
 
 interface FinancialViewProps {
   onNavigate?: (view: string) => void;
@@ -86,6 +87,8 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
     updateTransaction, 
     deleteTransaction, 
     settleTransaction,
+    corrigirBaixaFinanceira,
+    papelDaConta,
     markTransactionAsPaidOrReceived,
     reconcileTransaction,
     unreconcileTransaction,
@@ -118,6 +121,19 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
   const [selectedTxForReconciliation, setSelectedTxForReconciliation] = useState<FinancialTransaction | null>(null);
   const [selectedTxForReminder, setSelectedTxForReminder] = useState<FinancialTransaction | null>(null);
   const [editingTx, setEditingTx] = useState<FinancialTransaction | null>(null);
+  // Correcao controlada de baixa: so ADMIN/FINANCEIRO, com step-up.
+  const podeCorrigirBaixa = ['ADMIN', 'FINANCEIRO'].includes(String(papelDaConta || '').trim().toUpperCase());
+  const [correctionTx, setCorrectionTx] = useState<FinancialTransaction | null>(null);
+  const [correctionDate, setCorrectionDate] = useState('');
+  const [correctionMethod, setCorrectionMethod] = useState<FinancialPaymentMethod>('PIX');
+  const [correctionAmount, setCorrectionAmount] = useState<number | ''>('');
+  const [correctionDiscount, setCorrectionDiscount] = useState<number>(0);
+  const [correctionInterest, setCorrectionInterest] = useState<number>(0);
+  const [correctionReason, setCorrectionReason] = useState('');
+  const [correctionCredential, setCorrectionCredential] = useState('');
+  const [correctionUsesCode, setCorrectionUsesCode] = useState(false);
+  const [correctionError, setCorrectionError] = useState<string | null>(null);
+  const [correctionSaving, setCorrectionSaving] = useState(false);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
   const [copiedPix, setCopiedPix] = useState(false);
 
@@ -350,6 +366,48 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
     setSettlementDiscount(tx.discount || 0);
     setSettlementInterest(tx.fine_interest || 0);
     setSettlementNotes('');
+  };
+
+  const handleOpenCorrection = async (tx: FinancialTransaction) => {
+    setCorrectionTx(tx);
+    setCorrectionDate(tx.payment_date || tx.due_date || dataDeHoje());
+    setCorrectionMethod(tx.payment_method || 'PIX');
+    setCorrectionAmount(tx.amount);
+    setCorrectionDiscount(tx.discount || 0);
+    setCorrectionInterest(tx.fine_interest || 0);
+    setCorrectionReason('');
+    setCorrectionCredential('');
+    setCorrectionError(null);
+    setCorrectionUsesCode(await contaTemTotpVerificado().catch(() => false));
+  };
+
+  const handleConfirmCorrection = async () => {
+    if (!correctionTx || correctionSaving) return;
+    if (!correctionReason.trim()) { setCorrectionError('Informe o motivo da correção. Ele fica registrado na auditoria.'); return; }
+    if (!correctionDate) { setCorrectionError('Informe a data correta do recebimento/pagamento.'); return; }
+    if (correctionDate > dataDeHoje()) { setCorrectionError('A data do recebimento/pagamento não pode ser futura.'); return; }
+    if (correctionAmount === '' || Number(correctionAmount) <= 0) { setCorrectionError('Informe um valor maior que zero.'); return; }
+    if (!correctionCredential) { setCorrectionError(correctionUsesCode ? 'Digite o código do autenticador para confirmar.' : 'Digite sua senha para confirmar.'); return; }
+    setCorrectionSaving(true);
+    setCorrectionError(null);
+    try {
+      const stepUp = await verificarStepUp(correctionCredential);
+      if (!stepUp.success) { setCorrectionError(stepUp.message || 'Confirmação recusada. Nada foi alterado.'); return; }
+      const ok = corrigirBaixaFinanceira(correctionTx.id, {
+        payment_date: correctionDate,
+        payment_method: correctionMethod,
+        amount: Number(correctionAmount),
+        discount: Number(correctionDiscount) || 0,
+        fine_interest: Number(correctionInterest) || 0,
+        reason: correctionReason.trim()
+      });
+      if (!ok) { setCorrectionError('Correção recusada: confira papel, data e valores. Nada foi alterado.'); return; }
+      showNotification(`✅ ${correctionTx.type === 'RECEIVABLE' ? 'Recebimento' : 'Pagamento'} de "${correctionTx.title}" corrigido e registrado na auditoria.`);
+      setCorrectionTx(null);
+      setCorrectionCredential('');
+    } finally {
+      setCorrectionSaving(false);
+    }
   };
 
   const handleConfirmSettlement = () => {
@@ -1142,6 +1200,17 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                                 </button>
                               )}
 
+                              {/* Corrigir baixa: so ADMIN/FINANCEIRO, com senha/codigo */}
+                              {isPaid && podeCorrigirBaixa && (
+                                <button
+                                  onClick={() => handleOpenCorrection(tx)}
+                                  className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 transition"
+                                  title={tx.type === 'RECEIVABLE' ? 'Corrigir recebimento (data/valor/forma) com senha' : 'Corrigir pagamento (data/valor/forma) com senha'}
+                                >
+                                  <Edit className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+
                               {/* Excluir */}
                               <button
                                 onClick={() => {
@@ -1728,6 +1797,93 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                   className="px-4 py-2 rounded-xl bg-marca-escura hover:opacity-90 text-white font-semibold shadow-sm transition"
                 >
                   Confirmar Baixa
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+
+      {/* MODAL: CORRECAO CONTROLADA DE BAIXA (ADMIN/FINANCEIRO + step-up) */}
+      {correctionTx && (
+        <div className="fixed inset-0 z-50 bg-fundo backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-superficie border border-borda w-full max-w-md rounded-2xl shadow-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="p-4 border-b border-borda bg-amber-50 flex items-center justify-between">
+              <div className="flex items-center space-x-2.5">
+                <div className="w-8 h-8 rounded-lg bg-amber-600 text-white flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-tinta">Corrigir {correctionTx.type === 'RECEIVABLE' ? 'recebimento' : 'pagamento'}</h3>
+                  <p className="text-[11px] text-tinta-2">Só ADMIN ou FINANCEIRO. Antes/depois e motivo ficam na auditoria.</p>
+                </div>
+              </div>
+              <button onClick={() => setCorrectionTx(null)} className="text-tinta-2 hover:text-tinta p-1 rounded-lg">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4 text-xs">
+              <div className="p-3 bg-fundo rounded-xl border border-borda">
+                <div className="text-[11px] text-tinta-2 uppercase font-semibold">Título</div>
+                <div className="font-bold text-sm text-tinta mt-0.5">{correctionTx.title}</div>
+                <div className="mt-1 text-tinta-2">
+                  Vencimento: {formatDate(correctionTx.due_date)} · Registrado hoje: {formatDate(correctionTx.payment_date)} · {formatCurrency(correctionTx.final_amount)}
+                </div>
+                {correctionTx.settlement_corrections && correctionTx.settlement_corrections.length > 0 && (
+                  <div className="mt-1 text-tinta-2">{correctionTx.settlement_corrections.length} correção(ões) anterior(es) registrada(s) neste título.</div>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-tinta font-medium mb-1">Data correta {correctionTx.type === 'RECEIVABLE' ? 'do recebimento' : 'do pagamento'} *</label>
+                  <input type="date" required max={dataDeHoje()} value={correctionDate} onChange={(e) => setCorrectionDate(e.target.value)} className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta focus:outline-none focus:border-marca-escura font-mono" />
+                </div>
+                <div>
+                  <label className="block text-tinta font-medium mb-1">Forma</label>
+                  <select value={correctionMethod} onChange={(e) => setCorrectionMethod(e.target.value as FinancialPaymentMethod)} className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta focus:outline-none focus:border-marca-escura">
+                    <option value="PIX">PIX</option>
+                    <option value="BOLETO">Boleto Compensado</option>
+                    <option value="TRANSFERENCIA">Transferência / TED</option>
+                    <option value="CARTAO_CREDITO">Cartão de Crédito</option>
+                    <option value="DINHEIRO">Dinheiro</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-tinta font-medium mb-1">Valor (R$) *</label>
+                  <input type="number" step="0.01" min="0" value={correctionAmount} onChange={(e) => setCorrectionAmount(e.target.value === '' ? '' : Number(e.target.value))} className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta font-mono" />
+                </div>
+                <div>
+                  <label className="block text-tinta font-medium mb-1">Desconto (R$)</label>
+                  <input type="number" step="0.01" min="0" value={correctionDiscount} onChange={(e) => setCorrectionDiscount(Number(e.target.value))} className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta font-mono" />
+                </div>
+                <div>
+                  <label className="block text-tinta font-medium mb-1">Juros/Multa (R$)</label>
+                  <input type="number" step="0.01" min="0" value={correctionInterest} onChange={(e) => setCorrectionInterest(Number(e.target.value))} className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta font-mono" />
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-marca-suave border border-marca-borda flex items-center justify-between">
+                <span className="text-xs font-semibold text-marca-escura">Valor final corrigido:</span>
+                <span className="font-mono text-base font-bold text-marca-escura">{formatCurrency((Number(correctionAmount) || 0) - correctionDiscount + correctionInterest)}</span>
+              </div>
+              <div>
+                <label className="block text-tinta font-medium mb-1">Motivo da correção *</label>
+                <input type="text" placeholder="Ex.: recebimento lançado na data do vencimento; data real do crédito" value={correctionReason} onChange={(e) => setCorrectionReason(e.target.value)} className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta placeholder-tinta-3 focus:outline-none focus:border-marca-escura" />
+              </div>
+              <div>
+                <label className="block text-tinta font-medium mb-1">{correctionUsesCode ? 'Código do autenticador (2FA) *' : 'Sua senha *'}</label>
+                <input type={correctionUsesCode ? 'text' : 'password'} inputMode={correctionUsesCode ? 'numeric' : undefined} autoComplete={correctionUsesCode ? 'one-time-code' : 'current-password'} placeholder={correctionUsesCode ? '6 dígitos' : 'Senha da sua conta'} value={correctionCredential} onChange={(e) => setCorrectionCredential(e.target.value)} className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta placeholder-tinta-3 focus:outline-none focus:border-marca-escura" />
+                <p className="mt-1 text-[11px] text-tinta-2">Sem a confirmação correta, nada é alterado.</p>
+              </div>
+              {correctionError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">{correctionError}</div>
+              )}
+              <div className="pt-3 border-t border-borda flex items-center justify-end space-x-2">
+                <button type="button" onClick={() => setCorrectionTx(null)} className="px-4 py-2 rounded-xl bg-superficie-2 hover:bg-superficie-3 text-tinta font-medium transition">Cancelar</button>
+                <button type="button" disabled={correctionSaving} onClick={handleConfirmCorrection} className="px-4 py-2 rounded-xl bg-amber-600 hover:opacity-90 disabled:opacity-50 text-white font-semibold shadow-sm transition">
+                  {correctionSaving ? 'Confirmando...' : 'Confirmar correção'}
                 </button>
               </div>
             </div>
