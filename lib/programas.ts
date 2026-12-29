@@ -47,6 +47,7 @@ import {
   ShieldCheck,
   Smartphone,
   Star,
+  Stethoscope,
   Target,
   TrendingUp,
   UserCheck,
@@ -251,6 +252,16 @@ export function montarCatalogo({
           icon: AlertTriangle,
           code: '070',
           hint: 'Tabela 24 e NRs',
+        },
+        {
+          id: 'exam-catalog',
+          label: 'Catálogo de exames',
+          icon: Stethoscope,
+          code: '075',
+          hint: 'Tabela 27 e NR-07',
+          // Sem roles proprios, como o catalogo de riscos (070): e
+          // configuracao tecnica (periodicidade e tipos), nao resultado
+          // clinico. Quem entra na secao Engenharia SST entra aqui.
         },
         {
           id: 'environment-types',

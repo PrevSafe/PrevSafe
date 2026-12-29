@@ -66,6 +66,10 @@ export const SYNCED_COLLECTIONS = [
   'sstSignatures',
   'cipaProcesses',
   'occupationalRisksCatalog',
+  // Catalogo de exames (075): padroes de periodicidade/tipos, sem resultado
+  // clinico. Nasce vazio; nao e colecao de saude nem do portal do cliente
+  // (lib/acessoPorPapel.ts): equipe grava TUDO, cliente NADA.
+  'examCatalog',
   'contractedOrganizations',
   'technicalProfessionals',
   'technicalResponsibilities',
