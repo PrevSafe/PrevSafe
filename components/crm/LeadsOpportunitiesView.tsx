@@ -52,10 +52,12 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
     name: '',
     email: '',
     phone: '',
-    source: 'INDICAÇÃO' as Lead['source'],
-    status: 'QUALIFIED' as Lead['status'],
+    // Origem nasce vazia e e escolhida no formulario; status nasce NEW.
+    // Antes todo lead nascia QUALIFIED por INDICACAO, sem ninguem afirmar.
+    source: '' as Lead['source'] | '',
+    status: 'NEW' as Lead['status'],
     cnae: '',
-    estimated_employees: 25,
+    estimated_employees: 0,
     notes: ''
   });
 
@@ -67,10 +69,11 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
   const [oppForm, setOppForm] = useState(() => ({
     client_id: '',
     title: '',
-    estimated_value: 12000,
-    probability: 70,
+    // Valor, probabilidade e previsao nascem vazios (0/'' = nao informado).
+    estimated_value: 0,
+    probability: 0,
     stage: 'QUALIFICATION' as Opportunity['stage'],
-    expected_close_date: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0]
+    expected_close_date: ''
   }));
 
   // Lead handlers
@@ -80,8 +83,8 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
       name: '',
       email: '',
       phone: '',
-      source: 'INDICAÇÃO',
-      status: 'QUALIFIED',
+      source: '',
+      status: 'NEW',
       cnae: '',
       estimated_employees: 0,
       notes: ''
@@ -99,7 +102,7 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
       source: lead.source,
       status: lead.status,
       cnae: lead.cnae || '',
-      estimated_employees: lead.estimated_employees || 20,
+      estimated_employees: lead.estimated_employees || 0,
       notes: lead.notes || ''
     });
   };
@@ -110,12 +113,17 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
       alert('Preencha a empresa e o contato do lead.');
       return;
     }
+    if (!leadForm.source) {
+      alert('Escolha a origem do lead. Sem origem informada, o dashboard de captação mostraria um canal que ninguém afirmou.');
+      return;
+    }
 
+    const payload = { ...leadForm, source: leadForm.source as Lead['source'] };
     if (editingLead) {
-      updateLead(editingLead.id, leadForm);
+      updateLead(editingLead.id, payload);
       setEditingLead(null);
     } else {
-      addLead(leadForm);
+      addLead(payload);
       setShowNewLeadModal(false);
     }
   };
@@ -128,19 +136,23 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
 
   const handleConvertLead = (lead: Lead) => {
     const result = convertLeadToClient(lead.id);
-    alert(`Lead convertido com sucesso no Cliente "${result.client.trade_name}". Você já pode gerar a proposta.`);
-    onNavigate('proposals');
+    alert(
+      `Lead convertido no cliente "${result.client.trade_name}".\n\n` +
+      'Nenhuma oportunidade foi criada automaticamente e nenhum dado foi inventado: ' +
+      'complete o cadastro (documento, CNAE, cidade/UF e nº de colaboradores) em Clientes e unidades antes de gerar a proposta.'
+    );
+    onNavigate('crm-clients');
   };
 
   // Opportunity handlers
   const handleOpenNewOpp = () => {
     setOppForm({
-      client_id: clients[0]?.id || '',
+      client_id: '',
       title: '',
-      estimated_value: 12500,
-      probability: 70,
+      estimated_value: 0,
+      probability: 0,
       stage: 'QUALIFICATION',
-      expected_close_date: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0]
+      expected_close_date: ''
     });
     setShowNewOppModal(true);
   };
@@ -148,12 +160,12 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
   const handleOpenEditOpp = (opp: Opportunity) => {
     setEditingOpp(opp);
     setOppForm({
-      client_id: opp.client_id || clients[0]?.id || '',
+      client_id: opp.client_id || '',
       title: opp.title,
       estimated_value: opp.estimated_value,
       probability: opp.probability,
       stage: opp.stage,
-      expected_close_date: opp.expected_close_date.split('T')[0]
+      expected_close_date: (opp.expected_close_date || '').split('T')[0]
     });
   };
 
@@ -164,11 +176,12 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
       return;
     }
 
+    const payload = { ...oppForm, client_id: oppForm.client_id || undefined };
     if (editingOpp) {
-      updateOpportunity(editingOpp.id, oppForm);
+      updateOpportunity(editingOpp.id, payload);
       setEditingOpp(null);
     } else {
-      addOpportunity(oppForm);
+      addOpportunity(payload);
       setShowNewOppModal(false);
     }
   };
@@ -218,7 +231,7 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
           }`}
         >
           <Target className="w-4 h-4" />
-          <span>Leads Qualificados ({leads.length})</span>
+          <span>Leads ({leads.length})</span>
         </button>
         <button
           id="tab-opportunities"
@@ -304,11 +317,12 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
       ) : (
         /* Opportunities Kanban/List in Bento Grid Columns */
         <div id="opportunities-kanban" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-            {['QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSED_WON'].map((stgKey) => {
+          <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-5">
+            {['QUALIFICATION', 'PROPOSAL', 'NEGOTIATION', 'CLOSED_WON', 'CLOSED_LOST'].map((stgKey) => {
               const stageLabel = stgKey === 'QUALIFICATION' ? 'Qualificação'
                 : stgKey === 'PROPOSAL' ? 'Proposta'
                 : stgKey === 'NEGOTIATION' ? 'Negociação'
+                : stgKey === 'CLOSED_LOST' ? 'Perdido'
                 : 'Fechado Ganho';
 
               const stageOpps = opportunities.filter(o => o.stage === stgKey);
@@ -350,18 +364,18 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
 
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold text-marca-escura">
-                              R$ {opp.estimated_value.toLocaleString('pt-BR')}
+                              {opp.estimated_value ? `R$ ${opp.estimated_value.toLocaleString('pt-BR')}` : 'Valor não informado'}
                             </span>
                             <span className="text-[11px] font-bold text-teal-800 font-mono bg-teal-500/10 px-1.5 py-0.5 rounded border border-teal-500/20">
-                              {opp.probability}% prob.
+                              {opp.probability ? `${opp.probability}% prob.` : 'Prob. não informada'}
                             </span>
                           </div>
 
                           <div className="flex items-center justify-between text-[11px] text-tinta-2 pt-1.5 border-t border-borda">
-                            <span>Previsão: {formatDate(opp.expected_close_date)}</span>
+                            <span>Previsão: {opp.expected_close_date ? formatDate(opp.expected_close_date) : 'não informada'}</span>
                             
                             {/* Quick Advance Stage Button */}
-                            {stgKey !== 'CLOSED_WON' && (
+                            {stgKey !== 'CLOSED_WON' && stgKey !== 'CLOSED_LOST' && (
                               <button
                                 onClick={() => {
                                   const next = stgKey === 'QUALIFICATION' ? 'PROPOSAL' : stgKey === 'PROPOSAL' ? 'NEGOTIATION' : 'CLOSED_WON';
@@ -452,16 +466,19 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-tinta mb-1">Origem do Lead</label>
+                  <label className="block font-semibold text-tinta mb-1">Origem do Lead *</label>
                   <select
                     value={leadForm.source}
-                    onChange={(e) => setLeadForm({ ...leadForm, source: e.target.value as any })}
+                    onChange={(e) => setLeadForm({ ...leadForm, source: e.target.value as Lead['source'] | '' })}
                     className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
                   >
+                    <option value="">Selecione a origem</option>
                     <option value="INDICAÇÃO">Indicação de Parceiro</option>
-                    <option value="WEBSITE">Site / Formulário</option>
-                    <option value="WHATSAPP">WhatsApp Direto</option>
+                    <option value="GOOGLE">Google Ads / SEO</option>
+                    <option value="SITE">Site / Formulário</option>
+                    <option value="EVENTO">Eventos / Parcerias</option>
                     <option value="OUTBOUND">Prospecção Ativa</option>
+                    <option value="OUTRO">Outro</option>
                   </select>
                 </div>
               </div>
@@ -481,8 +498,10 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
                   <label className="block font-semibold text-tinta mb-1">Nº Estimado de Vidas</label>
                   <input
                     type="number"
-                    value={leadForm.estimated_employees}
-                    onChange={(e) => setLeadForm({ ...leadForm, estimated_employees: Number(e.target.value) })}
+                    min={0}
+                    placeholder="Não informado"
+                    value={leadForm.estimated_employees || ''}
+                    onChange={(e) => setLeadForm({ ...leadForm, estimated_employees: Number(e.target.value) || 0 })}
                     className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
                   />
                 </div>
@@ -597,6 +616,7 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
                   onChange={(e) => setOppForm({ ...oppForm, client_id: e.target.value })}
                   className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
                 >
+                  <option value="">Selecione o cliente (opcional)</option>
                   {clients.map(c => (
                     <option key={c.id} value={c.id}>{c.trade_name} ({c.document_number})</option>
                   ))}
@@ -608,8 +628,10 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
                   <label className="block font-semibold text-tinta mb-1">Valor Estimado (R$)</label>
                   <input
                     type="number"
-                    value={oppForm.estimated_value}
-                    onChange={(e) => setOppForm({ ...oppForm, estimated_value: Number(e.target.value) })}
+                    min={0}
+                    placeholder="Não informado"
+                    value={oppForm.estimated_value || ''}
+                    onChange={(e) => setOppForm({ ...oppForm, estimated_value: Number(e.target.value) || 0 })}
                     className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
                   />
                 </div>
@@ -619,8 +641,9 @@ export const LeadsOpportunitiesView: React.FC<{ onNavigate: (view: string) => vo
                     type="number"
                     min={0}
                     max={100}
-                    value={oppForm.probability}
-                    onChange={(e) => setOppForm({ ...oppForm, probability: Number(e.target.value) })}
+                    placeholder="Não informada"
+                    value={oppForm.probability || ''}
+                    onChange={(e) => setOppForm({ ...oppForm, probability: Number(e.target.value) || 0 })}
                     className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
                   />
                 </div>

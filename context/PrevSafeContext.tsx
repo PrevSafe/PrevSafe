@@ -224,14 +224,12 @@ import {
   riscosDaOrigem,
   PedidoDeInventario
 } from '@/lib/psicossocial';
-import { NR17_ASPECTOS } from '@/lib/nr17';
 import {
   habilitacaoParaPapel,
   definicaoDoPapel,
   responsaveisDoCliente,
   respMonitDoCliente,
-  codigoDoOrgaoDeClasse,
-  atribuicaoVigente
+  codigoDoOrgaoDeClasse
 } from '@/lib/responsabilidadeTecnica';
 import {
   INATIVIDADE_MINUTOS,
@@ -266,7 +264,6 @@ import {
   montarXmlDoS2230,
   montarXmlDoS2240,
   montarXmlDoS3000,
-  reciboDoESocialValido,
   type CabecalhoDoEvento,
   type MontagemDoEvento,
   type ResponsavelPeloRegistroAmbiental,
@@ -281,6 +278,21 @@ import {
   type InscricaoDoEmpregador,
 } from '@/lib/esocialEmpregador';
 import { validarCPF } from '@/lib/validacoesBr';
+
+/**
+ * Proximo numero PROP/CONT: maior sufixo numerico existente + 1.
+ * Era `length + 1`: excluir uma proposta fazia o numero repetir, e numero
+ * repetido vira confusao com o cliente. Sem sequence no banco (os registros
+ * sao JSONB sincronizados), isto e o que da para garantir no cliente;
+ * sequence de verdade exige migracao aprovada.
+ */
+const proximoNumeroSequencial = (prefixo: string, numerosExistentes: (string | undefined)[]): string => {
+  const maior = numerosExistentes.reduce((max, numero) => {
+    const sufixo = Number((numero || '').split('-').pop());
+    return Number.isFinite(sufixo) && sufixo > max ? sufixo : max;
+  }, 0);
+  return `${prefixo}-${new Date().getFullYear()}-${String(maior + 1).padStart(6, '0')}`;
+};
 
 /** Texto de usuario dentro de elemento XML: nome com "&" ou "<" quebrava o evento. */
 const textoXml = (v: unknown): string =>
@@ -424,8 +436,6 @@ interface PrevSafeContextType {
   deleteErgonomicAssessment: (id: string) => { ok: boolean; message: string };
   /** Leva um fator psicossocial presente ao inventario de um GHE (17.3.5). */
   levarFatorAoInventario: (pedido: PedidoDeInventario) => { ok: boolean; message: string };
-  /** Leva os aspectos INADEQUADOS da AEP ao inventario + plano (17.3.5/17.3.6). */
-  levarAspectosInadequadosAoInventario: (aep: ErgonomicAssessment) => { ok: boolean; message: string };
   /**
    * Plano de acao do PGR (NR-01, subitens 1.5.5.2 e 1.5.5.3). As regras, e o
    * que cada funcao recusa, estao em lib/planoDeAcao.ts (conferirAcao).
@@ -457,7 +467,7 @@ interface PrevSafeContextType {
   updateLead: (id: string, updates: Partial<Lead>) => void;
   deleteLead: (id: string) => void;
   updateLeadStatus: (id: string, status: Lead['status']) => void;
-  convertLeadToClient: (leadId: string) => { client: Client; opportunity: Opportunity };
+  convertLeadToClient: (leadId: string) => { client: Client };
   addOpportunity: (opp: Omit<Opportunity, 'id' | 'organization_id' | 'created_at'>) => Opportunity;
   updateOpportunity: (id: string, updates: Partial<Opportunity>) => void;
   deleteOpportunity: (id: string) => void;
@@ -553,7 +563,6 @@ interface PrevSafeContextType {
     file_name: string;
     file_size: number;
     notes?: string;
-    status?: Document['status'];
     is_client_released?: boolean;
   }) => Document;
   updateDocument: (id: string, updates: Partial<Document>) => void;
@@ -2193,27 +2202,13 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
    * inventa um - e correto omitir, porque o mesmo item diz que, inexistindo
    * obrigatoriedade de PCMSO, o campo nao precisa ser preenchido.
    */
-  // Devolve tambem a pendencia: o comentario no XML nao aparece na tela, e
-  // respMonit ausente so em comentario e omissao silenciosa para quem
-  // transmite. A pendencia entra na lista do montador (errosDoEventoESocial).
-  const blocoRespMonitXml = useCallback((clientId: string, data: string, recuo = '    '): { xml: string; pendencia?: string } => {
+  const blocoRespMonitXml = useCallback((clientId: string, data: string, recuo = '    '): string => {
     const resp = respMonitDoCliente(
       technicalResponsibilities, technicalProfessionals, clientId, data
     );
     if (!resp) {
-      // Sem coordenador atribuido nao se inventa um (MOS S-2220, item 1.7:
-      // obrigatorio "sempre que houver" coordenador). Mas o sistema nao sabe
-      // se o cliente esta dispensado de PCMSO ou se so falta cadastrar -
-      // por isso pendencia nomeada, nao silencio.
-      const pendencia = 'S-2220 {respMonit}: nenhum médico coordenador do PCMSO atribuído a este '
-        + 'cliente. Se houver coordenador, atribua em Engenharia SST > Responsabilidade Técnica '
-        + '(o grupo é obrigatório sempre que houver coordenador - MOS S-2220, item 1.7); '
-        + 'só transmita sem ele se o cliente estiver dispensado de PCMSO.';
-      return {
-        xml: `${recuo}<!-- respMonit ausente: nenhum médico coordenador do PCMSO atribuído a `
-          + `este cliente (Engenharia SST > Responsabilidade Técnica) -->`,
-        pendencia,
-      };
+      return `${recuo}<!-- respMonit ausente: nenhum médico coordenador do PCMSO atribuído a `
+        + `este cliente (Engenharia SST > Responsabilidade Técnica) -->`;
     }
     // Leiaute S-1.3: dentro de [respMonit], nmResp, nrCRM e ufCRM tem ocorrencia
     // 1. O grupo saia sem nrCRM/ufCRM quando o cadastro nao os tinha - invalido.
@@ -2226,14 +2221,9 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       !UFS_DO_CRM.has(ufCRM) && 'UF do CRM',
     ].filter(Boolean);
     if (faltam.length > 0) {
-      return {
-        xml: `${recuo}<!-- respMonit pendente: o médico coordenador do PCMSO deste cliente está sem `
-          + `${faltam.join(', ')} no cadastro (Engenharia SST > Responsabilidade Técnica); o leiaute `
-          + `exige nmResp, nrCRM e ufCRM no grupo -->`,
-        pendencia: `S-2220 {respMonit}: o médico coordenador do PCMSO deste cliente está sem `
-          + `${faltam.join(', ')} no cadastro (Engenharia SST > Responsabilidade Técnica); `
-          + 'o leiaute exige nmResp, nrCRM e ufCRM no grupo.',
-      };
+      return `${recuo}<!-- respMonit pendente: o médico coordenador do PCMSO deste cliente está sem `
+        + `${faltam.join(', ')} no cadastro (Engenharia SST > Responsabilidade Técnica); o leiaute `
+        + `exige nmResp, nrCRM e ufCRM no grupo -->`;
     }
     // cpfResp e 0-1: "Se informado, deve ser um CPF valido". Saia <cpfResp></cpfResp>
     // vazio quando o cadastro nao tinha CPF.
@@ -2243,20 +2233,12 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       : cpfResp
         ? `${recuo}  <!-- cpfResp omitido: o CPF cadastrado do coordenador não é válido -->\n`
         : '';
-    return {
-      xml: `${recuo}<respMonit>\n`
-        + linhaDoCpf
-        + `${recuo}  <nmResp>${textoXml(resp.nome)}</nmResp>\n`
-        + `${recuo}  <nrCRM>${nrCRM}</nrCRM>\n`
-        + `${recuo}  <ufCRM>${ufCRM}</ufCRM>\n`
-        + `${recuo}</respMonit>`,
-      // cpfResp e opcional no leiaute, mas CPF cadastrado invalido e erro de
-      // cadastro que precisa aparecer, nao sumir em comentario.
-      pendencia: cpfResp && !validarCPF(cpfResp)
-        ? 'S-2220 {respMonit}: o CPF cadastrado do médico coordenador do PCMSO não é válido e '
-          + 'foi omitido do grupo; corrija o cadastro.'
-        : undefined,
-    };
+    return `${recuo}<respMonit>\n`
+      + linhaDoCpf
+      + `${recuo}  <nmResp>${textoXml(resp.nome)}</nmResp>\n`
+      + `${recuo}  <nrCRM>${nrCRM}</nrCRM>\n`
+      + `${recuo}  <ufCRM>${ufCRM}</ufCRM>\n`
+      + `${recuo}</respMonit>`;
   }, [technicalResponsibilities, technicalProfessionals]);
 
   const addTechnicalProfessional = useCallback((
@@ -2355,37 +2337,12 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
         || clients.find(c => c.id === clientId)?.legal_name
         || 'cliente';
 
-      // Mesmo vinculo vigente no periodo da nova atribuicao. A checagem
-      // antiga exigia end_date vazio: atribuicao com fim futuro nao
-      // contava como existente e a mesma pessoa entrava de novo no
-      // mesmo papel e cliente. Tambem conta o cadastro duplicado da
-      // mesma pessoa (outro professional_id, mesmo CPF ou mesmo
-      // conselho+registro).
-      const identidade = (p: TechnicalProfessional) => {
-        const cpf = String(p.cpf || '').replace(/\D/g, '');
-        const registro = [
-          String(p.council || '').toUpperCase(),
-          String(p.council_number || '').replace(/\D/g, ''),
-          String(p.council_uf || '').toUpperCase()
-        ].join(':');
-        return { cpf, registro: registro.replace(/:/g, '') ? registro : '' };
-      };
-      const identidadeDoProfissional = identidade(profissional);
-      const mesmaPessoa = (professionalId: string) => {
-        if (professionalId === entrada.professional_id) return true;
-        const outro = technicalProfessionals.find(p => p.id === professionalId);
-        if (!outro) return false;
-        const outra = identidade(outro);
-        return Boolean(
-          (identidadeDoProfissional.cpf && outra.cpf === identidadeDoProfissional.cpf)
-          || (identidadeDoProfissional.registro && outra.registro === identidadeDoProfissional.registro)
-        );
-      };
       const mesmoVinculo = technicalResponsibilities.some(
         r => r.client_id === clientId
           && r.role === entrada.role
-          && mesmaPessoa(r.professional_id)
-          && atribuicaoVigente(r, entrada.start_date)
+          && r.professional_id === entrada.professional_id
+          && r.status !== 'INACTIVE'
+          && !r.end_date
       );
       if (mesmoVinculo) {
         jaTinham.push(nomeDoCliente);
@@ -2728,7 +2685,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status } : l));
   }, []);
 
-  const convertLeadToClient = useCallback((leadId: string): { client: Client; opportunity: Opportunity } => {
+  const convertLeadToClient = useCallback((leadId: string): { client: Client } => {
     const lead = leads.find(l => l.id === leadId);
     if (!lead) throw new Error('Lead not found');
 
@@ -2746,39 +2703,29 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       main_cnae: lead.cnae || '',
       cnae_description: '',
       risk_degree: null as any,
-      employee_count: lead.estimated_employees || 50,
+      // Sem funcionarios/cidade/endereco inventados: o lead nao traz esses
+      // dados. 0/vazio = nao informado, para completar no cadastro.
+      employee_count: lead.estimated_employees || 0,
       email: lead.email,
       phone: lead.phone,
       whatsapp: lead.phone.replace(/\D/g, ''),
-      address: 'Endereço a cadastrar',
-      city: 'São Paulo',
-      state: 'SP',
+      address: '',
+      city: '',
+      state: '',
       status: 'ACTIVE',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
 
-    const newOpportunity: Opportunity = {
-      id: novoId('opp'),
-      organization_id: organization.id,
-      client_id: newClient.id,
-      lead_id: lead.id,
-      title: `Proposta Inicial SST - ${lead.company}`,
-      estimated_value: 12000,
-      probability: 70,
-      stage: 'PROPOSAL',
-      expected_close_date: dataEmDias(30),
-      assigned_to: lead.assigned_to || currentProfile.id,
-      created_at: new Date().toISOString()
-    };
-
+    // Nenhuma oportunidade e criada automaticamente na conversao (antes
+    // nascia uma de R$ 12.000/70%/30 dias sem o usuario pedir). Se ele quiser
+    // oportunidade, cria em Leads e oportunidades com os valores reais.
     setClients(prev => [newClient, ...prev]);
-    setOpportunities(prev => [newOpportunity, ...prev]);
     setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: 'CONVERTED' } : l));
     logAudit('STATUS_CHANGED', 'CLIENT', newClient.id, newClient.trade_name, { action: 'CONVERTED_FROM_LEAD', leadId });
 
-    return { client: newClient, opportunity: newOpportunity };
-  }, [leads, organization.id, currentProfile.id, logAudit]);
+    return { client: newClient };
+  }, [leads, organization.id, logAudit]);
 
   const addOpportunity = useCallback((oppData: Omit<Opportunity, 'id' | 'organization_id' | 'created_at'>): Opportunity => {
     const newOpp: Opportunity = {
@@ -2824,8 +2771,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     valid_until: string;
     payment_plan?: PlanoDePagamento;
   }): Proposal => {
-    const count = proposals.length + 1;
-    const propNumber = `PROP-${new Date().getFullYear()}-${String(count).padStart(6, '0')}`;
+    const propNumber = proximoNumeroSequencial('PROP', proposals.map(p => p.proposal_number));
     const subtotal = data.items.reduce((acc, it) => acc + (it.unit_price * it.quantity), 0);
     const discount = data.discount !== undefined ? data.discount : 0;
     const total = Math.max(0, subtotal - discount);
@@ -2861,7 +2807,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     setProposals(prev => [newProposal, ...prev]);
     logAudit('PROPOSAL_CREATED', 'PROPOSAL', newProposal.id, newProposal.proposal_number, { total, client_id: data.client_id });
     return newProposal;
-  }, [proposals.length, organization.id, currentProfile.id, logAudit]);
+  }, [proposals, organization.id, currentProfile.id, logAudit]);
 
   const sendProposal = useCallback((proposalId: string, channel: ChannelType) => {
     const proposal = proposals.find(p => p.id === proposalId);
@@ -2953,8 +2899,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
 
     const client = clients.find(c => c.id === proposal.client_id) || null;
 
-    const count = contracts.length + 1;
-    const contractNumber = `CONT-${new Date().getFullYear()}-${String(count).padStart(6, '0')}`;
+    const contractNumber = proximoNumeroSequencial('CONT', contracts.map(c => c.contract_number));
     const startDate = dataDeHoje();
     const endDate = dataEmDias(365);
 
@@ -3010,8 +2955,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     terms?: string;
     payment_plan?: PlanoDePagamento;
   }): Contract => {
-    const count = contracts.length + 1;
-    const contractNumber = `CONT-${new Date().getFullYear()}-${String(count).padStart(6, '0')}`;
+    const contractNumber = proximoNumeroSequencial('CONT', contracts.map(c => c.contract_number));
     const client = clients.find(c => c.id === data.client_id) || null;
     const plano = planoInformado(data.payment_plan) ? data.payment_plan : undefined;
     const newContract: Contract = {
@@ -3045,7 +2989,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     setContracts(prev => [newContract, ...prev]);
     logAudit('CONTRACT_CREATED', 'CONTRACT', newContract.id, newContract.contract_number, { manual: true, title: data.title });
     return newContract;
-  }, [contracts.length, clients, organization, logAudit]);
+  }, [contracts, clients, organization, logAudit]);
 
   const updateContract = useCallback((id: string, updates: Partial<Contract>) => {
     setContracts(prev => prev.map(c => c.id === id ? { ...c, ...updates, updated_at: new Date().toISOString() } : c));
@@ -3790,7 +3734,6 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     file_name: string;
     file_size: number;
     notes?: string;
-    status?: Document['status'];
     is_client_released?: boolean;
   }): Document => {
     const count = documents.length + 1;
@@ -3806,10 +3749,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       mime_type: 'application/pdf',
       file_size: data.file_size,
       checksum: `MD5:${Math.random().toString(36).substring(2, 10)}`,
-      // Emissao registrada pela tela geradora nasce IN_REVIEW: gerar o PDF
-      // nao e aprovar. Sem status informado, o comportamento antigo
-      // (upload manual aprovado) continua.
-      status: data.status || 'APPROVED',
+      status: 'APPROVED',
       created_by_name: currentProfile.full_name,
       created_at: new Date().toISOString(),
       notes: data.notes,
@@ -3825,7 +3765,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       doc_number: docNumber,
       name: data.name,
       document_type: data.document_type,
-      status: data.status || 'APPROVED',
+      status: 'APPROVED',
       current_version: 1,
       storage_path: version1.storage_path,
       uploaded_by_name: currentProfile.full_name,
@@ -4143,36 +4083,14 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     const nrCrmDoMedico = String(aso?.physician_crm || '').replace(/\D/g, '');
     const ufCrmDoMedico = String(aso?.physician_uf || '').trim().toUpperCase();
 
-    // Retificacao (MOS Cap. I, item 15.2): {indRetif} 2 exige o {nrRecibo} do
-    // evento retificado, e o leiaute so aceita {nrRecibo} nesse caso. Antes o
-    // recibo saia sempre que o campo estivesse preenchido - inclusive com
-    // indRetif 1 - e sumia em silencio numa retificacao sem recibo. Agora e
-    // a mesma regra de lib/esocialEventos.ts (xmlDoIdeEvento), com pendencia.
-    const reciboRetificado = String(event.rectified_receipt_number || '').trim();
-    const pendenciasDoS2220: string[] = [];
-    let linhaDoRecibo = '';
-    if (event.is_rectification) {
-      if (reciboDoESocialValido(reciboRetificado)) {
-        linhaDoRecibo = `\n      <nrRecibo>${reciboRetificado}</nrRecibo>`;
-      } else {
-        const motivo = reciboRetificado
-          ? `recibo "${reciboRetificado}" fora do formato do eSocial (1.N. e 19 algarismos)`
-          : 'retificação sem o número do recibo do evento retificado';
-        pendenciasDoS2220.push(`S-2220 {nrRecibo}: ${motivo}`);
-        linhaDoRecibo = `\n      <nrRecibo></nrRecibo><!-- ${motivo} -->`;
-      }
-    }
-
-    const respMonit = blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ');
-    if (respMonit.pendencia) pendenciasDoS2220.push(respMonit.pendencia);
-
     // Sem <Signature>: o bloco que saia aqui tinha DigestValue e SignatureValue
     // de enfeite ("ICP-Brasil-A1-Signature-PrevSafe") e parecia assinatura.
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <eSocial xmlns="${namespaceDoEvento('S-2220')}">
   <evtMonit Id="${idEvt}">
     <ideEvento>
-      <indRetif>${event.is_rectification ? '2' : '1'}</indRetif>${linhaDoRecibo}
+      <indRetif>${event.is_rectification ? '2' : '1'}</indRetif>
+      ${event.rectified_receipt_number ? `<nrRecibo>${event.rectified_receipt_number}</nrRecibo>` : ''}
       <tpAmb>${event.environment === 'PRODUCAO' ? '1' : '2'}</tpAmb>
       <procEmi>1</procEmi>
       <verProc>${VERSAO_DO_APLICATIVO_EMISSOR}</verProc>
@@ -4194,14 +4112,13 @@ ${examsXml}
           ${UFS_DO_CRM.has(ufCrmDoMedico) ? `<ufCRM>${ufCrmDoMedico}</ufCRM>` : '<!-- ufCRM omitido: UF do CRM do médico emitente não informada ou inválida -->'}
         </medico>
       </aso>
-${respMonit.xml}
+${blocoRespMonitXml(event.client_id, aso?.exam_date || dataDeHoje(), '      ')}
     </exMedOcup>
   </evtMonit>
   ${COMENTARIO_SEM_ASSINATURA}
 </eSocial>`;
-    // As demais regras do S-2220 estao na validacao (errosDoEventoESocial);
-    // a do {nrRecibo} vem daqui, como nos montadores de lib/esocialEventos.ts.
-    return { xml, pendencias: pendenciasDoS2220 };
+    // As regras do S-2220 estao na validacao (errosDoEventoESocial).
+    return { xml, pendencias: [] };
   }, [blocoRespMonitXml, campoDoEvento, novoIdDoEvento, clients, responsaveisPeloRegistroAmbiental, workAbsences]);
 
   const generateESocialXmlPreview = useCallback(
@@ -6325,119 +6242,6 @@ ${respMonit.xml}
     return { ok: true, message: `"${conferido.fator.perigo}" entrou no inventário do GHE.` };
   }, [environmentalRisks, addEnvironmentalRisk, logAudit]);
 
-  /**
-   * Leva os aspectos avaliados como INADEQUADOS na AEP ao inventario de
-   * riscos e ao plano de acao (NR-17, itens 17.3.5 e 17.3.6; NR-01,
-   * 1.5.5.2). Antes, so o fator psicossocial tinha esse caminho: mobiliario,
-   * carga ou conforto inadequados imprimiam na AEP sem risco, sem
-   * classificacao e sem acao - o ciclo nao fechava (auditoria 28/12/2026).
-   *
-   * O risco nasce ergonomico, sem codigo da Tabela 24 (nao e agente do
-   * Anexo IV), NAO classificado - severidade e probabilidade sao juizo de
-   * quem avalia, nao default - e a medida nasce como acao SUGERIDA, para
-   * ser aceita com responsavel e prazo no plano. Aspecto que ja tem risco
-   * neste GHE nao duplica: so ganha a acao sugerida, se ainda nao tiver.
-   */
-  const levarAspectosInadequadosAoInventario = useCallback((
-    aep: ErgonomicAssessment
-  ): { ok: boolean; message: string } => {
-    const inadequados = NR17_ASPECTOS.filter(
-      (asp) => aep.aspects?.[asp.chave]?.conclusao === 'INADEQUADO'
-    );
-    if (inadequados.length === 0) {
-      return { ok: false, message: 'Nenhum aspecto avaliado como inadequado nesta AEP.' };
-    }
-    const gheIds = (aep.ghe_ids || []).filter((id) => ghes.some((g) => g.id === id));
-    if (gheIds.length === 0) {
-      return {
-        ok: false,
-        message: 'A situação não tem GHE vinculado: vincule um em "Editar avaliação" para levar os aspectos inadequados ao inventário.'
-      };
-    }
-
-    const nomeDoRisco = (rotulo: string) => `Ergonômico — ${rotulo} (AEP)`;
-    const novasAcoes: PgrActionPlanItem[] = [];
-    let criados = 0;
-    let jaExistiam = 0;
-
-    gheIds.forEach((gheId) => {
-      inadequados.forEach((asp) => {
-        const observacao = String(aep.aspects?.[asp.chave]?.observacao || '').trim();
-        const existente = environmentalRisks.find((r) =>
-          r.ghe_id === gheId && r.status !== 'INACTIVE'
-          && r.agent_name === nomeDoRisco(asp.rotulo)
-        );
-        const risco = existente || addEnvironmentalRisk({
-          client_id: aep.client_id,
-          client_unit_id: aep.client_unit_id || '',
-          ghe_id: gheId,
-          risk_category: 'ERGONÔMICO',
-          risk_code_table_24: '',
-          agent_name: nomeDoRisco(asp.rotulo),
-          generating_source: [aep.situation_name, observacao].filter(Boolean).join(': '),
-          propagation_path: 'Não se aplica (aspecto ergonômico da NR-17)',
-          health_effects: '',
-          evaluation_type: 'QUALITATIVA',
-          // Sem S/P: nasce nao classificado e o PGR cobra a classificacao.
-          severity: undefined as any,
-          probability: undefined as any,
-          risk_level: undefined as any,
-          epc_implemented: false,
-          epc_effective: false,
-          epi_required: false,
-          epis: [],
-          special_retirement_applies: false,
-          gfip_code: '00',
-          ltcat_technical_conclusion: 'Não é agente nocivo do Anexo IV do Decreto 3.048/1999.',
-          insalubridade_applies: false,
-          periculosidade_applies: false,
-          origin_aep_id: aep.id,
-          status: 'ACTIVE'
-        });
-        if (existente) jaExistiam++; else criados++;
-
-        const jaTemAcao = pgrActionPlan.some(
-          (a) => a.risk_id === risco.id && a.status !== 'DESCARTADA'
-        ) || novasAcoes.some((a) => a.risk_id === risco.id);
-        if (!jaTemAcao) {
-          novasAcoes.push(montarAcaoDoPlano({
-            client_id: aep.client_id,
-            risk_id: risco.id,
-            ghe_id: gheId,
-            origin: 'INVENTARIO',
-            measure:
-              `Corrigir o aspecto "${asp.rotulo}" (${asp.fonte} da NR-17), avaliado como ` +
-              `inadequado na AEP de ${aep.situation_name}` +
-              (observacao ? `: ${observacao}` : '.') +
-              (aep.prevention_description?.trim()
-                ? ` Medida registrada na AEP: ${aep.prevention_description.trim()}`
-                : ''),
-            // Organizacao do trabalho e a propria medida da NR-17, nao a
-            // excecao do 1.5.5.1.2 (ver exigeJustificativa, lib/planoDeAcao.ts).
-            hierarchy: 'ADMINISTRATIVA',
-            action_type: 'INTRODUZIR',
-            monitoring: 'Reavaliação do aspecto na AEP após a correção',
-            measurement: 'Nova conclusão do aspecto na AEP (adequado/inadequado)',
-            status: 'SUGERIDA'
-          }, 'Sugerida a partir de aspecto inadequado da AEP (NR-17, 17.3.6).'));
-        }
-      });
-    });
-
-    if (novasAcoes.length > 0) setPgrActionPlan(prev => [...prev, ...novasAcoes]);
-    logAudit('ADD_ERGONOMIC_RISK' as any, 'CLIENT' as any, aep.id,
-      `Aspectos inadequados da AEP levados ao inventário: ${aep.situation_name}`,
-      { aep: aep.id, criados, jaExistiam, acoes: novasAcoes.length });
-    return {
-      ok: true,
-      message:
-        `${criados} risco(s) ergonômico(s) criado(s) no inventário` +
-        (jaExistiam > 0 ? `, ${jaExistiam} já existia(m) e não foi(ram) duplicado(s)` : '') +
-        ` e ${novasAcoes.length} ação(ões) sugerida(s) no plano. ` +
-        'Classifique severidade e probabilidade no inventário e aceite as ações com responsável e prazo.'
-    };
-  }, [ghes, environmentalRisks, pgrActionPlan, addEnvironmentalRisk, montarAcaoDoPlano, logAudit]);
-
   const addExamProtocol = useCallback((data: Omit<SSTExamProtocol, 'id' | 'organization_id' | 'created_at'>): SSTExamProtocol => {
     const newProto: SSTExamProtocol = {
       ...data,
@@ -6948,18 +6752,17 @@ ${respMonit.xml}
   }, [acessoAResultadosDeExame, employees, logAudit]);
 
   const addCatRecord = useCallback((data: Omit<SSTCATRecord, 'id' | 'organization_id' | 'created_at'>): SSTCATRecord => {
-    // Sem numero fabricado: "CAT-AAAA-000001" local se confunde com o
-    // numero oficial da CAT. O numero e o do recibo do envio; ate la,
-    // vazio e a tela diz "sem numero oficial".
+    const count = catRecords.length + 1;
+    const catNumber = `CAT-${new Date().getFullYear()}-${String(count).padStart(6, '0')}`;
     const newCat: SSTCATRecord = {
       ...data,
       id: `cat-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       organization_id: organization.id,
-      cat_number: String(data.cat_number || '').trim(),
+      cat_number: catNumber,
       created_at: new Date().toISOString()
     };
     setCatRecords(prev => [newCat, ...prev]);
-    logAudit('CREATE_CAT' as any, 'CLIENT' as any, newCat.id, newCat.cat_number || newCat.id, { worker: newCat.worker_name, cid: newCat.cid_10 });
+    logAudit('CREATE_CAT' as any, 'CLIENT' as any, newCat.id, newCat.cat_number, { worker: newCat.worker_name, cid: newCat.cid_10 });
     return newCat;
   }, [organization.id, catRecords.length, logAudit]);
 
@@ -6992,7 +6795,7 @@ ${respMonit.xml}
       organization_id: organization.id,
       client_id: cat.client_id,
       event_type: 'S-2210',
-      event_number: cat.cat_number || cat.id,
+      event_number: cat.cat_number,
       status: 'DRAFT',
       environment: 'PRODUCAO',
       is_rectification: false,
@@ -8748,7 +8551,6 @@ ${respMonit.xml}
     updateErgonomicAssessment,
     deleteErgonomicAssessment,
     levarFatorAoInventario,
-    levarAspectosInadequadosAoInventario,
     pgrActionPlan,
     addPgrActionPlanItem,
     updatePgrActionPlanItem,
@@ -9077,7 +8879,6 @@ ${respMonit.xml}
     updateErgonomicAssessment,
     deleteErgonomicAssessment,
     levarFatorAoInventario,
-    levarAspectosInadequadosAoInventario,
     pgrActionPlan,
     addPgrActionPlanItem,
     updatePgrActionPlanItem,

@@ -77,14 +77,16 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
     main_cnae: '',
     cnae_description: '',
     risk_degree: null as 1 | 2 | 3 | 4 | null,
-    employee_count: 50,
+    // 0 = nao informado (campo nasce vazio). Antes nascia 50 funcionarios em
+    // Sao Paulo/SP, e isso alimentava SESMT/PGR/proposta como se fosse dado.
+    employee_count: 0,
     email: '',
     phone: '',
     address: '',
     neighborhood: '',
     zip_code: '',
-    city: 'São Paulo',
-    state: 'SP',
+    city: '',
+    state: '',
     porte: '',
     natureza_juridica: '',
     notes: '',
@@ -114,12 +116,12 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
     address: '',
     neighborhood: '',
     zip_code: '',
-    city: 'São Paulo',
-    state: 'SP',
+    city: '',
+    state: '',
     cnae: '',
     cnae_description: '',
     risk_degree: null as 1 | 2 | 3 | 4 | null,
-    employee_count: 20
+    employee_count: 0
   });
   const [isSearchingUnitDoc, setIsSearchingUnitDoc] = useState(false);
 
@@ -131,7 +133,9 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
 
   // Real-time SESMT dimensioning for selected client
   const activeClientSesmt = React.useMemo(() => {
-    if (!selectedClient) return null;
+    // Sem numero de colaboradores nao ha dimensionamento: concluir
+    // "desobrigado" a partir de campo vazio seria inventar a conclusao.
+    if (!selectedClient || !selectedClient.employee_count) return null;
     return calculateSesmtDimensioning(selectedClient.risk_degree, selectedClient.employee_count);
   }, [selectedClient]);
 
@@ -250,14 +254,14 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
       main_cnae: '',
       cnae_description: '',
       risk_degree: null,
-      employee_count: 50,
+      employee_count: 0,
       email: '',
       phone: '',
       address: '',
       neighborhood: '',
       zip_code: '',
-      city: 'São Paulo',
-      state: 'SP',
+      city: '',
+      state: '',
       porte: '',
       natureza_juridica: '',
       notes: '',
@@ -368,10 +372,12 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
     addContact({
       client_id: selectedClient.id,
       name: contactForm.name,
-      role: contactForm.role || 'Responsável SST',
+      // Cargo e telefone vazios salvam vazios: antes viravam
+      // "Responsavel SST" e (11) 99999-9999 gravados como se fossem reais.
+      role: contactForm.role,
       email: contactForm.email,
-      phone: contactForm.phone || '(11) 99999-9999',
-      whatsapp: contactForm.phone || '(11) 99999-9999',
+      phone: contactForm.phone,
+      whatsapp: contactForm.phone,
       is_primary: contactForm.is_primary
     });
 
@@ -409,7 +415,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
       cnae_description: unitForm.cnae_description || unitNr4.description,
       // Igual ao cliente: vale o que esta no formulario, nao a reconsulta.
       risk_degree: unitForm.risk_degree,
-      employee_count: Number(unitForm.employee_count) || 10,
+      employee_count: Number(unitForm.employee_count) || 0,
       status: 'ACTIVE'
     });
 
@@ -420,12 +426,12 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
       address: '',
       neighborhood: '',
       zip_code: '',
-      city: 'São Paulo',
-      state: 'SP',
+      city: '',
+      state: '',
       cnae: '',
       cnae_description: '',
       risk_degree: null,
-      employee_count: 20
+      employee_count: 0
     });
     setShowNewUnitModal(false);
   };
@@ -578,7 +584,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                       </span>
                       <span>{client.document_number}</span>
                     </div>
-                    <span className="text-tinta font-medium">{client.employee_count} vidas</span>
+                    <span className="text-tinta font-medium">{client.employee_count ? `${client.employee_count} vidas` : 'Vidas não informadas'}</span>
                   </div>
                 </div>
               );
@@ -647,7 +653,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                     <span className="text-[11px] text-tinta-2 block">CNAE Principal</span>
                     <span className="font-mono font-bold text-tinta text-xs">{selectedClient.main_cnae}</span>
                     <p className="text-[11px] text-tinta-2 line-clamp-1 mt-0.5">
-                      {selectedClient.cnae_description || 'Atividades Gerais'}
+                      {selectedClient.cnae_description || 'Descrição do CNAE não informada'}
                     </p>
                   </div>
 
@@ -664,10 +670,14 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                   <div className="bg-superficie p-2.5 rounded-xl border border-borda">
                     <span className="text-[11px] text-tinta-2 block">Exigência SESMT (Quadro II)</span>
                     <span className={`font-bold text-xs ${activeClientSesmt && (activeClientSesmt.tecnicoSeguranca + activeClientSesmt.engenheiroSeguranca + activeClientSesmt.medicoTrabalho > 0) ? 'text-amber-700' : 'text-marca-escura'}`}>
-                      {activeClientSesmt && (activeClientSesmt.tecnicoSeguranca + activeClientSesmt.engenheiroSeguranca + activeClientSesmt.medicoTrabalho > 0) ? 'Obrigatório' : 'Desobrigado'}
+                      {!activeClientSesmt
+                        ? 'Não informado'
+                        : (activeClientSesmt.tecnicoSeguranca + activeClientSesmt.engenheiroSeguranca + activeClientSesmt.medicoTrabalho > 0) ? 'Obrigatório' : 'Desobrigado'}
                     </span>
                     <p className="text-[11px] text-tinta-2 mt-0.5">
-                      {selectedClient.employee_count} colaboradores ativos
+                      {selectedClient.employee_count
+                        ? `${selectedClient.employee_count} colaboradores ativos`
+                        : 'Informe o nº de colaboradores para dimensionar'}
                     </p>
                   </div>
                 </div>
@@ -733,7 +743,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                     </div>
                     <div className="flex justify-between">
                       <span className="text-tinta-2">Status na Receita:</span>
-                      <span className="text-marca-escura font-medium">{selectedClient.status_receita || 'ATIVA'}</span>
+                      <span className={selectedClient.status_receita ? 'text-marca-escura font-medium' : 'text-amber-700'}>{selectedClient.status_receita || 'Não informado'}</span>
                     </div>
                   </div>
                 </div>
@@ -743,7 +753,7 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                   <div className="bg-fundo p-4 rounded-2xl border border-borda space-y-2">
                     <div className="flex items-start space-x-2 text-tinta">
                       <MapPin className="w-3.5 h-3.5 text-tinta-2 mt-0.5 shrink-0" />
-                      <span>{selectedClient.address} {selectedClient.neighborhood ? `- ${selectedClient.neighborhood}` : ''} - {selectedClient.city}/{selectedClient.state}</span>
+                      <span>{[selectedClient.address, selectedClient.neighborhood, [selectedClient.city, selectedClient.state].filter(Boolean).join('/')].filter(Boolean).join(' - ') || 'Endereço não informado'}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-tinta">
                       <Phone className="w-3.5 h-3.5 text-tinta-2 shrink-0" />
@@ -788,8 +798,8 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                               </span>
                             )}
                           </div>
-                          <div className="text-tinta-2 text-[11px]">{u.address} - {u.city}/{u.state}</div>
-                          <div className="text-tinta-2 font-mono text-[11px]">CNAE: {u.cnae} | {u.employee_count} colaboradores</div>
+                          <div className="text-tinta-2 text-[11px]">{[u.address, [u.city, u.state].filter(Boolean).join('/')].filter(Boolean).join(' - ') || 'Endereço não informado'}</div>
+                          <div className="text-tinta-2 font-mono text-[11px]">CNAE: {u.cnae || 'não informado'} | {u.employee_count ? `${u.employee_count} colaboradores` : 'colaboradores não informados'}</div>
                         </div>
                         <button
                           onClick={() => deleteUnit(u.id)}
@@ -1175,8 +1185,10 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                   <label className="block font-semibold text-tinta mb-1">Nº de Colaboradores (Vidas)</label>
                   <input
                     type="number"
-                    value={clientForm.employee_count}
-                    onChange={(e) => setClientForm({ ...clientForm, employee_count: Number(e.target.value) })}
+                    min={0}
+                    placeholder="Não informado"
+                    value={clientForm.employee_count || ''}
+                    onChange={(e) => setClientForm({ ...clientForm, employee_count: Number(e.target.value) || 0 })}
                     className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
                   />
                 </div>
@@ -1217,10 +1229,11 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                   <label className="block font-semibold text-tinta mb-1">Cidade / UF</label>
                   <input
                     type="text"
-                    value={`${clientForm.city}/${clientForm.state}`}
+                    placeholder="Cidade/UF"
+                    value={[clientForm.city, clientForm.state].filter(Boolean).join('/')}
                     onChange={(e) => {
                       const [c, s] = e.target.value.split('/');
-                      setClientForm({ ...clientForm, city: c || 'São Paulo', state: s || 'SP' });
+                      setClientForm({ ...clientForm, city: (c || '').trim(), state: (s || '').trim() });
                     }}
                     className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
                   />
@@ -1397,8 +1410,10 @@ export const ClientsView: React.FC<{ onNavigate: (view: string) => void }> = ({ 
                 <label className="block font-semibold text-tinta mb-1">Vidas / Colaboradores na Unidade</label>
                 <input
                   type="number"
-                  value={unitForm.employee_count}
-                  onChange={(e) => setUnitForm({ ...unitForm, employee_count: Number(e.target.value) })}
+                  min={0}
+                  placeholder="Não informado"
+                  value={unitForm.employee_count || ''}
+                  onChange={(e) => setUnitForm({ ...unitForm, employee_count: Number(e.target.value) || 0 })}
                   className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
                 />
               </div>

@@ -41,14 +41,16 @@ export const CommercialDashboard: React.FC<{ onNavigate: (view: string) => void 
 
   const totalLeads = (leads || []).length;
   const totalOpps = (opportunities || []).length;
-  const totalProposals = (proposals || []).length;
   const approvedProposals = (proposals || []).filter(p => p?.status === 'APPROVED');
-  const rejectedProposals = (proposals || []).filter(p => p?.status === 'REJECTED');
-  const sentProposals = (proposals || []).filter(p => p?.status === 'SENT');
+  // "Enviada" e so quem passou do rascunho: SENT em diante. Rascunho (e
+  // cancelada, que pode nunca ter saido) nao entra no funil nem na conversao.
+  const sentProposals = (proposals || []).filter(p =>
+    ['SENT', 'VIEWED', 'NEGOTIATION', 'APPROVED', 'REJECTED', 'EXPIRED'].includes(p?.status || '')
+  );
 
-  const conversionRate = totalProposals > 0
-    ? Math.round((approvedProposals.length / totalProposals) * 100)
-    : 0;
+  const conversionRate = sentProposals.length > 0
+    ? Math.round((approvedProposals.length / sentProposals.length) * 100)
+    : null;
 
   const totalValueApproved = approvedProposals.reduce((acc, p) => acc + (p?.total || 0), 0);
   const averageTicket = approvedProposals.length > 0
@@ -56,10 +58,12 @@ export const CommercialDashboard: React.FC<{ onNavigate: (view: string) => void 
     : 0;
 
   // Ciclo médio real: dias entre a criação da proposta e a sua aprovação.
+  // Sem approved_at nao ha ciclo: usar updated_at fazia qualquer edicao
+  // posterior mudar o "tempo de fechamento".
   const approvalCycles = approvedProposals
     .map(p => {
       const created = new Date(p?.created_at || '');
-      const approved = new Date(p?.approved_at || p?.updated_at || '');
+      const approved = new Date(p?.approved_at || '');
       if (isNaN(created.getTime()) || isNaN(approved.getTime())) return null;
       return Math.max(0, (approved.getTime() - created.getTime()) / 86400000);
     })
@@ -68,10 +72,16 @@ export const CommercialDashboard: React.FC<{ onNavigate: (view: string) => void 
     ? (approvalCycles.reduce((acc, d) => acc + d, 0) / approvalCycles.length).toFixed(1)
     : '—';
 
+  // Pipeline ativo: oportunidade fechada (ganha ou perdida) nao e pipeline.
+  const activeOpportunities = (opportunities || []).filter(o =>
+    o?.stage !== 'CLOSED_WON' && o?.stage !== 'CLOSED_LOST'
+  );
+  const activePipelineValue = activeOpportunities.reduce((acc, o) => acc + (o?.estimated_value || 0), 0);
+
   const funnelData = [
     { stage: 'Leads', count: totalLeads, fill: '#3b82f6' },
     { stage: 'Oportunidades', count: totalOpps, fill: '#6366f1' },
-    { stage: 'Propostas Enviadas', count: totalProposals, fill: '#8b5cf6' },
+    { stage: 'Propostas Enviadas', count: sentProposals.length, fill: '#8b5cf6' },
     { stage: 'Propostas Aprovadas', count: approvedProposals.length, fill: '#10b981' },
   ];
 
@@ -83,10 +93,11 @@ export const CommercialDashboard: React.FC<{ onNavigate: (view: string) => void 
     EVENTO: 'Eventos / Parcerias',
     OUTBOUND: 'Outbound B2B',
     SITE: 'Site / Formulário',
-    OUTRO: 'Outros'
+    OUTRO: 'Outros',
+    NAO_INFORMADO: 'Não informado'
   };
   const sourceCounts = (leads || []).reduce<Record<string, number>>((acc, l) => {
-    const key = l?.source || 'OUTRO';
+    const key = l?.source || 'NAO_INFORMADO';
     acc[key] = (acc[key] || 0) + 1;
     return acc;
   }, {});
@@ -121,8 +132,12 @@ export const CommercialDashboard: React.FC<{ onNavigate: (view: string) => void 
             </div>
           </div>
           <div>
-            <div className="text-3xl font-extrabold text-marca-escura mt-3">{conversionRate}%</div>
-            <div className="text-[11px] text-tinta-2 mt-1">Propostas enviadas → Aprovadas</div>
+            <div className="text-3xl font-extrabold text-marca-escura mt-3">{conversionRate === null ? '—' : `${conversionRate}%`}</div>
+            <div className="text-[11px] text-tinta-2 mt-1">
+              {sentProposals.length === 0
+                ? 'Nenhuma proposta enviada ainda'
+                : `Propostas enviadas (${sentProposals.length}) → Aprovadas (${approvedProposals.length})`}
+            </div>
           </div>
         </div>
 
@@ -137,7 +152,11 @@ export const CommercialDashboard: React.FC<{ onNavigate: (view: string) => void 
             <div className="text-2xl font-extrabold text-tinta mt-3">
               R$ {averageTicket.toLocaleString('pt-BR')}
             </div>
-            <div className="text-[11px] text-teal-700 mt-1 font-medium">+15% em pacotes integrados</div>
+            <div className="text-[11px] text-tinta-2 mt-1">
+              {approvedProposals.length === 0
+                ? 'Sem proposta aprovada ainda'
+                : `Média de ${approvedProposals.length} proposta(s) aprovada(s)`}
+            </div>
           </div>
         </div>
 
@@ -149,8 +168,12 @@ export const CommercialDashboard: React.FC<{ onNavigate: (view: string) => void 
             </div>
           </div>
           <div>
-            <div className="text-3xl font-extrabold text-tinta mt-3">{averageApprovalDays} dias</div>
-            <div className="text-[11px] text-teal-700 mt-1">Agilizado pelo envio via WhatsApp</div>
+            <div className="text-3xl font-extrabold text-tinta mt-3">{averageApprovalDays === '—' ? '—' : `${averageApprovalDays} dias`}</div>
+            <div className="text-[11px] text-tinta-2 mt-1">
+              {approvalCycles.length === 0
+                ? 'Sem proposta aprovada com data de aprovação'
+                : `Criação → aprovação, em ${approvalCycles.length} proposta(s)`}
+            </div>
           </div>
         </div>
 
@@ -163,9 +186,9 @@ export const CommercialDashboard: React.FC<{ onNavigate: (view: string) => void 
           </div>
           <div>
             <div className="text-2xl font-extrabold text-amber-700 mt-3">
-              R$ {opportunities.reduce((acc, o) => acc + o.estimated_value, 0).toLocaleString('pt-BR')}
+              R$ {activePipelineValue.toLocaleString('pt-BR')}
             </div>
-            <div className="text-[11px] text-tinta-2 mt-1">{opportunities.length} oportunidades ativas</div>
+            <div className="text-[11px] text-tinta-2 mt-1">{activeOpportunities.length} oportunidade(s) em aberto (sem fechadas)</div>
           </div>
         </div>
       </div>
@@ -257,6 +280,23 @@ export const QualityDashboard: React.FC<{ onNavigate: (view: string) => void }> 
     ? ((evaluations || []).reduce((acc, e) => acc + (e?.nps_score || 0), 0) / evaluations.length).toFixed(1)
     : '—';
 
+  // Promotores reais: nota 9-10 nas avaliacoes recebidas. Sem avaliacao,
+  // nao ha percentual para mostrar.
+  const promoterCount = (evaluations || []).filter(e => (e?.nps_score || 0) >= 9).length;
+  const promoterRate = totalEvaluations > 0
+    ? Math.round((promoterCount / totalEvaluations) * 100)
+    : null;
+
+  // Entregas no prazo reais: OS concluida (completed_at) ate o vencimento
+  // (due_date). OS sem conclusao ou sem prazo nao entra na conta.
+  const deliveredOrders = (serviceOrders || []).filter(o => o?.completed_at && o?.due_date);
+  const onTimeOrders = deliveredOrders.filter(o =>
+    new Date(o.completed_at as string).getTime() <= new Date(o.due_date).getTime() + 86399999
+  );
+  const onTimeRate = deliveredOrders.length > 0
+    ? ((onTimeOrders.length / deliveredOrders.length) * 100).toFixed(1).replace('.', ',')
+    : null;
+
   const reworkCount = (serviceOrders || []).filter(o => o?.status === 'REWORK' || (o?.rework_history && o.rework_history.length > 0)).length;
   const reworkRate = (serviceOrders || []).length > 0
     ? ((reworkCount / serviceOrders.length) * 100).toFixed(1)
@@ -293,7 +333,11 @@ export const QualityDashboard: React.FC<{ onNavigate: (view: string) => void }> 
           <div className="text-xs font-semibold text-tinta-2 uppercase tracking-wider">NPS Global</div>
           <div>
             <div className="text-3xl font-extrabold text-marca-escura mt-2">{averageNps}</div>
-            <div className="text-[11px] text-marca-escura font-medium mt-1">Zona de Excelência (100% Promotores)</div>
+            <div className="text-[11px] text-tinta-2 mt-1">
+              {promoterRate === null
+                ? 'Sem avaliações ainda'
+                : `${promoterRate}% promotores (nota 9-10) em ${totalEvaluations} avaliação(ões)`}
+            </div>
           </div>
         </div>
 
@@ -308,16 +352,20 @@ export const QualityDashboard: React.FC<{ onNavigate: (view: string) => void }> 
         <div className="bg-superficie p-5 rounded-3xl border border-borda shadow-sm flex flex-col justify-between">
           <div className="text-xs font-semibold text-tinta-2 uppercase tracking-wider">Entregas no Prazo</div>
           <div>
-            <div className="text-3xl font-extrabold text-marca-escura mt-2">96.4%</div>
-            <div className="text-[11px] text-tinta-2 mt-1">Garantido por controle de SLA</div>
+            <div className="text-3xl font-extrabold text-marca-escura mt-2">{onTimeRate === null ? '—' : `${onTimeRate}%`}</div>
+            <div className="text-[11px] text-tinta-2 mt-1">
+              {onTimeRate === null
+                ? 'Sem OS concluída com prazo registrado'
+                : `${onTimeOrders.length} de ${deliveredOrders.length} OS concluída(s) até o vencimento`}
+            </div>
           </div>
         </div>
 
         <div className="bg-superficie p-5 rounded-3xl border border-borda shadow-sm flex flex-col justify-between">
           <div className="text-xs font-semibold text-tinta-2 uppercase tracking-wider">Reclamações Formais</div>
           <div>
-            <div className="text-3xl font-extrabold text-tinta mt-2">0</div>
-            <div className="text-[11px] text-marca-escura font-medium mt-1">Zero litígios ou autos de infração</div>
+            <div className="text-3xl font-extrabold text-tinta mt-2">—</div>
+            <div className="text-[11px] text-tinta-2 mt-1">Sem registro de reclamações no sistema</div>
           </div>
         </div>
       </div>

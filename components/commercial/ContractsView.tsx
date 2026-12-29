@@ -61,7 +61,11 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
 
   // Digital signature form
   const [signerName, setSignerName] = useState(currentProfile?.full_name || '');
-  const [signerRole, setSignerRole] = useState('Diretor de Operações / RH');
+  // Cargo e e-mail do signatario sao informados, nao presumidos: antes o
+  // cargo nascia "Diretor de Operacoes / RH" e o e-mail era fabricado
+  // (nome@empresa.com) e gravado na assinatura.
+  const [signerRole, setSignerRole] = useState('');
+  const [signerEmail, setSignerEmail] = useState('');
   const [signerCpf, setSignerCpf] = useState('');
 
   // Contract form state
@@ -232,8 +236,11 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
     e.preventDefault();
     if (!selectedContract) return;
 
-    // RN002: Assinatura de contrato ativa e gera automaticamente a Ordem de Serviço
-    const resultado = signContract(selectedContract.id, signerName, `${signerName.toLowerCase().replace(/\s+/g, '.')}@empresa.com`, signerCpf);
+    if (!signerEmail.trim()) {
+      alert('Informe o e-mail do signatário. Ele é gravado no registro da assinatura e não pode ser presumido.');
+      return;
+    }
+    const resultado = signContract(selectedContract.id, signerName, signerEmail.trim(), signerCpf);
     if (!resultado.ok) {
       alert(`O contrato ${selectedContract.contract_number} não foi assinado.\n\n${resultado.erro || ''}`);
       return;
@@ -249,9 +256,11 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
         : (planoInformado(selectedContract.payment_plan)
           ? ''
           : '⚠️ O contrato não tem plano de pagamento: nenhuma parcela foi lançada no Financeiro.\n\n')) +
-      `📋 Ordem de serviço criada com 15 etapas e as tarefas técnicas.`
+      // signContract nao cria Ordem de Servico (quem cria e
+      // createServiceOrderFromContract, a partir do template escolhido).
+      // O alerta antigo afirmava "OS criada com 15 etapas" sem OS nenhuma.
+      `📋 Nenhuma ordem de serviço foi criada automaticamente nesta assinatura. Gere a OS em Ordens de Serviço, a partir do contrato assinado.`
     );
-    onNavigate('service-orders');
   };
 
   return (
@@ -638,6 +647,9 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
                   />
                 </div>
               </div>
+              <p className="text-[11px] text-tinta-2">
+                A vigência abre com o padrão de 12 meses (365 dias) a partir do início. Confira e ajuste se o combinado com o cliente for outro prazo — o que vale é o que estiver nestes campos ao salvar.
+              </p>
 
               <div className="p-3 bg-fundo rounded-2xl border border-borda space-y-2.5">
                 <PlanoDePagamentoEditor
@@ -800,9 +812,22 @@ export const ContractsView: React.FC<{ onNavigate: (view: string) => void }> = (
               </div>
 
               <div>
+                <label className="block font-semibold text-tinta mb-1">E-mail do Signatário *</label>
+                <input
+                  type="email"
+                  required
+                  placeholder="E-mail real de quem assina"
+                  value={signerEmail}
+                  onChange={(e) => setSignerEmail(e.target.value)}
+                  className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"
+                />
+              </div>
+
+              <div>
                 <label className="block font-semibold text-tinta mb-1">Cargo / Papel</label>
                 <input
                   type="text"
+                  placeholder="Não informado"
                   value={signerRole}
                   onChange={(e) => setSignerRole(e.target.value)}
                   className="w-full px-3 py-2 bg-fundo border border-borda rounded-xl text-xs text-tinta focus:outline-none focus:border-teal-500"

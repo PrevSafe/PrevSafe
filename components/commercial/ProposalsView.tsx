@@ -72,6 +72,9 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
   const [editingProposal, setEditingProposal] = useState<Proposal | null>(null);
   const [deletingProposal, setDeletingProposal] = useState<Proposal | null>(null);
   const [showSendModal, setShowSendModal] = useState(false);
+  // C5: abrir wa.me/mailto nao e enviar. Depois de abrir o link, a proposta
+  // continua rascunho ate o usuario confirmar aqui que enviou de fato.
+  const [aguardandoConfirmacaoEnvio, setAguardandoConfirmacaoEnvio] = useState<{ proposalId: string; channel: 'WHATSAPP' | 'EMAIL' } | null>(null);
 
   // Proposal Builder State
   // Sem cliente pre-selecionado: com dados reais, o primeiro da lista virava o
@@ -224,12 +227,13 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
       service_name: 'Consultoria / Laudo Técnico Especializado de SST',
       description: 'Serviço técnico especializado customizado conforme necessidade específica do cliente.',
       quantity: 1,
-      unit_price: 3500,
-      original_price: 3500,
+      // Sem preco de exemplo: item customizado nasce a preencher.
+      unit_price: 0,
+      original_price: 0,
       discount_type: 'PERCENT',
       discount_value: 0,
       discount: 0,
-      total: 3500,
+      total: 0,
       is_custom: true
     };
 
@@ -351,6 +355,12 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
       return;
     }
 
+    const itensSemPreco = builderItems.filter(it => !(Number(it.unit_price) > 0));
+    if (itensSemPreco.length > 0 && !confirm(
+      `${itensSemPreco.length} item(ns) estão sem preço (R$ 0,00):\n• ${itensSemPreco.map(it => it.service_name).join('\n• ')}\n\n` +
+      'Preço de catálogo não é preço combinado: confira e preencha o valor de cada serviço antes de enviar ao cliente. Salvar assim mesmo?'
+    )) return;
+
     // Plano incompleto pode ser salvo (e rascunho), mas sem surpresa: o PDF e
     // o contrato nao o tratam como condicao combinada enquanto faltar algo.
     const plano = planoInformado(builderPlano) ? builderPlano : undefined;
@@ -452,9 +462,22 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
       return;
     }
 
-    sendProposal(prop.id, channel);
+    // Nao marca SENT: o sistema abriu o app do usuario, quem envia e ele.
+    setAguardandoConfirmacaoEnvio({ proposalId: prop.id, channel });
     setShowSendModal(false);
-    alert(res.message);
+    alert(
+      `${res.message}\n\n` +
+      'A proposta continua como rascunho (link gerado, aguardando confirmação). ' +
+      'Depois de enviar de fato no WhatsApp/e-mail, volte aqui e confirme o envio para ela passar a constar como enviada.'
+    );
+  };
+
+  const handleConfirmarEnvio = (prop: Proposal, channel: 'WHATSAPP' | 'EMAIL') => {
+    sendProposal(prop.id, channel);
+    setAguardandoConfirmacaoEnvio(null);
+    setShowSendModal(false);
+    setSelectedProposal({ ...prop, status: 'SENT' });
+    alert(`Proposta ${prop.proposal_number} marcada como enviada, conforme a sua confirmação.`);
   };
 
   const handleApprove = (prop: Proposal) => {
@@ -718,6 +741,28 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
               </div>
             </div>
 
+            {aguardandoConfirmacaoEnvio?.proposalId === selectedProposal.id && selectedProposal.status === 'DRAFT' && (
+              <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl space-y-2">
+                <p className="text-xs text-tinta">
+                  <strong>Link gerado, aguardando confirmação.</strong> O {aguardandoConfirmacaoEnvio.channel === 'WHATSAPP' ? 'WhatsApp' : 'e-mail'} foi aberto com a mensagem pronta, mas o sistema não sabe se você enviou. Esta proposta ainda consta como rascunho.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => handleConfirmarEnvio(selectedProposal, aguardandoConfirmacaoEnvio.channel)}
+                    className="px-3 py-2 bg-teal-700 text-white text-xs font-bold rounded-xl shadow-md"
+                  >
+                    Já enviei — marcar como enviada
+                  </button>
+                  <button
+                    onClick={() => setAguardandoConfirmacaoEnvio(null)}
+                    className="px-3 py-2 bg-superficie-2 hover:bg-superficie-3 text-tinta text-xs font-semibold rounded-xl border border-borda"
+                  >
+                    Ainda não enviei
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Actions Bar */}
             <div className="pt-4 border-t border-borda flex flex-wrap gap-2 justify-between items-center">
               <div className="flex flex-wrap gap-2">
@@ -940,7 +985,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
 
                         <div className="flex items-center justify-between mt-2 pt-2 border-t border-borda">
                           <span className="font-mono text-[11px] font-bold text-marca-escura">
-                            R$ {tmpl.default_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            {tmpl.default_price > 0 ? `R$ ${tmpl.default_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Preço a preencher'}
                           </span>
                           <span className="text-[11px] font-semibold text-teal-700 flex items-center space-x-1 group-hover:translate-x-0.5 transition">
                             <span>{isAlreadyAdded ? '+ Incluir Outro' : '+ Selecionar'}</span>
@@ -1360,7 +1405,7 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
               <button onClick={() => setShowSendModal(false)} className="text-tinta-2 hover:text-tinta">✕</button>
             </div>
             <p className="text-xs text-tinta-2 mb-4">
-              Escolha o canal de transmissão direta para a diretoria/RH da empresa contratante:
+              O sistema abre o seu WhatsApp ou programa de e-mail com a mensagem pronta — quem envia é você. A proposta só passa a constar como enviada depois da sua confirmação aqui.
             </p>
             <div className="space-y-2.5">
               <button
@@ -1384,6 +1429,20 @@ export const ProposalsView: React.FC<{ onNavigate: (view: string) => void }> = (
                 </div>
                 <Send className="w-4 h-4 text-teal-700" />
               </button>
+
+              {selectedProposal.status === 'DRAFT' && (
+                <button
+                  onClick={() => {
+                    const canal = confirm('Você já enviou esta proposta ao cliente por fora do sistema?\n\nOK = confirmar o envio (WhatsApp). Cancelar = não marcar nada.')
+                      ? 'WHATSAPP' as const : null;
+                    if (canal) handleConfirmarEnvio(selectedProposal, canal);
+                  }}
+                  className="w-full p-4 bg-fundo hover:bg-superficie-2 border border-borda rounded-2xl text-left text-xs font-semibold text-tinta transition"
+                >
+                  <div className="font-bold">Já enviei por fora — marcar como enviada</div>
+                  <div className="text-[11px] text-tinta-2">Use só se a proposta já foi entregue ao cliente</div>
+                </button>
+              )}
             </div>
           </div>
         </div>

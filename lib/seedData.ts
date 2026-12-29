@@ -78,7 +78,11 @@ export const INITIAL_LEADS: Lead[] = [];
 
 export const INITIAL_OPPORTUNITIES: Opportunity[] = [];
 
-// Service Templates with full 15-stage workflow for PGR and realistic stages
+// Service Templates with full 15-stage workflow for PGR and realistic stages.
+// default_price nasce 0 (a preencher): os precos de exemplo que havia aqui
+// (PGR R$ 6.500, PCMSO R$ 5.200 etc.) entravam na proposta com um clique como
+// se fossem a tabela do usuario. Quem precifica e o usuario, no catalogo ou
+// na proposta. Atencao: catalogo ja gravado na conta nao muda com o seed.
 export const INITIAL_SERVICE_TEMPLATES: ServiceTemplate[] = [
   {
     id: 'tmpl-pgr-01',
@@ -88,7 +92,7 @@ export const INITIAL_SERVICE_TEMPLATES: ServiceTemplate[] = [
     category: 'PROGRAMAS',
     description: 'Elaboração completa do PGR com Inventário de Riscos Ocupacionais e Plano de Ação conforme Portaria 6.730 da NR-01.',
     default_duration_days: 15,
-    default_price: 6500,
+    default_price: 0, // preco a preencher: catalogo nao precifica pelo usuario
     mandatory_documents: ['Inventário de Riscos', 'Plano de Ação', 'ART/CREA'],
     active: true,
     stages: [
@@ -301,7 +305,7 @@ export const INITIAL_SERVICE_TEMPLATES: ServiceTemplate[] = [
     category: 'PROGRAMAS',
     description: 'Elaboração do PCMSO pelo médico do trabalho coordenador com definição do rol de exames complementares e cronograma periódico.',
     default_duration_days: 10,
-    default_price: 5200,
+    default_price: 0, // preco a preencher: catalogo nao precifica pelo usuario
     mandatory_documents: ['PCMSO Coordenador', 'Tabela de Exames por Cargo', 'RQE Médico'],
     active: true,
     stages: [
@@ -367,7 +371,7 @@ export const INITIAL_SERVICE_TEMPLATES: ServiceTemplate[] = [
     category: 'LAUDOS',
     description: 'Laudo conclusivo para fins de Aposentadoria Especial (INSS/eSocial S-2240) com dosimetrias e avaliações quantitativas.',
     default_duration_days: 12,
-    default_price: 7800,
+    default_price: 0, // preco a preencher: catalogo nao precifica pelo usuario
     mandatory_documents: ['Relatório de Dosimetria de Ruído', 'Laudo LTCAT Conclusivo', 'ART CREA'],
     active: true,
     stages: [
@@ -420,7 +424,7 @@ export const INITIAL_SERVICE_TEMPLATES: ServiceTemplate[] = [
     category: 'ERGONOMIA',
     description: 'Avaliação ergonômica detalhada de postos de trabalho administrativos e operacionais.',
     default_duration_days: 18,
-    default_price: 6900,
+    default_price: 0, // preco a preencher: catalogo nao precifica pelo usuario
     mandatory_documents: ['Relatório AET', 'Plano de Ação Ergonômico'],
     active: true,
     stages: [
@@ -473,7 +477,7 @@ export const INITIAL_SERVICE_TEMPLATES: ServiceTemplate[] = [
     category: 'TREINAMENTOS',
     description: 'Capacitação teórica e prática com emissão de certificados individuais e carteirinhas.',
     default_duration_days: 5,
-    default_price: 3500,
+    default_price: 0, // preco a preencher: catalogo nao precifica pelo usuario
     mandatory_documents: ['Lista de Presença', 'Certificados', 'ART do Instrutor'],
     active: true,
     stages: [
