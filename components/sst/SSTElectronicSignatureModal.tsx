@@ -35,7 +35,6 @@ import {
   HelpCircle,
   Building2,
   Stethoscope,
-  Award
 } from 'lucide-react';
 
 interface SSTElectronicSignatureModalProps {
@@ -70,10 +69,6 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
   const [isOtpSent, setIsOtpSent] = useState(false);
   const [otpCountdown, setOtpCountdown] = useState(60);
 
-  // Selecao de certificado apenas na tela: nenhum certificado e lido ou usado
-  // para assinar. A assinatura gravada e eletronica simples.
-  const [selectedCert, setSelectedCert] = useState('CERT_ICP_A1');
-  const [certPin, setCertPin] = useState('');
 
   // Canvas drawing rubric
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -510,23 +505,6 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                     </p>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setSignatureMode('DIGITAL_CERTIFICATE_ICP')}
-                    className={`p-3.5 rounded-2xl border text-left transition space-y-1.5 ${
-                      signatureMode === 'DIGITAL_CERTIFICATE_ICP'
-                        ? 'bg-teal-700/10 border-teal-500 text-tinta ring-1 ring-teal-500'
-                        : 'bg-fundo border-borda text-tinta-2 hover:border-borda'
-                    }`}
-                  >
-                    <div className="flex items-center space-x-2 text-teal-700">
-                      <Lock className="w-4 h-4" />
-                      <span className="font-bold text-xs">Certificado ICP-Brasil (indisponível)</span>
-                    </div>
-                    <p className="text-[11px] text-tinta-2 leading-snug">
-                      e-CPF / e-CNPJ A1 ou A3: tela demonstrativa, ainda não implementada.
-                    </p>
-                  </button>
 
                   <button
                     type="button"
@@ -594,58 +572,16 @@ export const SSTElectronicSignatureModal: React.FC<SSTElectronicSignatureModalPr
                 </div>
               )}
 
-              {/* Mode 2: ICP-Brasil Certificate */}
-              {signatureMode === 'DIGITAL_CERTIFICATE_ICP' && (
-                <div className="bg-fundo p-5 rounded-2xl border border-borda space-y-4">
-                  <div className="space-y-1">
-                    <span className="font-bold text-tinta text-sm block">Seleção de Certificado Digital ICP-Brasil (demonstração)</span>
-                    <p className="text-xs text-tinta-2">
-                      Tela demonstrativa: o sistema ainda não lê certificados A1 (.pfx/.p12) nem A3 (Token/Smartcard). A assinatura registrada será eletrônica simples, como nas demais opções.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div 
-                      onClick={() => setSelectedCert('CERT_ICP_A1')}
-                      className={`p-3.5 rounded-xl border cursor-pointer transition space-y-1 ${
-                        selectedCert === 'CERT_ICP_A1' ? 'bg-teal-500/10 border-teal-500 text-tinta' : 'bg-superficie border-borda text-tinta-2'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-teal-700">Certificado A1 (e-CPF Nuvem)</span>
-                        <Award className="w-4 h-4 text-teal-700" />
-                      </div>
-                      <span className="text-[11px] text-tinta block">{currentSigner.name}:00000000000</span>
-                      <span className="text-[11px] text-tinta-2 block font-mono">AC VALID RFB v5 • Validade: 2027</span>
-                    </div>
-
-                    <div 
-                      onClick={() => setSelectedCert('CERT_ICP_A3')}
-                      className={`p-3.5 rounded-xl border cursor-pointer transition space-y-1 ${
-                        selectedCert === 'CERT_ICP_A3' ? 'bg-teal-500/10 border-teal-500 text-tinta' : 'bg-superficie border-borda text-tinta-2'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-teal-700">Certificado A3 (Token Físico / HSM)</span>
-                        <Lock className="w-4 h-4 text-teal-700" />
-                      </div>
-                      <span className="text-[11px] text-tinta block">Dispositivo Conectado: SafeNet eToken</span>
-                      <span className="text-[11px] text-tinta-2 block font-mono">AC SERPRO • Validade: 2028</span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs text-tinta-2 block mb-1">Senha PIN do Certificado:</label>
-                    <input
-                      type="password"
-                      value={certPin}
-                      onChange={(e) => setCertPin(e.target.value)}
-                      placeholder="••••••••"
-                      className="bg-superficie border border-borda text-tinta px-3 py-2 rounded-xl text-xs w-64 focus:outline-none focus:border-teal-500 font-mono"
-                    />
-                  </div>
-                </div>
-              )}
+              {/* Assinatura qualificada ICP-Brasil nao mora neste modal: ela
+                  assina o PDF de verdade (e-CPF A1, no navegador) pelo botao
+                  "Baixar assinado (e-CPF A1)" da pre-visualizacao do PGR/LTCAT.
+                  Aqui fica so a assinatura eletronica simples, sem tela
+                  demonstrativa de certificado. */}
+              <p className="text-[11px] text-tinta-2">
+                Precisa de assinatura qualificada ICP-Brasil? Feche esta tela e use
+                "Baixar assinado (e-CPF A1)" na pre-visualizacao do documento (PGR/LTCAT).
+                Esta tela registra assinatura eletronica simples.
+              </p>
 
               {/* Mode 3: Canvas Rubric */}
               {signatureMode === 'BIOMETRIC_DRAW' && (

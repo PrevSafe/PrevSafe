@@ -5032,9 +5032,10 @@ ${respMonit.xml}
    * O comentario no codigo dizia "Simulate real ICP-Brasil X.509 PFX
    * extraction". A senha era exigida e nunca usada para abrir o arquivo.
    *
-   * O sistema nao le PKCS#12 e nao assina nada com este certificado. Entao ele
-   * nao tem como afirmar titularidade, cadeia ICP-Brasil nem validade - e
-   * dizer que "autenticou" e afirmar justamente o que nao foi feito.
+   * A leitura real do certificado mora em lib/certificadoA1.ts e acontece
+   * na tela de configuracao, com arquivo e senha so na memoria do navegador.
+   * Esta funcao antiga nao recebe o arquivo, entao nao tem como conferir
+   * nada - e nao finge que conferiu.
    */
   const testCertificateValidation = useCallback((password: string): { success: boolean; message: string; details?: any } => {
     if (!password || password.trim().length === 0) {
@@ -5048,16 +5049,15 @@ ${respMonit.xml}
 
     setEsocialConfig(prev => ({
       ...prev,
-      certificate: { ...prev.certificate, has_password: true, last_tested_at: new Date().toISOString() }
+      certificate: { ...prev.certificate, has_password: false }
     }));
 
     return {
       success: false,
       message:
-        `O arquivo "${cert.file_name}" está anexado, mas o PrevSafe não lê o conteúdo do certificado: ` +
-        'ele não extrai titular, emissor, número de série nem validade, e não assina eventos com ele. ' +
-        'Confira a validade e a titularidade junto à sua Autoridade Certificadora, ou no ' +
-        'próprio portal do eSocial, antes de contar com ele para a transmissão.',
+        'A conferencia do certificado e feita na tela de configuracoes do eSocial, ' +
+        'selecionando o arquivo .PFX/.P12 e informando a senha: a leitura acontece no ' +
+        'seu navegador e arquivo e senha nao sao gravados.',
       details: { file_name: cert.file_name, status: 'NAO_VERIFICADO' }
     };
   }, [esocialConfig.certificate]);
@@ -5091,8 +5091,9 @@ ${respMonit.xml}
     return {
       success: true,
       message:
-        `Arquivo "${fileName}" anexado à organização. O PrevSafe guarda o arquivo, mas não lê ` +
-        'o certificado: titular, emissor e validade não são verificados aqui.'
+        `Arquivo "${fileName}" registrado apenas pelo nome. O PrevSafe nao guarda o ` +
+        'arquivo do certificado nem a senha: confira o conteudo na tela de ' +
+        'configuracoes do eSocial, onde a leitura e feita no seu navegador.'
     };
   }, [organization, logAudit]);
 

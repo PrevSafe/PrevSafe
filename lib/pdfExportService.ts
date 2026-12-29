@@ -513,6 +513,13 @@ function pcmsoPhysicianLine(organization: Organization): string {
   return parts.length > 0 ? `${name} (${parts.join(' / ')})` : name;
 }
 
+
+/** Saida de um gerador de PDF: baixar direto ou devolver os bytes (assinatura A1). */
+export interface PdfGerado {
+  bytes: Uint8Array;
+  arquivo: string;
+}
+
 export function exportServiceOrdersSummaryPdf({
   title = 'Relatório Geral de Ordens de Serviço (SST)',
   subtitle = 'Resumo consolidado de entregas técnicas, status de SLA e prazos vigentes',
@@ -5693,9 +5700,18 @@ Data: ${data}`;
  * primeira pagina. Sem pendencia, a primeira montagem ja e o documento final,
  * com a conclusao e as assinaturas na 10.3.
  */
-export function exportPGRDocumentPdf(dados: Parameters<typeof montarPgr>[0]) {
+export function exportPGRDocumentPdf(
+  dados: Parameters<typeof montarPgr>[0],
+  opcoes?: { retornarBytes?: boolean }
+): PdfGerado | void {
   let montado = montarPgr(dados);
   if (montado.pendencias > 0) montado = montarPgr(dados, montado.pendencias);
+  if (opcoes?.retornarBytes) {
+    return {
+      bytes: new Uint8Array(montado.doc.output('arraybuffer')),
+      arquivo: montado.arquivo
+    };
+  }
   montado.doc.save(montado.arquivo);
 }
 
@@ -8101,7 +8117,8 @@ export function exportLTCATDocumentPdf({
   ghes = [],
   employees = [],
   technicalProfessionals = [],
-  technicalResponsibilities = []
+  technicalResponsibilities = [],
+  retornarBytes = false
 }: {
   client: Client;
   organization: Organization;
@@ -8110,7 +8127,8 @@ export function exportLTCATDocumentPdf({
   employees: Employee[];
   technicalProfessionals?: TechnicalProfessional[];
   technicalResponsibilities?: TechnicalResponsibility[];
-}) {
+  retornarBytes?: boolean;
+}): PdfGerado | void {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -8384,7 +8402,11 @@ export function exportLTCATDocumentPdf({
   doc.text(`Data: ${formatDate(emissao)}`, margin + 95, y + 5);
 
   applyPageNumbers(doc);
-  doc.save(`${minuta ? 'minuta-' : ''}ltcat-${(client.trade_name || client.legal_name || 'empresa').replace(/\s+/g, '_').toLowerCase()}.pdf`);
+  const arquivoLtcat = `${minuta ? 'minuta-' : ''}ltcat-${(client.trade_name || client.legal_name || 'empresa').replace(/\s+/g, '_').toLowerCase()}.pdf`;
+  if (retornarBytes) {
+    return { bytes: new Uint8Array(doc.output('arraybuffer')), arquivo: arquivoLtcat };
+  }
+  doc.save(arquivoLtcat);
 }
 
 /**

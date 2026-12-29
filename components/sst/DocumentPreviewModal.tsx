@@ -48,6 +48,7 @@ import { PcmsoResumo } from './PcmsoResumo';
 import { assinaturaDoDocumento } from '@/lib/responsabilidadeTecnica';
 import { dataDeHoje } from '@/lib/datas';
 import { SSTElectronicSignatureModal } from './SSTElectronicSignatureModal';
+import { AssinarPdfA1Modal } from './AssinarPdfA1Modal';
 import { SSTDocumentSignature } from '@/types';
 import { DECLARACAO_DE_INTEGRIDADE } from '@/lib/documentoHash';
 import { montarCorpoInsalubridade, montarCorpoPericulosidade } from '@/lib/laudoDados';
@@ -147,6 +148,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   const [viewMode, setViewMode] = useState<'A4_SHEET' | 'STRUCTURED_VIEW'>('A4_SHEET');
   const [downloadSuccess, setDownloadSuccess] = useState<string | null>(null);
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
+  const [isAssinarA1Open, setIsAssinarA1Open] = useState(false);
 
   if (!isOpen) return null;
 
@@ -321,6 +323,28 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
     setTimeout(() => setDownloadSuccess(null), 4000);
   };
 
+  // Assinatura qualificada com e-CPF A1 (PGR e LTCAT nesta etapa): gera os
+  // bytes sem baixar, o modal assina no navegador e baixa o PDF assinado.
+  // A emissao/revisao registra igual ao download comum, uma vez por geracao.
+  const gerarPdfParaAssinar = () => {
+    if (docType === 'PGR') {
+      const unidade = (units || []).find((u: any) => u?.id === unitId);
+      const revisao = registrarEmissao('PGR', 'pgr-nr01', unidade?.name);
+      const gerado = exportPGRDocumentPdf(
+        { client, organization, ghes, risks, employees, sectors, units, contractedOrganizations, machinesEquipment, chemicalProducts, trainingRequirements, jobs, ergonomicAssessments, technicalProfessionals, technicalResponsibilities, pgrActionPlan, unitId: unidade?.id, revisao },
+        { retornarBytes: true }
+      );
+      if (!gerado) throw new Error('Nao foi possivel gerar o PGR.');
+      return gerado;
+    }
+    const gerado = exportLTCATDocumentPdf({
+      client, organization, risks, ghes, employees,
+      technicalProfessionals, technicalResponsibilities, retornarBytes: true
+    });
+    if (!gerado) throw new Error('Nao foi possivel gerar o LTCAT.');
+    return gerado;
+  };
+
   const handlePrint = () => {
     window.print();
   };
@@ -440,6 +464,19 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
               <Download className="w-3.5 h-3.5" />
               Baixar PDF
             </button>
+
+            {(docType === 'PGR' || docType === 'LTCAT') && (
+              <button
+                type="button"
+                id="modal-btn-download-signed-pdf"
+                onClick={() => setIsAssinarA1Open(true)}
+                className="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 shadow-sm"
+                title="Baixar assinado com seu e-CPF A1 (ICP-Brasil), sem sair do navegador"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Baixar assinado (e-CPF A1)
+              </button>
+            )}
 
             <button
               type="button"
@@ -1121,6 +1158,14 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
           </div>
         </div>
       </div>
+
+      <AssinarPdfA1Modal
+        isOpen={isAssinarA1Open}
+        onClose={() => setIsAssinarA1Open(false)}
+        tituloDocumento={getDocTitle()}
+        gerarPdf={gerarPdfParaAssinar}
+        onAssinado={(_info, arquivo) => setDownloadSuccess(`Documento assinado com e-CPF A1 e baixado: ${arquivo}`)}
+      />
 
       {/* SST Electronic Signature Modal */}
       {isSignatureModalOpen && existingEnvelope && (
