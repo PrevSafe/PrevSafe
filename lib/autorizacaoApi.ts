@@ -75,9 +75,14 @@ interface ChamadorAutenticado {
  * Falha fechada em qualquer etapa: sem token, sessao invalida ou vinculo
  * ilegivel, a rota nao executa.
  */
-async function autenticarChamador(
-  req: NextRequest
-): Promise<{ ok: true; chamador: ChamadorAutenticado } | AdminNegado> {
+type ResultadoAutenticacao = { ok: true; chamador: ChamadorAutenticado } | AdminNegado;
+
+/** Type guard explicito, pelo mesmo motivo de autorizacaoNegada (strict: false). */
+function chamadorNegado(resultado: ResultadoAutenticacao): resultado is AdminNegado {
+  return !resultado.ok;
+}
+
+async function autenticarChamador(req: NextRequest): Promise<ResultadoAutenticacao> {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!serviceRoleKey || !anonKey) {
@@ -129,7 +134,7 @@ async function autenticarChamador(
  */
 export async function exigirAdminDaOrganizacao(req: NextRequest): Promise<ResultadoAutorizacao> {
   const resultado = await autenticarChamador(req);
-  if (!resultado.ok) return resultado as AdminNegado;
+  if (chamadorNegado(resultado)) return resultado;
   const { authUserId, supabaseAdmin, vinculos } = resultado.chamador;
 
   const organizationIds = vinculos
@@ -171,7 +176,7 @@ export type ResultadoAutorizacaoEquipe = EquipeAutorizada | AdminNegado;
  */
 export async function exigirMembroDaEquipe(req: NextRequest): Promise<ResultadoAutorizacaoEquipe> {
   const resultado = await autenticarChamador(req);
-  if (!resultado.ok) return resultado as AdminNegado;
+  if (chamadorNegado(resultado)) return resultado;
   const { authUserId, supabaseAdmin, vinculos } = resultado.chamador;
 
   const daEquipe = vinculos.filter(
