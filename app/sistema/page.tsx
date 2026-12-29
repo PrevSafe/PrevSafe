@@ -26,6 +26,7 @@ import { ESocialEventsView } from '@/components/esocial/ESocialEventsView';
 import { SSTUnifiedEngineeringView } from '@/components/sst/SSTUnifiedEngineeringView';
 import { AmbientesFisicosView } from '@/components/sst/AmbientesFisicos';
 import { OccupationalRisksCatalogView } from '@/components/sst/OccupationalRisksCatalogView';
+import { ExamesAplicadosView } from '@/components/sst/ExamesAplicadosView';
 import { CipaManagementView } from '@/components/cipa/CipaManagementView';
 import { EPIManagementView } from '@/components/sst/EPIManagementView';
 import { CatAbsencesView } from '@/components/sst/CatAbsencesView';
@@ -362,6 +363,8 @@ export default function Home() {
         return <ServiceOrdersView onNavigate={navegar} />;
       case 'sst-engineering':
         return <SSTUnifiedEngineeringView onNavigate={navegar} initialTab={sstInitialTab} />;
+      case 'exams-applied':
+        return <ExamesAplicadosView />;
       case 'occupational-risks-catalog':
       case 'risks-catalog':
         return <OccupationalRisksCatalogView onNavigate={navegar} />;

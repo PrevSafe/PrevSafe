@@ -83,6 +83,15 @@ export const NAVIGATION_CODES: NavigationCodeItem[] = [
     description: 'Controle de assinaturas de Ordens de Serviço, EPIs e termos',
     badge: 'Digital'
   },
+  {
+    code: '160',
+    aliases: ['exames-aplicados', 'exames-realizados'],
+    viewId: 'exams-applied',
+    title: 'Exames aplicados',
+    category: 'ENGENHARIA SST',
+    description: 'Consultar, cadastrar e alterar os exames realizados nos ASOs dos trabalhadores',
+    badge: 'NR-07'
+  },
 
   // ==========================================
   // 010 a 040 - DASHBOARDS EXECUTIVOS & BI

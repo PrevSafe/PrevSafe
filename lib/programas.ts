@@ -38,6 +38,7 @@ import {
   FileSpreadsheet,
   FolderKanban,
   HardHat,
+  HeartPulse,
   History,
   Layers,
   MessageSquare,
@@ -232,6 +233,17 @@ export function montarCatalogo({
           icon: HardHat,
           code: '100',
           hint: 'PGR, GHE, ASO, fichas e treinamentos',
+        },
+        {
+          id: 'exams-applied',
+          label: 'Exames aplicados',
+          icon: HeartPulse,
+          code: '160',
+          hint: 'Exames realizados e resultados',
+          // Dado de saude: a tela mostra o resultado clinico, que a RLS so
+          // entrega a ADMIN e SAUDE (colecao examResults). GESTOR e TECNICO
+          // veem a Engenharia, mas nao esta tela.
+          roles: ['ADMIN', 'SAUDE'],
         },
         {
           id: 'occupational-risks-catalog',
