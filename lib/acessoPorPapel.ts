@@ -43,7 +43,15 @@ export const COLECAO_DE_RESULTADOS_DE_EXAME = 'examResults';
  * Cadastros que a equipe toda le e so ADMIN grava. Espelho das politicas
  * prevsafe_ambientes_admin_* (migracao 20261223010000).
  */
-export const COLECOES_SO_DO_ADMIN = ['physicalEnvironmentTypes'] as const;
+export const COLECOES_SO_DO_ADMIN = ['physicalEnvironmentTypes', 'digitalCertificates'] as const;
+
+/**
+ * digitalCertificates (tela 630): .pfx cifrado + metadados. A gravacao so do
+ * ADMIN sai da lista acima; a LEITURA so do ADMIN e da migration
+ * 20261229010000 (RESTRICTIVE incluindo SELECT). Ate ela ser aplicada, o
+ * banco ainda entrega a colecao a equipe - a tela e o contexto nao exibem
+ * nem guardam em cache para quem nao e ADMIN, mas isso nao substitui a RLS.
+ */
 
 /**
  * Colecoes que a conta de cliente alcanca, sempre so no que e da propria
