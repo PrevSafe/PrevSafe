@@ -129,7 +129,7 @@ async function autenticarChamador(
  */
 export async function exigirAdminDaOrganizacao(req: NextRequest): Promise<ResultadoAutorizacao> {
   const resultado = await autenticarChamador(req);
-  if (!resultado.ok) return resultado;
+  if (!resultado.ok) return resultado as AdminNegado;
   const { authUserId, supabaseAdmin, vinculos } = resultado.chamador;
 
   const organizationIds = vinculos
@@ -171,7 +171,7 @@ export type ResultadoAutorizacaoEquipe = EquipeAutorizada | AdminNegado;
  */
 export async function exigirMembroDaEquipe(req: NextRequest): Promise<ResultadoAutorizacaoEquipe> {
   const resultado = await autenticarChamador(req);
-  if (!resultado.ok) return resultado;
+  if (!resultado.ok) return resultado as AdminNegado;
   const { authUserId, supabaseAdmin, vinculos } = resultado.chamador;
 
   const daEquipe = vinculos.filter(
