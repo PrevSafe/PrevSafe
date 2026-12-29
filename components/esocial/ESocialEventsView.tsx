@@ -105,16 +105,18 @@ export const ESocialEventsView: React.FC<ESocialEventsViewProps> = ({ onNavigate
   const [isAutomating, setIsAutomating] = useState(false);
   const [automationStep, setAutomationStep] = useState<number>(0);
   const [automationLogs, setAutomationLogs] = useState<Array<{ timestamp: string; message: string; level: 'info' | 'success' | 'warning' }>>([
-    { timestamp: new Date().toLocaleTimeString('pt-BR'), message: '🤖 Robô de Automação eSocial inicializado com sucesso.', level: 'info' },
-    { timestamp: new Date().toLocaleTimeString('pt-BR'), message: '📡 Monitorando ordens de serviço (PGR/PCMSO/ASO) para geração e transmissão contínua.', level: 'info' }
+    { timestamp: new Date().toLocaleTimeString('pt-BR'), message: 'Automação eSocial pronta: gera e confere os XMLs dos eventos.', level: 'info' },
+    { timestamp: new Date().toLocaleTimeString('pt-BR'), message: 'O PrevSafe não assina nem transmite ao eSocial: o envio é pelo canal oficial, e o recibo é registrado aqui.', level: 'info' }
   ]);
   const [automationSettings, setAutomationSettings] = useState({
     autoScanOS: true,
     autoGenerateS2220: true,
     autoGenerateS2240: true,
     autoValidateXSD: true,
-    autoSignA1: true,
-    autoTransmitSerpro: true,
+    // Desligados por padrao: assinatura e transmissao ainda nao existem no
+    // sistema, e toggle ligado sugeria o contrario (auditoria 28/12/2026).
+    autoSignA1: false,
+    autoTransmitSerpro: false,
     autoNotifyWhatsApp: true,
     autoNotifyEmail: true
   });
