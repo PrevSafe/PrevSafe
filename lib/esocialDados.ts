@@ -199,7 +199,11 @@ export function montarFatorDeRisco(risco: SSTEnvironmentalRisk): {
     technique_used: temMedicao ? risco.measurement_methodology || undefined : undefined,
     epc_implemented: !!risco.epc_implemented,
     epc_effective: !!risco.epc_implemented && !!risco.epc_effective,
-    epi_used: !!risco.epi_required || cas.length > 0,
+    // {utilizEPI} declara EPI UTILIZADO, nao exigido: epi_required sozinho
+    // (sem CA registrado) nao prova uso nem entrega, e declarar utilizEPI=2
+    // sem docAval reprova no leiaute e afirma protecao que ninguem comprovou.
+    // A exigencia sem CA ja vira pendencia acima.
+    epi_used: cas.length > 0,
     epi_effective: epis.length > 0 && epis.every((e) => e.is_effective),
     epi_ca_numbers: cas.length > 0 ? cas : undefined,
     is_insalubre: !!risco.insalubridade_applies,
@@ -215,6 +219,69 @@ export function montarFatorDeRisco(risco: SSTEnvironmentalRisk): {
   };
 
   return { fator, pendencias };
+}
+
+/**
+ * Numero inicial de um campo de medicao ("88,5", "80.0 dB(A) (NR-09)").
+ * Devolve null quando nao ha numero - campo de texto livre nao vira numero
+ * por suposicao.
+ */
+function numeroDaMedicao(valor: unknown): number | null {
+  const m = String(valor ?? '').trim().match(/^-?\d+(?:[.,]\d+)?/);
+  return m ? Number(m[0].replace(',', '.')) : null;
+}
+
+/** Unidade citada no texto do nivel de acao, quando houver ("80 dB(A)"). */
+function unidadeCitada(valor: unknown): string {
+  const texto = String(valor ?? '').replace(/^-?\d+(?:[.,]\d+)?/, '').trim();
+  const m = texto.match(/^[A-Za-zµ°][A-Za-z0-9µ°/()²³.-]*/);
+  return m ? m[0].toLowerCase() : '';
+}
+
+type SituacaoNivelDeAcao =
+  | { tipo: 'NAO_SE_APLICA' }
+  | { tipo: 'ACIMA_OU_IGUAL'; medido: number; nivel: number }
+  | { tipo: 'ABAIXO'; medido: number; nivel: number }
+  | { tipo: 'INCOMPARAVEL'; motivo: string };
+
+/**
+ * Nivel de acao (MOS S-1.3, S-2240, item 3.5): agente fisico/quimico com
+ * limite de tolerancia so exige registro no S-2240 ao alcancar o nivel de
+ * acao. Abaixo dele, o registro nao e exigido - e, sendo o unico agente,
+ * cabe o 09.01.001 fundamentado. Acima ou igual, o agente e informado com a
+ * medicao, mesmo abaixo do limite de tolerancia: e exposicao que a norma
+ * manda registrar, nao "sem exposicao".
+ *
+ * A comparacao so acontece com numeros comparaveis: avaliacao quantitativa,
+ * valor medido numerico, nivel de acao numerico e unidades compativeis.
+ * Texto nao comparavel nao esconde o agente: ele permanece no evento e a
+ * duvida vira pendencia de conferencia.
+ */
+function situacaoDoNivelDeAcao(risco: SSTEnvironmentalRisk): SituacaoNivelDeAcao {
+  const categoria = normalizarCategoriaRisco(risco.risk_category);
+  if (categoria !== 'FÍSICO' && categoria !== 'QUÍMICO') return { tipo: 'NAO_SE_APLICA' };
+  if (risco.evaluation_type !== 'QUANTITATIVA') return { tipo: 'NAO_SE_APLICA' };
+  if (!String(risco.action_level ?? '').trim()) return { tipo: 'NAO_SE_APLICA' };
+
+  const medido = numeroDaMedicao(risco.measured_value);
+  const nivel = numeroDaMedicao(risco.action_level);
+  if (medido === null) {
+    return { tipo: 'INCOMPARAVEL', motivo: 'há nível de ação registrado, mas o valor medido não é numérico' };
+  }
+  if (nivel === null) {
+    return { tipo: 'INCOMPARAVEL', motivo: `o nível de ação registrado ("${risco.action_level}") não é numérico` };
+  }
+  const unidadeMedida = String(risco.measurement_unit ?? '').trim().toLowerCase();
+  const unidadeDoNivel = unidadeCitada(risco.action_level);
+  if (unidadeMedida && unidadeDoNivel && unidadeMedida !== unidadeDoNivel) {
+    return {
+      tipo: 'INCOMPARAVEL',
+      motivo: `a medição está em ${risco.measurement_unit} e o nível de ação cita ${unidadeDoNivel}`,
+    };
+  }
+  return medido >= nivel
+    ? { tipo: 'ACIMA_OU_IGUAL', medido, nivel }
+    : { tipo: 'ABAIXO', medido, nivel };
 }
 
 export interface EntradaAmbiental {
@@ -261,7 +328,36 @@ export function montarCondicoesAmbientais(entrada: EntradaAmbiental): MontagemAm
   const semAgente = riscosAtivos.filter((r) => !codigoExisteNaTabela24(r?.risk_code_table_24));
 
   const fatores: ESocialAmbientRiskFactor[] = [];
+  const abaixoDoNivelDeAcao: string[] = [];
   comAgente.forEach((r) => {
+    // Nivel de acao (MOS S-2240, item 3.5): abaixo dele o registro do agente
+    // fisico/quimico nao e exigido, entao ele sai do evento - mas nunca em
+    // silencio: a exclusao e nomeada em pendencia, para a decisao tecnica
+    // ficar registrada e nao parecer omissao. Acima ou igual, entra com a
+    // medicao. Incomparavel, entra e a duvida vira pendencia.
+    const situacao = situacaoDoNivelDeAcao(r);
+    if (situacao.tipo === 'ABAIXO') {
+      abaixoDoNivelDeAcao.push(r.agent_name || r.id);
+      pendencias.push({
+        motivo:
+          `O agente "${r.agent_name || r.id}" mediu ${situacao.medido}` +
+          `${r.measurement_unit ? ` ${r.measurement_unit}` : ''}, abaixo do nível de ação ` +
+          `(${situacao.nivel}). Pelo item 3.5 do MOS do S-2240 o registro não é exigido e ele ` +
+          'ficou fora do evento; ele permanece no inventário/PGR. Se a medição não representar ' +
+          'a jornada típica, corrija o inventário antes de transmitir.',
+        onde,
+      });
+      return;
+    }
+    if (situacao.tipo === 'INCOMPARAVEL') {
+      pendencias.push({
+        motivo:
+          `Não foi possível conferir o nível de ação do agente "${r.agent_name || r.id}": ` +
+          `${situacao.motivo}. Ele foi mantido no evento; confira medição, unidade e nível de ` +
+          'ação no inventário (MOS S-2240, item 3.5).',
+        onde,
+      });
+    }
     const { fator, pendencias: p } = montarFatorDeRisco(r);
     fatores.push(fator);
     pendencias.push(...p);
@@ -329,7 +425,13 @@ export function montarCondicoesAmbientais(entrada: EntradaAmbiental): MontagemAm
           ? 'Nenhum risco inventariado alcança este colaborador. O evento foi montado com ' +
             `${CODIGO_AUSENCIA_DE_RISCO} (ausência de agente nocivo) — confirme se o inventário ` +
             'do PGR está completo antes de transmitir.'
-          : semCodigoDaFamiliaDoAnexoIV.length > 0
+          : abaixoDoNivelDeAcao.length > 0 && semCodigoDaFamiliaDoAnexoIV.length === 0
+            // Unico(s) agente(s) abaixo do nivel de acao: a ausencia e
+            // fundamentada no item 3.5 do MOS, nao omissao (ver pendencias).
+            ? `O evento foi montado com ${CODIGO_AUSENCIA_DE_RISCO} (ausência de agente nocivo): ` +
+              `o(s) agente(s) ${abaixoDoNivelDeAcao.join(', ')} mediu(ram) abaixo do nível de ` +
+              'ação, caso em que o item 3.5 do MOS do S-2240 não exige o registro.'
+            : semCodigoDaFamiliaDoAnexoIV.length > 0
             // A ausencia aqui e PROVISORIA: ha risco fisico/quimico/biologico
             // sem codigo, e afirmar que nenhum consta do Anexo IV seria
             // declarar fato nao conferido (ver pendencias acima).

@@ -89,15 +89,18 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
     name: '',
     manufacturer: '',
     model_description: '',
-    protection_type: 'AUDITIVA',
-    ca_validity_date: '2028-12-31',
-    standard_validity_days: 180,
-    unit_cost: 15.00,
-    stock_quantity: 50,
-    min_stock_alert: 10,
+    // Sem padrao que declara fato: validade do CA, estoque e codigo da
+    // Tabela 24 vinham preenchidos (o codigo era 01.01.001, arsenio) e
+    // iam para a ficha/S-2240 como se conferidos. NR-06, item 6.5.1.
+    protection_type: '' as EPITypeProtection,
+    ca_validity_date: '',
+    standard_validity_days: 0,
+    unit_cost: 0,
+    stock_quantity: 0,
+    min_stock_alert: 0,
     barcode_sku: '',
     technical_sheet_notes: '',
-    esocial_code_table_24: '01.01.001'
+    esocial_code_table_24: ''
   });
 
   // Delivery Modal State
@@ -105,11 +108,15 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
   const [deliveryMode, setDeliveryMode] = useState<'FACIAL' | 'MANUAL' | 'BATCH'>('FACIAL');
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
   const [selectedEpiIds, setSelectedEpiIds] = useState<string[]>([]);
-  const [deliveryReason, setDeliveryReason] = useState<EPIDeliveryReason>('PERIODICA_SUBSTITUICAO');
+  const [deliveryReason, setDeliveryReason] = useState<EPIDeliveryReason | ''>('');
   const [deliveryNotes, setDeliveryNotes] = useState('');
-  const [termAccepted, setTermAccepted] = useState(true);
-  const [trainingReceived, setTrainingReceived] = useState(true);
-  const [hygieneGuidance, setHygieneGuidance] = useState(true);
+  // Termo, treinamento e orientacao de higiene sao fato assinavel
+  // (NR-06, itens 6.5.1 e 6.6.1): nascem desmarcados e quem entrega
+  // confirma. Antes vinham marcados e a ficha declarava treinamento
+  // que ninguem confirmou ter dado.
+  const [termAccepted, setTermAccepted] = useState(false);
+  const [trainingReceived, setTrainingReceived] = useState(false);
+  const [hygieneGuidance, setHygieneGuidance] = useState(false);
 
   // Facial Recognition Camera & Simulation State
   const [cameraActive, setCameraActive] = useState(false);
@@ -263,14 +270,15 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
   // Open delivery modal
   const handleOpenDeliveryModal = (mode: 'FACIAL' | 'MANUAL' | 'BATCH') => {
     setDeliveryMode(mode);
-    setSelectedEmployeeId(clientEmployees[0]?.id || '');
-    setSelectedEpiIds(epiCatalog.slice(0, 1).map(i => i.id));
+    setSelectedEmployeeId('');
+    setSelectedEpiIds([]);
+    setDeliveryReason('');
     setCapturedPhoto(null);
     setBiometricResult(null);
     setCameraActive(false);
-    setTermAccepted(true);
-    setTrainingReceived(true);
-    setHygieneGuidance(true);
+    setTermAccepted(false);
+    setTrainingReceived(false);
+    setHygieneGuidance(false);
     setDeliveryNotes('');
     setIsDeliveryModalOpen(true);
   };
@@ -284,6 +292,23 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
   const handleExecuteDelivery = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEmployeeId || selectedEpiIds.length === 0) return;
+    if (!deliveryReason) {
+      alert('Informe o motivo do fornecimento. Ele não é presumido.');
+      return;
+    }
+    if (!termAccepted || !trainingReceived) {
+      alert('Confirme o aceite do termo e o treinamento/orientação de uso antes de registrar a entrega (NR-06). Sem confirmação, a ficha não declara o que não aconteceu.');
+      return;
+    }
+    // CA vencido nao protege nem comprova: conferir na entrega.
+    const hoje = new Date().toISOString().split('T')[0];
+    const vencidos = epiCatalog.filter(
+      item => selectedEpiIds.includes(item.id) && item.ca_validity_date && item.ca_validity_date < hoje
+    );
+    if (vencidos.length > 0) {
+      alert(`CA vencido: ${vencidos.map(i => `${i.name} (CA ${i.ca_number}, validade ${i.ca_validity_date})`).join('; ')}. Regularize o cadastro antes de entregar.`);
+      return;
+    }
 
     const emp = employees.find(e => e.id === selectedEmployeeId);
     if (!emp) return;
@@ -294,7 +319,9 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
     const deliveryTime = now.toTimeString().slice(0, 5);
 
     const deliveryRecordsToCreate = targetEpis.map(epi => {
-      const repDate = new Date(now.getTime() + (epi.standard_validity_days || 180) * 86400000).toISOString().split('T')[0];
+      const repDate = epi.standard_validity_days > 0
+        ? new Date(now.getTime() + epi.standard_validity_days * 86400000).toISOString().split('T')[0]
+        : '';
       return {
         client_id: emp.client_id,
         client_name: currentClient?.trade_name || currentClient?.legal_name || 'Cliente PrevSafe',
@@ -315,8 +342,8 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
         delivery_reason: deliveryReason,
         delivery_method: deliveryMode === 'FACIAL' ? 'FACIAL_BIOMETRIC' : ('MANUAL_SHEET' as EPIDeliveryMethod),
         delivered_by_user_name: currentProfile?.full_name ? `${currentProfile.full_name} (${currentProfile.role})` : 'Responsável não identificado',
-        biometric_face_matched: deliveryMode === 'FACIAL',
-        biometric_confidence: deliveryMode === 'FACIAL' ? (biometricResult?.confidence || 0.985) : undefined,
+        biometric_face_matched: deliveryMode === 'FACIAL' ? !!biometricResult?.matched : false,
+        biometric_confidence: deliveryMode === 'FACIAL' ? biometricResult?.confidence : undefined,
         biometric_photo_data_url: deliveryMode === 'FACIAL' ? (capturedPhoto || undefined) : undefined,
         biometric_timestamp: deliveryMode === 'FACIAL' ? now.toISOString() : undefined,
         sheet_protocol_code: deliveryMode === 'MANUAL' ? `PROTO-EPI-${Date.now().toString().slice(-6)}` : undefined,
@@ -324,7 +351,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
         training_received: trainingReceived,
         hygiene_guidance_received: hygieneGuidance,
         status: 'DELIVERED' as const,
-        notes: deliveryNotes || (deliveryMode === 'FACIAL' ? 'Entrega validada com reconhecimento facial no local.' : 'Ficha manual impressa para coleta de assinatura física.')
+        notes: deliveryNotes
       };
     });
 
@@ -355,7 +382,7 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
         min_stock_alert: item.min_stock_alert || 10,
         barcode_sku: item.barcode_sku || '',
         technical_sheet_notes: item.technical_sheet_notes || '',
-        esocial_code_table_24: item.esocial_code_table_24 || '01.01.001'
+        esocial_code_table_24: item.esocial_code_table_24 || ''
       });
     } else {
       setEditingCatalogItem(null);
@@ -364,15 +391,15 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
         name: '',
         manufacturer: '',
         model_description: '',
-        protection_type: 'AUDITIVA',
-        ca_validity_date: '2028-12-31',
-        standard_validity_days: 180,
-        unit_cost: 18.00,
-        stock_quantity: 50,
-        min_stock_alert: 15,
+        protection_type: '' as EPITypeProtection,
+        ca_validity_date: '',
+        standard_validity_days: 0,
+        unit_cost: 0,
+        stock_quantity: 0,
+        min_stock_alert: 0,
         barcode_sku: '',
         technical_sheet_notes: '',
-        esocial_code_table_24: '01.01.001'
+        esocial_code_table_24: ''
       });
     }
     setIsCatalogModalOpen(true);
@@ -381,16 +408,23 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
   const handleSaveCatalog = (e: React.FormEvent) => {
     e.preventDefault();
     if (!catalogForm.ca_number || !catalogForm.name || !catalogForm.manufacturer) return;
+    if (!catalogForm.protection_type || !catalogForm.ca_validity_date) {
+      alert('Informe o tipo de proteção e a validade do CA. Sem validade conferida, o EPI não entra no catálogo como válido.');
+      return;
+    }
+    // Status do CA derivado da validade informada, nao 'VALID' padrao.
+    const caStatus = catalogForm.ca_validity_date < new Date().toISOString().split('T')[0]
+      ? 'EXPIRED' as const : 'VALID' as const;
 
     if (editingCatalogItem) {
       updateEpiCatalogItem(editingCatalogItem.id, {
         ...catalogForm,
-        ca_status: 'VALID'
+        ca_status: caStatus
       });
     } else {
       addEpiCatalogItem({
         ...catalogForm,
-        ca_status: 'VALID'
+        ca_status: caStatus
       });
     }
     setIsCatalogModalOpen(false);
@@ -1116,10 +1150,12 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                     Motivo do Fornecimento:
                   </label>
                   <select
+                    required
                     value={deliveryReason}
                     onChange={(e) => setDeliveryReason(e.target.value as EPIDeliveryReason)}
                     className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-xs text-tinta focus:outline-none focus:border-amber-500"
                   >
+                    <option value="">Selecione o motivo</option>
                     <option value="PERIODICA_SUBSTITUICAO">Substituição Periódica</option>
                     <option value="ADMISSAO">Admissão / Integração Inicial</option>
                     <option value="DESGASTE_DANIFICADO">Desgaste / Danificado</option>
@@ -1266,7 +1302,16 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                     onChange={(e) => setTrainingReceived(e.target.checked)}
                     className="rounded border-borda text-amber-700 focus:ring-amber-500 bg-fundo"
                   />
-                  <span>Colaborador treinado e instruído sobre a correta higienização e guarda do EPI.</span>
+                  <span>Colaborador treinado e instruído sobre o uso correto do EPI (NR-06, item 6.6.1).</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hygieneGuidance}
+                    onChange={(e) => setHygieneGuidance(e.target.checked)}
+                    className="rounded border-borda text-amber-700 focus:ring-amber-500 bg-fundo"
+                  />
+                  <span>Orientado sobre higienização, guarda e conservação do EPI.</span>
                 </label>
               </div>
 
@@ -1339,10 +1384,12 @@ export const EPIManagementTab: React.FC<EPIManagementTabProps> = ({ selectedClie
                     Tipo de Proteção (NR-06):*
                   </label>
                   <select
+                    required
                     value={catalogForm.protection_type}
                     onChange={(e) => setCatalogForm({ ...catalogForm, protection_type: e.target.value as any })}
                     className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta focus:outline-none focus:border-amber-500"
                   >
+                    <option value="">Selecione o tipo</option>
                     <option value="AUDITIVA">Proteção Auditiva</option>
                     <option value="OLHOS_FACE">Olhos e Face</option>
                     <option value="RESPIRATORIA">Proteção Respiratória</option>

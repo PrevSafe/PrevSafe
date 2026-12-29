@@ -81,6 +81,11 @@ const VAZIO = {
   aet_triggers: [] as Array<'a' | 'b' | 'c' | 'd'>,
   aet_report_date: '',
   aet_report_reference: '',
+  // Etapas da AET (item 17.3.3): registro estruturado, nao o relatorio.
+  aet: {
+    demand: '', activity_analysis: '', methods: '', diagnosis: '',
+    recommendations: '', validation: '', responsible: ''
+  },
   notes: ''
 };
 
@@ -198,6 +203,15 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
         aet_triggers: a.aet_triggers || [],
         aet_report_date: a.aet_report_date || '',
         aet_report_reference: a.aet_report_reference || '',
+        aet: {
+          demand: a.aet?.demand || '',
+          activity_analysis: a.aet?.activity_analysis || '',
+          methods: a.aet?.methods || '',
+          diagnosis: a.aet?.diagnosis || '',
+          recommendations: a.aet?.recommendations || '',
+          validation: a.aet?.validation || '',
+          responsible: a.aet?.responsible || ''
+        },
         notes: a.notes || ''
       });
     } else {
@@ -249,6 +263,17 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
       aet_triggers: form.aet_triggers.length > 0 ? form.aet_triggers : undefined,
       aet_report_date: form.aet_report_date || undefined,
       aet_report_reference: form.aet_report_reference.trim() || undefined,
+      aet: Object.values(form.aet).some((v) => v.trim())
+        ? {
+            demand: form.aet.demand.trim() || undefined,
+            activity_analysis: form.aet.activity_analysis.trim() || undefined,
+            methods: form.aet.methods.trim() || undefined,
+            diagnosis: form.aet.diagnosis.trim() || undefined,
+            recommendations: form.aet.recommendations.trim() || undefined,
+            validation: form.aet.validation.trim() || undefined,
+            responsible: form.aet.responsible.trim() || undefined
+          }
+        : undefined,
       notes: form.notes.trim() || undefined,
       status: 'ACTIVE' as const
     };
@@ -956,6 +981,39 @@ export const ErgonomicAssessmentTab: React.FC<ErgonomicAssessmentTabProps> = ({ 
                   </div>
                 )}
               </div>
+
+              {/* Etapas da AET (17.3.3). Registro do que foi feito; o
+                  relatorio continua sendo o documento guardado por 20 anos
+                  (17.3.7), identificado acima. Etapa em branco com gatilho
+                  que obriga sai como pendencia - nao como AET cumprida. */}
+              {form.aet_triggers.length > 0 && (
+                <div className="p-3 bg-fundo rounded-xl border border-borda space-y-2">
+                  <label className="block text-tinta font-bold">
+                    Etapas da AET{' '}
+                    <span className="text-tinta-2 font-normal">(item 17.3.3 — registro, não substitui o relatório)</span>
+                  </label>
+                  {([
+                    ['demand', 'Demanda', 'Quem demandou e por quê'],
+                    ['activity_analysis', 'Análise da atividade/situação', 'Trabalho real observado, variabilidades, constrangimentos'],
+                    ['methods', 'Métodos e técnicas', 'Observação, entrevistas, medições, ferramentas'],
+                    ['diagnosis', 'Diagnóstico', 'Causas e determinantes identificados'],
+                    ['recommendations', 'Recomendações', 'Medidas propostas e prioridades'],
+                    ['validation', 'Validação/restituição', 'Como foi validado com os trabalhadores (17.3.8)'],
+                    ['responsible', 'Responsável pela AET', 'Nome e registro profissional']
+                  ] as const).map(([chave, rotulo, dica]) => (
+                    <div key={chave}>
+                      <label className="block text-tinta-2 font-semibold mb-1">{rotulo}</label>
+                      <textarea
+                        rows={2}
+                        placeholder={dica}
+                        value={form.aet[chave]}
+                        onChange={(e) => setForm({ ...form, aet: { ...form.aet, [chave]: e.target.value } })}
+                        className="w-full bg-superficie border border-borda rounded-lg px-3 py-2 text-tinta"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div>
                 <label className="block text-tinta-2 font-semibold mb-1">Observações</label>

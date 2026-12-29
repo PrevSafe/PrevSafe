@@ -365,6 +365,26 @@ export function faltasDaAEP(
       `AET, exigida pelas alíneas "${obrigam.join('", "')}" do item 17.3.2 observadas nesta situação`);
   }
 
+  // Data e referencia do relatorio nao provam as etapas do item 17.3.3.
+  // Com gatilho que obriga, etapa nao registrada e pendencia nomeada - o
+  // PGR nao da a AET por cumprida so pela data.
+  if (obrigam.length > 0) {
+    const etapas: Array<[string, string]> = [
+      ['demand', 'demanda'],
+      ['activity_analysis', 'análise da atividade/situação de trabalho'],
+      ['methods', 'métodos e técnicas empregados'],
+      ['diagnosis', 'diagnóstico'],
+      ['recommendations', 'recomendações'],
+      ['validation', 'validação/restituição com os trabalhadores'],
+      ['responsible', 'responsável pela AET']
+    ];
+    const faltando = etapas.filter(([chave]) => !String(aep?.aet?.[chave] || '').trim());
+    if (faltando.length > 0) {
+      add(`etapas da AET (17.3.3): ${faltando.length} sem registro`,
+        `registro das etapas da AET do item 17.3.3: ${faltando.map(([, r]) => r).join(', ')}`);
+    }
+  }
+
   // Os fatores psicossociais sao avaliados NA AEP (subitem 1.5.3.2.1 da
   // NR-01): AEP sem eles esta incompleta. A regra mora em lib/psicossocial.ts.
   falta.push(...faltasPsicossociais(aep));

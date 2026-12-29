@@ -8845,3 +8845,326 @@ function formatHashParaImpressao(hash?: string): string {
 
 // O quadro de assinaturas usa dataHoraDoRegistro (lib/datas.ts): a hora de
 // Brasilia, e nao a do relogio de quem gera o PDF.
+
+/**
+ * ASO - Atestado de Saude Ocupacional (NR-07, item 7.5.19.1).
+ *
+ * Auditoria 28/12/2026, Fase 3: o sistema registrava exames e resultado,
+ * mas o ASO em si nao saia - so relatorio de lista. Este gerador emite o
+ * atestado a partir do registro existente, com as alineas "a" a "i":
+ * empregador, trabalhador, funcao, riscos, procedimentos com datas,
+ * medico examinador, definicao apto/inapto, data/assinatura e coordenador
+ * do PCMSO quando houver.
+ *
+ * Sem resultado informado pelo medico, sai MINUTA - nunca APTO padrao
+ * (o formulario ja nao nasce APTO desde o PR #46; aqui a trava e a mesma).
+ * Resultado de exame NAO entra no ASO: e vedado informa-lo no atestado
+ * (Resolucao CFM 2.323/2022, art. 6o, V); saem procedimento e data, so.
+ */
+export function exportASODocumentPdf({
+  client,
+  organization,
+  employee,
+  aso,
+  risks = [],
+  technicalProfessionals = [],
+  technicalResponsibilities = []
+}: {
+  client: Client;
+  organization: Organization;
+  employee: Employee;
+  aso: any;
+  risks?: any[];
+  technicalProfessionals?: TechnicalProfessional[];
+  technicalResponsibilities?: TechnicalResponsibility[];
+}) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 14;
+  const emissao = dataDeHoje();
+  const coordenador = assinaturaDoCliente(
+    'PCMSO_COORD', client, organization, aso?.exam_date || emissao,
+    technicalProfessionals, technicalResponsibilities
+  );
+
+  const pendencias: string[] = [];
+  const resultado = String(aso?.result || '').trim().toUpperCase();
+  if (resultado !== 'APTO' && resultado !== 'INAPTO') {
+    pendencias.push('Definição apto/inapto não informada pelo médico examinador (NR-07, 7.5.19.1, "e").');
+  }
+  if (!aso?.physician_name?.trim() || !aso?.physician_crm?.trim()) {
+    pendencias.push('Médico examinador sem nome/CRM registrados (NR-07, 7.5.19.1, "g").');
+  }
+  if (!aso?.exam_date) pendencias.push('Data do exame não registrada (NR-07, 7.5.19.1, "h").');
+  if (!aso?.exams?.length) {
+    pendencias.push('Procedimentos médicos realizados não registrados neste ASO (NR-07, 7.5.19.1, "f").');
+  }
+  if (!employee?.cpf?.trim()) pendencias.push('CPF do trabalhador não cadastrado (NR-07, 7.5.19.1, "b").');
+  const minuta = pendencias.length > 0;
+
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 28, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(13);
+  doc.setFont('helvetica', 'bold');
+  doc.text(organization.name || 'PREVSAFE SST', margin, 12);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(148, 163, 184);
+  doc.text(minuta ? 'MINUTA DE ASO — COM PENDÊNCIAS' : 'ATESTADO DE SAÚDE OCUPACIONAL (ASO)', margin, 18);
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.text(String(aso?.aso_type || 'EXAME OCUPACIONAL').replace(/_/g, ' '), pageWidth - margin, 12, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Emissão: ${formatDate(emissao)}`, pageWidth - margin, 18, { align: 'right' });
+  doc.setFillColor(20, 184, 166);
+  doc.rect(0, 28, pageWidth, 2, 'F');
+
+  let y = 36;
+  const secao = (titulo: string, corpo: any[][]) => {
+    autoTable(doc, {
+      startY: y,
+      margin: { left: margin, right: margin },
+      theme: 'grid',
+      head: [[{ content: titulo, colSpan: 2, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }]],
+      body: corpo,
+      styles: { fontSize: 8, cellPadding: 2.2 },
+      columnStyles: { 0: { fontStyle: 'bold', cellWidth: 44 } }
+    });
+    y = (doc as any).lastAutoTable.finalY + 6;
+  };
+  const falta = (t: string) => `NÃO INFORMADO — ${t}`;
+
+  secao('IDENTIFICAÇÃO', [
+    ['Empregador', `${client.legal_name || client.trade_name || falta('razão social')} — ${clientDocumentLine(client)}`],
+    ['Trabalhador', employee.name || falta('nome')],
+    ['CPF / Matrícula', `${employee.cpf || falta('CPF')} / ${employee.registration_number || falta('matrícula')}`],
+    ['Função', [employee.job_title, employee.cbo ? `CBO ${employee.cbo}` : '', employee.sector_name]
+      .filter(Boolean).join(' · ') || falta('função do trabalhador')],
+    ['Tipo de exame', String(aso?.aso_type || falta('tipo')).replace(/_/g, ' ')],
+    ['Data do exame', aso?.exam_date ? formatDate(aso.exam_date) : falta('data')],
+    ['Riscos ocupacionais', risks.length > 0
+      ? risks.map((r: any) => r.agent_name).filter(Boolean).join('; ')
+      : 'Nenhum risco registrado no inventário para o grupo do trabalhador — confirme antes de assinar']
+  ]);
+
+  secao('PROCEDIMENTOS MÉDICOS REALIZADOS (sem resultados — CFM 2.323/2022, art. 6º, V)',
+    aso?.exams?.length
+      ? aso.exams.map((e: any) => [
+          e.exam_name || e.exam_code_table_27 || 'Procedimento',
+          `Data: ${e.exam_date ? formatDate(e.exam_date) : falta('data do procedimento')}`
+        ])
+      : [['Procedimentos', falta('nenhum procedimento registrado')]]);
+
+  // Definicao: o coracao do ASO, em destaque - e so apto ou inapto.
+  doc.setFillColor(resultado === 'APTO' ? 220 : resultado === 'INAPTO' ? 254 : 254,
+    resultado === 'APTO' ? 252 : 226, resultado === 'APTO' ? 231 : 226);
+  doc.roundedRect(margin, y, pageWidth - margin * 2, 16, 2, 2, 'F');
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(13);
+  doc.setFont('helvetica', 'bold');
+  doc.text(
+    resultado === 'APTO' || resultado === 'INAPTO'
+      ? `DEFINIÇÃO: ${resultado} PARA A FUNÇÃO`
+      : 'DEFINIÇÃO: NÃO INFORMADA PELO MÉDICO EXAMINADOR',
+    pageWidth / 2, y + 10, { align: 'center' }
+  );
+  y += 22;
+
+  if (minuta) {
+    secao('PENDÊNCIAS — MINUTA, NÃO ENTREGUE COMO ASO',
+      pendencias.map((p, i) => [`${i + 1}`, p]));
+  }
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'normal');
+  doc.text(
+    'Atesto que o trabalhador acima identificado foi submetido ao exame ocupacional indicado, ' +
+    'nos termos da NR-07. Uma via deve ser entregue ao trabalhador (item 7.5.19.2).',
+    margin, y, { maxWidth: pageWidth - margin * 2 }
+  );
+  y += 18;
+  doc.setDrawColor(15, 23, 42);
+  doc.line(margin, y, margin + 80, y);
+  doc.text(aso?.physician_name || 'Médico examinador não informado', margin, y + 5);
+  doc.text(
+    aso?.physician_crm ? `CRM ${aso.physician_crm}${aso.physician_uf ? `/${aso.physician_uf}` : ''}` : falta('CRM'),
+    margin, y + 10
+  );
+  doc.text(`Data: ${aso?.exam_date ? formatDate(aso.exam_date) : formatDate(emissao)}`, margin + 95, y + 5);
+  if (coordenador.origem !== 'NENHUM' && coordenador.nome) {
+    y += 22;
+    doc.line(margin, y, margin + 80, y);
+    doc.text(coordenador.nome, margin, y + 5);
+    doc.text(`Médico coordenador do PCMSO — ${coordenador.linha}`, margin, y + 10);
+  }
+
+  applyPageNumbers(doc);
+  doc.save(`${minuta ? 'minuta-' : ''}aso-${(employee.name || 'trabalhador').replace(/\s+/g, '_').toLowerCase()}-${aso?.exam_date || emissao}.pdf`);
+}
+
+/**
+ * PPP em papel, para periodos anteriores a 01/01/2023.
+ *
+ * Desde 2023 o PPP e eletronico, alimentado pelo S-2240 (IN PRES/INSS
+ * 128/2022, art. 281). Para o periodo anterior, o formulario em papel
+ * (Anexo XVII da IN 128/2022) continua sendo o documento que o
+ * trabalhador apresenta. Auditoria 28/12/2026, Fase 3: nao havia gerador.
+ *
+ * HONESTIDADE DO DADO: os registros ambientais saem do inventario ATUAL.
+ * O PPP do periodo pre-2023 deve refletir os LTCATs da epoca; por isso o
+ * documento nasce com pendencia de conferencia e sai como MINUTA ate o
+ * responsavel confirmar que o inventario atual representa o periodo -
+ * ou corrigir os dados. Campo sem dado vira pendencia, nunca invencao.
+ */
+export function exportPPPPapelPdf({
+  client,
+  organization,
+  employee,
+  risks = [],
+  ghes = [],
+  technicalProfessionals = [],
+  technicalResponsibilities = []
+}: {
+  client: Client;
+  organization: Organization;
+  employee: Employee;
+  risks?: any[];
+  ghes?: any[];
+  technicalProfessionals?: TechnicalProfessional[];
+  technicalResponsibilities?: TechnicalResponsibilities[];
+}) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 14;
+  const emissao = dataDeHoje();
+  const assinatura = assinaturaDoCliente(
+    'LTCAT_RESP', client, organization, emissao, technicalProfessionals, technicalResponsibilities
+  );
+
+  const pendencias: string[] = [
+    'Conferir os registros ambientais contra os LTCATs do período anterior a 01/01/2023: ' +
+    'este formulário foi montado a partir do inventário atual, que pode não representar a época.'
+  ];
+  if (assinatura.pendencia) pendencias.push(assinatura.pendencia);
+  if (!employee?.cpf?.trim()) pendencias.push('CPF do trabalhador não cadastrado.');
+  if (!employee?.admission_date) pendencias.push('Data de admissão não cadastrada.');
+
+  const semAcento = (t: string) =>
+    String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const agentes: Array<{ risco: any; codigo: string; nomeOficial: string }> = [];
+  risks.filter((r: any) => r.status !== 'INACTIVE').forEach((r: any) => {
+    if (ehFatorErgonomico(r) || ehRiscoDeAcidente(r)) return;
+    const agente = consultarAgente(r.risk_code_table_24);
+    if (agente && agente.codigo !== CODIGO_AUSENCIA_DE_RISCO) {
+      agentes.push({ risco: r, codigo: agente.codigo, nomeOficial: agente.nome });
+    } else if (['FISICO', 'QUIMICO', 'BIOLOGICO'].some((c) => semAcento(r.risk_category).startsWith(c))) {
+      pendencias.push(
+        `Risco "${r.agent_name || 'sem nome'}" sem código válido da Tabela 24 ficou fora dos ` +
+        'registros ambientais: confirme o enquadramento no Anexo IV do Decreto 3.048/1999.'
+      );
+    }
+  });
+  const minuta = pendencias.length > 0;
+
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 28, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(13);
+  doc.setFont('helvetica', 'bold');
+  doc.text(organization.name || 'PREVSAFE SST', margin, 12);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(148, 163, 184);
+  doc.text(
+    minuta ? 'MINUTA DE PPP (PAPEL, PRÉ-2023) — COM PENDÊNCIAS' : 'PERFIL PROFISSIOGRÁFICO PREVIDENCIÁRIO (PPP)',
+    margin, 18
+  );
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.text('IN PRES/INSS 128/2022', pageWidth - margin, 12, { align: 'right' });
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Emissão: ${formatDate(emissao)}`, pageWidth - margin, 18, { align: 'right' });
+  doc.setFillColor(168, 85, 247);
+  doc.rect(0, 28, pageWidth, 2, 'F');
+
+  let y = 36;
+  const secao = (titulo: string, corpo: any[][]) => {
+    autoTable(doc, {
+      startY: y,
+      margin: { left: margin, right: margin },
+      theme: 'grid',
+      head: [[{ content: titulo, colSpan: 2, styles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 } }]],
+      body: corpo,
+      styles: { fontSize: 8, cellPadding: 2.2 },
+      columnStyles: { 0: { fontStyle: 'bold', cellWidth: 44 } }
+    });
+    y = (doc as any).lastAutoTable.finalY + 6;
+  };
+  const falta = (t: string) => `NÃO INFORMADO — ${t}`;
+  const fimDoPeriodo = employee.dismissal_date && employee.dismissal_date < '2023-01-01'
+    ? formatDate(employee.dismissal_date)
+    : '31/12/2022';
+
+  secao('I. DADOS ADMINISTRATIVOS', [
+    ['Empresa', `${client.legal_name || client.trade_name || falta('razão social')} — ${clientDocumentLine(client)}`],
+    ['Trabalhador', employee.name || falta('nome')],
+    ['CPF / Matrícula', `${employee.cpf || falta('CPF')} / ${employee.registration_number || falta('matrícula')}`],
+    ['Admissão', employee.admission_date ? formatDate(employee.admission_date) : falta('data de admissão')],
+    ['Função / CBO', [employee.job_title, employee.cbo].filter(Boolean).join(' · ') || falta('função')],
+    ['Setor', employee.sector_name || falta('setor')],
+    ['Período deste formulário',
+      `Até ${fimDoPeriodo}. A partir de 01/01/2023, o PPP é eletrônico, alimentado pelo evento ` +
+      'S-2240 do eSocial (IN PRES/INSS 128/2022, art. 281) — este papel cobre só o período anterior.']
+  ]);
+
+  secao('II. REGISTROS AMBIENTAIS — EXPOSIÇÃO A FATORES DE RISCO', agentes.length > 0
+    ? agentes.flatMap(({ risco: r, codigo, nomeOficial }) => {
+        const ghe = ghes.find((g: any) => g.id === r.ghe_id);
+        const epis = (r.epis || []).filter((e: any) => e?.ca_number?.trim());
+        return [
+          [`${codigo} — ${nomeOficial}`,
+            [ghe ? `${ghe.code || ''} ${ghe.name || ''}`.trim() : '', r.agent_name]
+              .filter(Boolean).join(' · ')],
+          ['Intensidade/concentração', r.measured_value
+            ? `${r.measured_value} ${r.measurement_unit || ''}`.trim()
+            : 'Avaliação qualitativa — sem medição registrada'],
+          ['Técnica de avaliação', r.measurement_methodology?.trim() || falta('metodologia')],
+          ['EPC', r.epc_implemented
+            ? `${r.epc_description?.trim() || 'Implantado, sem descrição'}${r.epc_effective ? ' (eficaz)' : ' (eficácia não aferida)'}`
+            : 'Não registrado'],
+          ['EPI', r.epi_required
+            ? (epis.length > 0
+                ? epis.map((e: any) => `${e.epi_name || 'EPI'} (CA ${e.ca_number}) — ${e.is_effective ? 'eficaz' : 'eficácia não comprovada'}`).join('\n')
+                : falta('EPI exigido sem CA registrado'))
+            : 'Não exigido']
+        ];
+      })
+    : [['Agentes', 'Nenhum agente do Anexo IV nos dados atuais. Se houve exposição no período ' +
+        'anterior a 2023, ela precisa constar dos LTCATs da época — ver pendências.']]);
+
+  secao('III. RESPONSÁVEL PELOS REGISTROS AMBIENTAIS (LTCAT)', [
+    ['Responsável técnico', assinatura.linha],
+    ['Base', 'LTCAT do estabelecimento (Lei 8.213/91, art. 58; IN PRES/INSS 128/2022, art. 276)']
+  ]);
+
+  secao('PENDÊNCIAS', pendencias.map((p, i) => [`${i + 1}`, p]));
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'normal');
+  doc.text(
+    'Declaramos, sob as penas da lei, que as informações acima foram transcritas fielmente dos ' +
+    'registros administrativos e ambientais da empresa, referentes ao período anterior a 01/01/2023.',
+    margin, y, { maxWidth: pageWidth - margin * 2 }
+  );
+  y += 18;
+  doc.setDrawColor(15, 23, 42);
+  doc.line(margin, y, margin + 80, y);
+  doc.text('Representante legal da empresa', margin, y + 5);
+  doc.text(`Data: ${formatDate(emissao)}`, margin + 95, y + 5);
+
+  applyPageNumbers(doc);
+  doc.save(`${minuta ? 'minuta-' : ''}ppp-pre2023-${(employee.name || 'trabalhador').replace(/\s+/g, '_').toLowerCase()}.pdf`);
+}

@@ -317,6 +317,61 @@ export function habilitacaoParaPapel(
 }
 
 /**
+ * Pendencia de ESPECIALIDADE, separada da habilitacao de conselho.
+ *
+ * Conselho certo nao basta onde a norma nomeia a especialidade: LTCAT e
+ * laudos periciais exigem medico DO TRABALHO ou engenheiro DE SEGURANCA
+ * DO TRABALHO (Lei 8.213/91, art. 58, § 1º; CLT, art. 195) - clinico
+ * geral ou engenheiro civil com CREA/CRM passam no conselho e nao
+ * cumprem a norma. No PCMSO, o coordenador e medico do trabalho
+ * (NR-07, 7.4.1 "c"), com a excecao do 7.5.2 (inexistindo na localidade,
+ * outra especialidade) - por isso aqui e pendencia para confirmar, nao
+ * bloqueio. Elaborador e examinador nao tem especialidade exigida.
+ *
+ * A conferencia usa o campo `specialty` do cadastro (texto livre). RQE
+ * sozinho nao comprova QUAL especialidade e, entao nao dispensa o
+ * campo. Limite declarado: o sistema confere o que esta cadastrado, nao
+ * a veracidade do titulo - isso e do conselho.
+ */
+export function pendenciaDeEspecialidade(
+  profissional: TechnicalProfessional | null | undefined,
+  papel: TechnicalRoleCode
+): string {
+  if (!profissional) return '';
+  const semAcento = (t: string) =>
+    String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const esp = semAcento(profissional.specialty || '');
+  const medicoDoTrabalho = /medicina do trabalho|medico do trabalho/.test(esp);
+  const engSeguranca = /engenharia de seguranca|engenheiro de seguranca|engenharia do trabalho/.test(esp);
+  const nome = profissional.full_name || 'O profissional';
+  const cadastrada = String(profissional.specialty || '').trim();
+
+  const exigeMedicoOuEngenheiro: TechnicalRoleCode[] = [
+    'LTCAT_RESP', 'LAUDO_INSALUBRIDADE', 'LAUDO_PERICULOSIDADE', 'REG_AMBIENTAIS'
+  ];
+  if (exigeMedicoOuEngenheiro.includes(papel)) {
+    const cumpre = (profissional.council === 'CRM' && medicoDoTrabalho)
+      || (profissional.council === 'CREA' && engSeguranca);
+    if (cumpre) return '';
+    return `${nome} não comprova, no cadastro, a especialidade exigida: `
+      + (cadastrada ? `especialidade cadastrada "${cadastrada}"` : 'especialidade não cadastrada')
+      + '. LTCAT e laudo pericial são de médico do trabalho ou engenheiro de segurança '
+      + 'do trabalho (Lei 8.213/91, art. 58, § 1º; CLT, art. 195). Confira o título e '
+      + 'registre a especialidade em Engenharia SST > Responsabilidade Técnica.';
+  }
+
+  if (papel === 'PCMSO_COORD' && profissional.council === 'CRM' && !medicoDoTrabalho) {
+    return `${nome} coordena o PCMSO sem especialidade de medicina do trabalho comprovada `
+      + 'no cadastro'
+      + (cadastrada ? ` (cadastrada: "${cadastrada}")` : '')
+      + '. A NR-07, item 7.4.1 "c", pede médico do trabalho; outra especialidade só na '
+      + 'hipótese do item 7.5.2 (inexistência na localidade) - confirme e registre.';
+  }
+
+  return '';
+}
+
+/**
  * A atribuicao esta valendo nesta data?
  *
  * Sem data de inicio declarada, conta como vigente: recusar silenciosamente
@@ -435,6 +490,8 @@ export function assinaturaDoDocumento(
     const habilitacao = habilitacaoParaPapel(profissional, papel);
     const avisos: string[] = [];
     if (!habilitacao.apto) avisos.push(habilitacao.motivo);
+    const especialidade = pendenciaDeEspecialidade(profissional, papel);
+    if (especialidade) avisos.push(especialidade);
     if (duplicado) {
       avisos.push(
         `Há mais de um profissional vigente como ${rotulo} neste cliente. `
@@ -526,6 +583,10 @@ export function respRegDoCliente(
   const pendencias: string[] = [];
 
   for (const p of lista) {
+    // Quem responde pelos registros ambientais elaborou o LTCAT (MOS
+    // S-2240, item 11.1): a especialidade do art. 58, § 1º, vale aqui.
+    const especialidade = pendenciaDeEspecialidade(p, 'REG_AMBIENTAIS');
+    if (especialidade) pendencias.push(especialidade);
     const cpf = String(p.cpf || '').replace(/\D/g, '');
     if (cpf.length !== 11) {
       pendencias.push(
