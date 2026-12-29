@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { CodigoTela } from './CodigoTela';
 import { RoleType } from '@/types';
+import { papelEfetivoParaTelas, podeAcessarTela, podeAssumirPapel } from '@/lib/programas';
 import { formatTime } from '@/lib/utils';
 import { 
   Bell, 
@@ -63,8 +64,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const toggleMenu = onToggleSidebar || onToggleMobileSidebar;
   const menuIsOpen = isSidebarOpen || isMobileSidebarOpen;
-  const { 
-    currentProfile, 
+  const {
+    currentProfile,
+    currentRole,
+    papelDaConta,
     switchRole, 
     logout,
     activeClientId,
@@ -74,7 +77,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     markNotificationAsRead, 
     markAllNotificationsAsRead,
     runDailyJobSimulation,
-    resetDatabaseToSeed,
     serviceOrders = [], 
     requests = [], 
     clients = [], 
@@ -130,32 +132,15 @@ export const Navbar: React.FC<NavbarProps> = ({
     setTimeout(() => setToastMessage(null), 5000);
   };
 
-  // Este botao apaga a organizacao inteira, no dispositivo E no servidor
-  // (resetDatabaseToSeed chama purgeOrganizationRecords). O aviso anterior dizia
-  // "apagados deste navegador", subestimando o estrago, e o botao ficava dentro
-  // do menu de notificacoes. Agora exige digitar CONFIRMAR.
-  const handleReset = () => {
-    const primeiroAviso = confirm(
-      'APAGAR TODOS OS DADOS DA ORGANIZAÇÃO\n\n' +
-      'Serão excluídos clientes, funcionários, propostas, contratos, ordens de serviço, ' +
-      'documentos, eventos do eSocial e assinaturas — NESTE DISPOSITIVO E NO SERVIDOR, ' +
-      'para todos os usuários da organização.\n\n' +
-      'Esta ação NÃO pode ser desfeita e não há backup automático.\n\n' +
-      'Deseja continuar?'
-    );
-    if (!primeiroAviso) return;
+  // Sem botao de apagar a organizacao aqui: o reset que apaga os dados reais
+  // no servidor saiu da interface (Fase 0). Havia um handleReset morto neste
+  // arquivo, sem nenhum botao chamando; foi removido junto.
 
-    const digitado = prompt('Para confirmar a exclusão definitiva, digite: CONFIRMAR');
-    if ((digitado || '').trim().toUpperCase() !== 'CONFIRMAR') {
-      setToastMessage('Exclusão cancelada. Nenhum dado foi apagado.');
-      setTimeout(() => setToastMessage(null), 4000);
-      return;
-    }
-
-    resetDatabaseToSeed();
-    setToastMessage('Todos os dados da organização foram apagados, aqui e no servidor.');
-    setTimeout(() => setToastMessage(null), 6000);
-  };
+  // Trava de papel da casca (lib/programas.ts): item de tela/modal fora do
+  // alcance do papel efetivo nao aparece no menu "Mais" nem no perfil.
+  const papelEfetivo = papelEfetivoParaTelas(currentRole, papelDaConta);
+  const pode = (view: string) => podeAcessarTela(view, papelEfetivo);
+  const telaInicial = pode('dashboard-exec') ? 'dashboard-exec' : 'client-portal';
 
   return (
     <header className="flex-shrink-0 z-40 bg-superficie border-b border-borda text-tinta select-none">
@@ -186,9 +171,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             type="button"
-            onClick={() => setActiveView('dashboard-exec')}
+            onClick={() => setActiveView(telaInicial)}
             className="flex items-center gap-2.5 shrink-0"
-            aria-label="Ir para o painel"
+            aria-label="Ir para a tela inicial"
           >
             <svg viewBox="0 0 26 30" className="w-[22px] h-[26px] shrink-0" aria-hidden="true">
               <path d="M13 1 24 5v11c0 7-5 11-11 13C7 27 2 23 2 16V5z" fill="none" stroke="#0E3A46" strokeWidth="2.2" />
@@ -204,7 +189,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             type="button"
-            onClick={() => setActiveView('dashboard-exec')}
+            onClick={() => setActiveView(telaInicial)}
             className="hidden lg:flex shrink-0 items-center gap-1.5 h-[38px] px-3 rounded-[9px] border border-borda bg-superficie text-[13px] font-semibold text-tinta hover:bg-superficie-2 transition"
           >
             <Home className="w-[15px] h-[15px]" />
@@ -215,6 +200,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               "Localizar empresas" -- antes mostrava a primeira ativa da lista
               com "+N", que nao era a empresa cujos dados estavam na tela.
               Clicar abre a janela para trocar. */}
+          {/* Trocar a empresa em uso e da equipe: a conta de cliente esta
+              fixada na propria empresa pelo vinculo. */}
+          {papelEfetivo && !['CLIENTE_ADMIN', 'CLIENTE_USER'].includes(papelEfetivo) && (
           <button
             type="button"
             onClick={abrirLocalizarEmpresas}
@@ -229,6 +217,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
             <Building2 className="w-[15px] h-[15px] opacity-70 shrink-0" />
           </button>
+          )}
 
           {/* Bloco do usuario: empurra tudo para a direita, como o .usuario
               do prototipo (margin-left:auto). */}
@@ -260,7 +249,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   role="menu"
                   className="absolute right-0 mt-2 w-64 bg-superficie border border-borda rounded-xl shadow-sm z-50 p-2 text-tinta"
                 >
-                  {onOpenNewOS && (
+                  {onOpenNewOS && pode('quick-new-os') && (
                     <button
                       role="menuitem"
                       onClick={() => { onOpenNewOS(); setShowMoreMenu(false); }}
@@ -321,6 +310,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span>Ajuda &amp; Tutoriais</span>
                   </button>
 
+                  {pode('ai-copilot') && (
                   <button
                     role="menuitem"
                     onClick={() => { onOpenCopilot(); setShowMoreMenu(false); }}
@@ -329,7 +319,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <Sparkles className="w-4 h-4 text-marca-escura shrink-0" />
                     <span>IA Copilot (Normas e SST)</span>
                   </button>
+                  )}
 
+                  {pode('fast-track') && (
                   <button
                     role="menuitem"
                     onClick={() => { onOpenFastTrack(); setShowMoreMenu(false); }}
@@ -338,7 +330,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <PlayCircle className="w-4 h-4 text-teal-700 shrink-0" />
                     <span>Fluxo Master (Lead a Avaliação)</span>
                   </button>
+                  )}
 
+                  {pode('technician-field') && (
                   <button
                     role="menuitem"
                     onClick={() => { setActiveView('technician-field'); setShowMoreMenu(false); }}
@@ -349,6 +343,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <Smartphone className="w-4 h-4 text-teal-700 shrink-0" />
                     <span>Campo PWA (Modo Técnico)</span>
                   </button>
+                  )}
 
                   <div className="my-1 border-t border-borda" />
 
@@ -363,6 +358,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </button>
                   )}
 
+                  {pode('requests') && (
                   <button
                     role="menuitem"
                     onClick={() => { handleRunJobs(); setShowMoreMenu(false); }}
@@ -372,6 +368,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <RefreshCw className="w-4 h-4 text-tinta-2 shrink-0" />
                     <span>Rodar robô de prazos</span>
                   </button>
+                  )}
                 </div>
               )}
             </div>
@@ -434,6 +431,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     )}
                   </div>
 
+                  {pode('notifications') && (
                   <div className="pt-2 border-t border-borda mt-2 flex justify-between">
                     <button
                       onClick={() => {
@@ -446,6 +444,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </button>
 
                   </div>
+                  )}
                 </div>
               )}
             </div>
@@ -474,7 +473,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
 
                   <div className="space-y-1 mt-1">
-                    {roles.map(r => (
+                    {roles.filter(r => podeAssumirPapel(r.role, papelDaConta)).map(r => (
                       <button
                         key={r.role}
                         onClick={() => {
@@ -502,6 +501,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
 
                   <div className="pt-2 border-t border-borda mt-2 px-1 space-y-1">
+                    {pode('users-management') && (
                     <button
                       onClick={() => {
                         setActiveView('users-management');
@@ -512,6 +512,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <UserCheck className="w-3.5 h-3.5 text-teal-700" />
                       <span>Gerenciar Usuários & RBAC</span>
                     </button>
+                    )}
 
                     <button
                       onClick={() => {

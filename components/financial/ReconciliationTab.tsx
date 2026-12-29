@@ -116,32 +116,35 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
 
   return (
     <div className="space-y-6">
+      <p className="text-xs text-tinta-2">
+        Conferência manual: o sistema não lê extrato bancário. Registrar a conferência não baixa o título nem altera o status de pagamento.
+      </p>
       {/* Top Banner & Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Taxa de Conciliação */}
         <div className="p-4 bg-superficie rounded-2xl border border-borda relative overflow-hidden">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-tinta-2">Taxa de Conciliação</span>
+            <span className="text-xs font-semibold text-tinta-2">Títulos conferidos manualmente</span>
             <div className="w-8 h-8 rounded-lg bg-marca-suave border border-marca-borda flex items-center justify-center">
               <ShieldCheck className="w-4 h-4 text-marca-escura" />
             </div>
           </div>
           <div className="mt-2 text-2xl font-bold text-marca-escura">{reconciliationRate}%</div>
           <p className="text-[11px] text-tinta-2 mt-1">
-            {reconciledCount} de {transactions.length} títulos auditados
+            {reconciledCount} de {transactions.length} títulos
           </p>
         </div>
 
         {/* Total Conciliado */}
         <div className="p-4 bg-superficie rounded-2xl border border-borda relative overflow-hidden">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-tinta-2">Total Já Conciliado</span>
+            <span className="text-xs font-semibold text-tinta-2">Total conferido manualmente</span>
             <div className="w-8 h-8 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4 text-teal-700" />
             </div>
           </div>
           <div className="mt-2 text-2xl font-bold text-teal-700">{formatCurrency(totalAmountReconciled)}</div>
-          <p className="text-[11px] text-tinta-2 mt-1">Extrato bancário e NSU validados</p>
+          <p className="text-[11px] text-tinta-2 mt-1">Soma dos títulos com conferência registrada pelo operador</p>
         </div>
 
         {/* Pendente de Conciliação */}
@@ -153,7 +156,7 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
             </div>
           </div>
           <div className="mt-2 text-2xl font-bold text-amber-700">{formatCurrency(totalAmountPending)}</div>
-          <p className="text-[11px] text-tinta-2 mt-1">{pendingCount} títulos aguardando extrato</p>
+          <p className="text-[11px] text-tinta-2 mt-1">{pendingCount} títulos aguardando conferência manual</p>
         </div>
 
         {/* Ação Rápida em Lote */}
@@ -161,10 +164,10 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
           <div>
             <div className="text-xs font-bold text-marca-escura flex items-center space-x-1.5">
               <Sparkles className="w-4 h-4 text-marca-escura" />
-              <span>Conciliação Rápida</span>
+              <span>Conferência manual em lote</span>
             </div>
             <p className="text-[11px] text-tinta-2 mt-1">
-              Selecione múltiplos registros para validar quitação com 1 clique.
+              Selecione registros para marcar como conferidos manualmente. Isso não baixa nenhum título.
             </p>
           </div>
           <button
@@ -177,7 +180,7 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
             }`}
           >
             <CheckCheck className="w-4 h-4" />
-            <span>Conciliar Selecionados ({selectedIds.length})</span>
+            <span>Marcar selecionados como conferidos ({selectedIds.length})</span>
           </button>
         </div>
       </div>
@@ -190,7 +193,7 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
             <Search className="w-3.5 h-3.5 text-tinta-2 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Buscar por NSU, cliente, título, doc..."
+              placeholder="Buscar por referência informada, cliente, título, doc..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-fundo border border-borda rounded-xl pl-8 pr-3 py-2 text-tinta placeholder-tinta-3 focus:outline-none focus:border-marca-escura"
@@ -204,10 +207,10 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
             className="bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta focus:outline-none focus:border-marca-escura"
           >
             <option value="ALL">Status: Todos</option>
-            <option value="PENDING_RECONCILIATION">Pendentes de Conciliação</option>
-            <option value="RECONCILED">Conciliados (Validados)</option>
+            <option value="PENDING_RECONCILIATION">Pendentes de conferência</option>
+            <option value="RECONCILED">Conferidos manualmente</option>
             <option value="DISCREPANCY">Com Divergência</option>
-            <option value="UNRECONCILED">Não Conciliados</option>
+            <option value="UNRECONCILED">Não conferidos</option>
           </select>
 
           {/* Type Filter */}
@@ -241,11 +244,11 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
                     className="rounded bg-fundo border-borda text-marca-escura focus:ring-0"
                   />
                 </th>
-                <th className="py-3 px-4">Status de Conciliação</th>
+                <th className="py-3 px-4">Conferência manual</th>
                 <th className="py-3 px-4">Título / Lançamento</th>
                 <th className="py-3 px-4">Cliente / Favorecido</th>
                 <th className="py-3 px-4">Vencimento / Quitação</th>
-                <th className="py-3 px-4">Autenticação / NSU</th>
+                <th className="py-3 px-4">Referência informada</th>
                 <th className="py-3 px-4 text-right">Valor Final</th>
                 <th className="py-3 px-4 text-center">Ações</th>
               </tr>
@@ -254,7 +257,7 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="text-center py-10 text-tinta-2">
-                    Nenhum título localizado com os critérios de conciliação selecionados.
+                    Nenhum título localizado com os critérios selecionados.
                   </td>
                 </tr>
               ) : (
@@ -284,12 +287,12 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
                         {isReconciled ? (
                           <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-marca-suave text-marca-escura border border-marca-borda">
                             <CheckCircle2 className="w-3.5 h-3.5 text-marca-escura" />
-                            <span>Conciliado</span>
+                            <span>Conferido manualmente</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-800 border border-amber-500/30">
                             <Clock className="w-3.5 h-3.5 text-amber-700" />
-                            <span>Pendente Conciliação</span>
+                            <span>Pendente de conferência</span>
                           </span>
                         )}
                       </td>
@@ -338,7 +341,7 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
                             {tx.reconciliation_ref}
                           </span>
                         ) : (
-                          <span className="text-tinta-2 italic">Sem NSU</span>
+                          <span className="text-tinta-2 italic">Sem referência informada</span>
                         )}
                         {tx.reconciled_by && (
                           <div className="text-[11px] text-tinta-2 truncate max-w-[120px]">
@@ -363,26 +366,26 @@ export const ReconciliationTab: React.FC<ReconciliationTabProps> = ({
                             <button
                               onClick={() => onQuickReconcile(tx.id)}
                               className="px-2.5 py-1 rounded-lg bg-marca-suave hover:bg-marca-borda text-marca-escura font-semibold transition flex items-center space-x-1"
-                              title="Conciliar Rápido (1 Clique)"
+                              title="Registrar conferência manual (não baixa o título)"
                             >
                               <ShieldCheck className="w-3.5 h-3.5" />
-                              <span>Conciliar</span>
+                              <span>Conferir</span>
                             </button>
                           ) : (
                             <button
                               onClick={() => onOpenReconcileModal(tx)}
                               className="px-2.5 py-1 rounded-lg bg-superficie-2 hover:bg-superficie-3 text-tinta hover:text-tinta transition flex items-center space-x-1"
-                              title="Ver Detalhes da Auditoria"
+                              title="Ver detalhes da conferência"
                             >
                               <FileText className="w-3.5 h-3.5" />
-                              <span>Auditoria</span>
+                              <span>Detalhes</span>
                             </button>
                           )}
 
                           <button
                             onClick={() => onOpenReconcileModal(tx)}
                             className="p-1.5 rounded-lg bg-superficie-2 hover:bg-superficie-3 text-tinta-2 hover:text-tinta transition"
-                            title="Editar Dados de Conciliação"
+                            title="Editar dados da conferência manual"
                           >
                             <ShieldCheck className="w-3.5 h-3.5" />
                           </button>

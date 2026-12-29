@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
-import { montarCatalogo } from '@/lib/programas';
+import { montarCatalogo, itemVisivelParaPapel, papelEfetivoParaTelas } from '@/lib/programas';
 import {
   Building2,
   ChevronDown,
@@ -57,6 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const {
     currentRole,
+    papelDaConta,
     activeClientId,
     clients = [],
     abrirLocalizarEmpresas,
@@ -86,7 +87,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [sidebarVisible, handleClose]);
 
-  const isClientRole = currentRole === 'CLIENTE_ADMIN' || currentRole === 'CLIENTE_USER';
+  // Papel efetivo: o real da conta como teto (lib/programas.ts). Antes do
+  // vinculo carregar ele e null e o menu mostra so ajuda/portal -- uma conta
+  // de cliente num aparelho novo nao ve o menu da equipe enquanto espera.
+  const papelEfetivo = papelEfetivoParaTelas(currentRole, papelDaConta);
 
   const menuSections = useMemo(
     () =>
@@ -107,10 +111,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const secoesVisiveis = useMemo(
     () =>
-      menuSections.filter((sec) =>
-        isClientRole ? sec.paraClientes === true : sec.roles.includes(currentRole)
-      ),
-    [menuSections, currentRole, isClientRole]
+      menuSections
+        .map((sec) => ({
+          ...sec,
+          items: sec.items.filter((item) =>
+            papelEfetivo
+              ? itemVisivelParaPapel(sec, item, papelEfetivo)
+              : sec.paraClientes === true && !item.roles
+          ),
+        }))
+        .filter((sec) => sec.items.length > 0),
+    [menuSections, papelEfetivo]
   );
 
   const grupoAtivo = secoesVisiveis.find((sec) =>

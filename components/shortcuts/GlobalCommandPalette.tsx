@@ -1,8 +1,9 @@
 'use client';
 import { estadoDaOrdemDeServico, prioridadeEmTexto } from '@/components/ui/estados';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { papelEfetivoParaTelas, podeAcessarTela } from '@/lib/programas';
 import { PriorityLevel, ServiceOrder } from '@/types';
 import confetti from 'canvas-confetti';
 import {
@@ -50,6 +51,8 @@ interface GlobalCommandPaletteProps {
 
 interface CommandItem {
   id: string;
+  /** Tela (ou modal da casca) que o item abre: a paleta filtra pelo papel. */
+  viewId: string;
   title: string;
   subtitle?: string;
   category: 'ACTIONS' | 'MODULES' | 'SERVICE_ORDERS' | 'CLIENTS';
@@ -67,7 +70,15 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
   onOpenCopilot,
   onOpenFastTrack
 }) => {
-  const { serviceOrders = [], clients = [] } = usePrevSafe();
+  const { serviceOrders = [], clients = [], currentRole, papelDaConta } = usePrevSafe();
+  // Mesma trava do menu/roteador (lib/programas.ts): item de tela fora do
+  // alcance do papel efetivo nao aparece na paleta. Antes a lista era fixa e
+  // qualquer autenticado abria Configuracoes/Usuarios/Auditoria por aqui.
+  const papelEfetivo = papelEfetivoParaTelas(currentRole, papelDaConta);
+  const visivelParaPapel = useCallback(
+    (item: CommandItem) => podeAcessarTela(item.viewId, papelEfetivo),
+    [papelEfetivo]
+  );
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -83,9 +94,14 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
   }, [isOpen]);
 
   // Catalog of system navigation modules
-  const moduleItems: CommandItem[] = useMemo(() => [
+  // A lista nasce tipada e so depois filtra: encadear .filter() direto no
+  // literal perde a tipagem contextual e category vira string, que nao e
+  // atribuivel a uniao de CommandItem (erro de tipo do build).
+  const moduleItems: CommandItem[] = useMemo(() => {
+    const itens: CommandItem[] = [
     {
       id: 'mod-dashboard-exec',
+      viewId: 'dashboard-exec',
       title: 'Painel Executivo',
       subtitle: 'Indicadores gerais, faturamento e visão macro',
       category: 'MODULES',
@@ -95,6 +111,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-dashboard-oper',
+      viewId: 'dashboard-oper',
       title: 'Painel Operacional & SLA',
       subtitle: 'Monitoramento de prazos, gargalos e capacidade técnica',
       category: 'MODULES',
@@ -104,6 +121,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-employees',
+      viewId: 'sst-engineering',
       title: 'Cadastro de Funcionários & Trabalhadores',
       subtitle: 'Trabalhadores, matrículas eSocial, fichas de EPI e ASO',
       category: 'MODULES',
@@ -114,6 +132,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-service-orders',
+      viewId: 'service-orders',
       title: 'Ordens de Serviço (OS)',
       subtitle: 'Controle de estágios, tarefas de campo e entregas',
       category: 'MODULES',
@@ -124,6 +143,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-occupational-risks',
+      viewId: 'occupational-risks-catalog',
       title: 'Catálogo de Riscos Ocupacionais',
       subtitle: 'Banco de riscos Físicos, Químicos, Biológicos, Ergonômicos e Acidentes',
       category: 'MODULES',
@@ -133,6 +153,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-sst-engineering',
+      viewId: 'sst-engineering',
       title: 'Engenharia SST Unificada',
       subtitle: 'PGR, PCMSO, LTCAT, Hierarquia e GHEs',
       category: 'MODULES',
@@ -142,6 +163,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-cipa',
+      viewId: 'cipa-management',
       title: 'Gestão de CIPA (NR-05)',
       subtitle: 'Dimensionamento legal, cronograma eleitoral e votação',
       category: 'MODULES',
@@ -151,6 +173,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-epi',
+      viewId: 'epi-management',
       title: 'Gestão de EPIs & CA (NR-06)',
       subtitle: 'Controle de Certificados de Aprovação e fichas de entrega',
       category: 'MODULES',
@@ -160,6 +183,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-cat',
+      viewId: 'cat-absences',
       title: 'CAT & Afastamentos',
       subtitle: 'Comunicações de acidentes e controle de atestados médicos',
       category: 'MODULES',
@@ -169,6 +193,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-accidents',
+      viewId: 'accidents-incidents',
       title: 'Acidentes e Quase Acidentes',
       subtitle: 'Investigação com Diagrama de Ishikawa e Pirâmide de Bird',
       category: 'MODULES',
@@ -178,6 +203,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-esocial',
+      viewId: 'esocial',
       title: 'Eventos eSocial SST',
       subtitle: 'S-2210 (CAT), S-2220 (ASO) e S-2240 (Condições Ambientais)',
       category: 'MODULES',
@@ -187,6 +213,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-crm-clients',
+      viewId: 'crm-clients',
       title: 'Clientes & CRM',
       subtitle: 'Cadastro de empresas contratantes, CNAE, grau de risco e unidades',
       category: 'MODULES',
@@ -196,6 +223,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-proposals',
+      viewId: 'proposals',
       title: 'Propostas Comerciais',
       subtitle: 'Elaboração, precificação e envio com aceite digital',
       category: 'MODULES',
@@ -205,6 +233,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-contracts',
+      viewId: 'contracts',
       title: 'Gestão de Contratos',
       subtitle: 'Contratos vigentes, faturamento e serviços acordados',
       category: 'MODULES',
@@ -214,6 +243,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-financial',
+      viewId: 'financial',
       title: 'Módulo Financeiro',
       subtitle: 'Contas a receber, fluxo de caixa e DRE operacional',
       category: 'MODULES',
@@ -223,6 +253,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-reports',
+      viewId: 'reports',
       title: 'Central de Relatórios & Laudos',
       subtitle: 'Geração e exportação em PDF de PGR, PCMSO e OS',
       category: 'MODULES',
@@ -232,6 +263,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-technician-field',
+      viewId: 'technician-field',
       title: 'PWA Técnico de Campo',
       subtitle: 'Checklists offline, coleta de fotos e assinaturas no local',
       category: 'MODULES',
@@ -241,6 +273,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-help-center',
+      viewId: 'help-center',
       title: 'Central de Ajuda & Tutoriais',
       subtitle: 'Manuais passo a passo com prints, vídeos e infográficos',
       category: 'MODULES',
@@ -250,6 +283,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-settings',
+      viewId: 'settings',
       title: 'Configurações da Empresa',
       subtitle: 'Dados da empresa, responsabilidade técnica dos laudos e banco de dados',
       category: 'MODULES',
@@ -259,6 +293,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-users-management',
+      viewId: 'users-management',
       title: 'Central de Usuários & Perfis',
       subtitle: 'Controle de acessos, papéis RBAC e segurança',
       category: 'MODULES',
@@ -269,6 +304,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'mod-audit',
+      viewId: 'audit-logs',
       title: 'Auditoria & Logs',
       subtitle: 'Trilha de auditoria imutável e acessos de usuários',
       category: 'MODULES',
@@ -276,12 +312,16 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
       badge: 'Segurança',
       action: () => { onNavigate('audit-logs'); onClose(); }
     }
-  ], [onNavigate, onClose]);
+    ];
+    return itens.filter(visivelParaPapel);
+  }, [onNavigate, onClose, visivelParaPapel]);
 
-  // Quick Action items
-  const actionItems: CommandItem[] = useMemo(() => [
+  // Quick Action items (mesma tipagem da lista de modulos, acima)
+  const actionItems: CommandItem[] = useMemo(() => {
+    const itens: CommandItem[] = [
     {
       id: 'act-new-os',
+      viewId: 'quick-new-os',
       title: 'Nova Ordem de Serviço (OS)',
       subtitle: 'Cadastrar e iniciar imediatamente uma nova OS técnica de SST',
       category: 'ACTIONS',
@@ -295,6 +335,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'act-copilot',
+      viewId: 'ai-copilot',
       title: 'Abrir IA Copilot SST',
       subtitle: 'Consultar agente de IA sobre NRs, agentes químicos e enquadramentos',
       category: 'ACTIONS',
@@ -307,6 +348,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'act-fast-track',
+      viewId: 'fast-track',
       title: 'Simular Fluxo Master SST',
       subtitle: 'Demonstração automatizada do ciclo Lead → Proposta → OS → Conclusão',
       category: 'ACTIONS',
@@ -319,6 +361,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
     },
     {
       id: 'act-help',
+      viewId: 'help-center',
       title: 'Abrir Central de Ajuda & Tutoriais',
       subtitle: 'Ver passo a passo detalhado de todas as operações administrativas',
       category: 'ACTIONS',
@@ -329,7 +372,9 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
         onNavigate('help-center');
       }
     }
-  ], [onClose, onOpenNewOS, onOpenCopilot, onOpenFastTrack, onNavigate]);
+    ];
+    return itens.filter(visivelParaPapel);
+  }, [onClose, onOpenNewOS, onOpenCopilot, onOpenFastTrack, onNavigate, visivelParaPapel]);
 
   // Filtered Service Orders items
   const osItems: CommandItem[] = useMemo(() => {
@@ -337,6 +382,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
       const client = clients.find(c => c.id === os.client_id);
       return {
         id: `os-${os.id}`,
+        viewId: 'service-orders',
         title: `${os.os_number || 'OS'}: ${os.title}`,
         subtitle: `Cliente: ${client?.trade_name || client?.legal_name || 'Empresa'} • ${estadoDaOrdemDeServico(os).rotulo} • Prioridade ${prioridadeEmTexto(os.priority).rotulo.toLowerCase()}`,
         category: 'SERVICE_ORDERS' as const,
@@ -347,13 +393,14 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
           onClose();
         }
       };
-    });
-  }, [serviceOrders, clients, onNavigate, onClose]);
+    }).filter(visivelParaPapel);
+  }, [serviceOrders, clients, onNavigate, onClose, visivelParaPapel]);
 
   // Filtered Clients items
   const clientItems: CommandItem[] = useMemo(() => {
     return clients.slice(0, 8).map(client => ({
       id: `client-${client.id}`,
+      viewId: 'crm-clients',
       title: client.trade_name || client.legal_name,
       subtitle: `CNPJ: ${client.document_number || 'Não informado'} • Grau de Risco: ${client.risk_degree || 'não classificado'} • ${client.cnae_description || 'atividade não informada'}`,
       category: 'CLIENTS' as const,
@@ -363,8 +410,8 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
         onNavigate('crm-clients');
         onClose();
       }
-    }));
-  }, [clients, onNavigate, onClose]);
+    })).filter(visivelParaPapel);
+  }, [clients, onNavigate, onClose, visivelParaPapel]);
 
   // Combined and filtered search results
   const filteredItems = useMemo(() => {

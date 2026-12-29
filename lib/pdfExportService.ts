@@ -45,7 +45,7 @@ import type { ImagemParaImpressao } from '@/lib/evidenciasFotograficas';
 import type { AssinaturaDoDocumento } from '@/lib/responsabilidadeTecnica';
 import type { PgrActionPlanItem, TechnicalProfessional, TechnicalResponsibility, TechnicalRoleCode } from '@/types';
 import { VERSAO_DO_DOCUMENTO } from '@/lib/versaoDoDocumento';
-import { GATILHOS_DE_TREINAMENTO_EVENTUAL, BASE_POR_EXTENSO } from '@/lib/catalogoDeTreinamentos';
+import { BASE_POR_EXTENSO } from '@/lib/catalogoDeTreinamentos';
 import {
   NR17_ASPECTOS,
   NR17_FATORES_DA_ORGANIZACAO,
@@ -163,13 +163,6 @@ import {
 } from '@/lib/psicossocial';
 import {
   PGR_NORMA_DE_REGENCIA,
-  PGR_OBJETIVO,
-  PGR_COMPOSICAO_DOCUMENTAL,
-  PGR_ABRANGENCIA,
-  PGR_BASE_LEGAL,
-  PGR_TERMOS,
-  PGR_RESPONSABILIDADES,
-  PGR_CATEGORIAS_DE_PERIGO,
   PGR_SEVERIDADE_CABECALHO,
   PGR_SEVERIDADE,
   PGR_PROBABILIDADE_REGRAS,
@@ -179,14 +172,8 @@ import {
   PGR_PROBABILIDADE_ACIDENTE,
   PGR_PROBABILIDADE_ERGONOMICO,
   PGR_REGRAS_DE_DECISAO,
-  PGR_CAMPOS_DO_INVENTARIO,
-  PGR_REGRAS_DO_PLANO,
   PGR_STATUS_DO_PLANO,
-  PGR_HIPOTESES_DE_REVISAO,
-  PGR_GUARDA,
-  PGR_ANEXOS,
-  PGR_CHECKLIST,
-  PGR_ADVERTENCIAS
+  PGR_CHECKLIST
 } from '@/lib/pgrModelo';
 
 /**
@@ -3085,20 +3072,30 @@ export function exportTrainingAttendanceExcel(
  * PGR — Programa de Gerenciamento de Riscos (NR-01, item 1.5).
  *
  * Segue o "Modelo de PGR" da PrevSafe: capa, ficha do documento, controle de
- * revisoes, termo de responsabilidade e as secoes 1 a 10.
+ * revisoes, termo de responsabilidade e as secoes 1 a 7.
  *
- * A versao anterior tinha TRES secoes (identificacao, uma tabela de
- * inventario e uma tabela de plano de acao) e saia com uma pagina. Faltavam a
- * metodologia, os criterios de avaliacao exigidos pelo subitem 1.5.4.4.2.2, a
- * caracterizacao dos processos, as definicoes e o checklist de conformidade.
+ * MODELOS-1 — PGR ENXUTO (29/12/2026): documento = dado coletado + decisao
+ * registrada + pendencia nomeada. Saiu o manual que o documento imprimia
+ * (objetivo, base legal, definicoes, papeis genericos, transcricao da
+ * NR-17, regras narradas, anexos prometidos e nao anexados) e toda frase no
+ * presente do indicativo sem registro que a sustente ("e analisada",
+ * "recebe", "sao estabelecidos"). Ficou o que a NR-01 pede: identificacao
+ * por estabelecimento, criterios (1.5.4.4.2.2), caracterizacao, inventario
+ * (1.5.7.3.2), plano de acao aceito (1.5.5.2), registros de gestao,
+ * revisao, checklist honesto, pendencias e assinaturas (1.5.7.1/1.5.7.2).
+ * Secoes renumeradas: 1 identificacao, 2 criterios, 3 caracterizacao,
+ * 4 inventario, 5 plano, 6 gestao e evidencias, 7 checklist e pendencias.
  *
  * O QUE ESTE GERADOR NAO FAZ
  *
- * Nao inventa conteudo. Area construida, produtos quimicos, cenarios de
- * emergencia, contratadas e capacitacao sao dados do estabelecimento que o
- * sistema ainda nao coleta: cada um sai como PENDENCIA nomeada, e todas
- * reaparecem no checklist da secao 10.2. Um PGR com lacuna declarada e
- * auditavel; um PGR com lacuna preenchida por exemplo e um problema.
+ * Nao inventa conteudo nem rotina. Levantamento preliminar, consulta aos
+ * trabalhadores, vinculo com o PCMSO, analise de acidentes, acompanhamento
+ * definido pela organizacao, data da ultima revisao da avaliacao e a
+ * rastreabilidade de cada risco (data, avaliador, justificativa S x P) nao
+ * tem registro no sistema: saem como pendencia nomeada na secao 7.2 e como
+ * "A atestar" no checklist da 7.1, nunca como "Atendido" por existir
+ * paragrafo generico. Um PGR com lacuna declarada e auditavel; um PGR com
+ * lacuna preenchida por modelo e um problema.
  */
 function montarPgr({
   client,
@@ -3197,37 +3194,45 @@ function montarPgr({
     (employees || []).filter((e: any) => trabalhadorNoGrupo(e, gheId)).length;
 
   const emissao = dataDeHoje();
-  const proximaRevisao = (() => {
-    const d = new Date(`${emissao}T00:00:00Z`);
-    d.setUTCMonth(d.getUTCMonth() + 24);
-    return d.toISOString().slice(0, 10);
-  })();
+  // Prazo de revisao NAO reinicia a cada PDF. O subitem 1.5.4.4.6 conta da
+  // ultima revisao da AVALIACAO, e o sistema nao tem esse campo. Ate ele
+  // existir, o prazo e ancorado na PRIMEIRA emissao registrada do documento
+  // (cadastro de documentos / REVnn): reemitir nao empurra o prazo. Sem
+  // emissao registrada, nao ha data calculada — a capa declara a falta e a
+  // secao 6.9 nomeia a pendencia. Limite declarado: o sistema nao distingue
+  // reemissao de revisao real da avaliacao, entao uma revisao de verdade
+  // tambem nao move a ancora ate existir o campo proprio.
+  const primeiraEmissaoRegistrada = revisao?.historico?.[0]?.data?.slice(0, 10)
+    || (revisao && revisao.numero === 0 ? emissao : null);
+  const proximaRevisao = primeiraEmissaoRegistrada
+    ? somarMesesISO(primeiraEmissaoRegistrada, 24)
+    : null;
 
-  // Plano de acao (secao 8): os registros da colecao pgrActionPlan, pela
+  // Plano de acao (secao 5): os registros da colecao pgrActionPlan, pela
   // regra unica de lib/planoDeAcao.ts - a mesma do relatorio psicossocial,
   // com as mesmas opcoes, ou a numeracao e os prazos divergem. O efetivo e o
   // recorte das outras secoes (os empregados que a tela passa); e dele que
-  // sai a regra dos 20% da secao 5.7. Calculado aqui porque o registro do
-  // inventario (7.2) remete as suas acoes.
+  // sai a regra dos 20% da secao 2.6. Calculado aqui porque o registro do
+  // inventario (4.2) remete as suas acoes.
   const efetivoDoCliente = (employees || []).length;
   const acoesDoPlanoDoCliente = acoesDoPlano(riscosDoCliente, gheDoCliente, expostosDoGhe, { acoes: pgrActionPlan, efetivo: efetivoDoCliente, hoje: emissao });
 
-  /** O campo "Acao no plano" do registro do inventario (7.2). */
+  /** O campo "Acao no plano" do registro do inventario (4.2). */
   const acaoNoPlanoDoRisco = (r: any): string => {
     const doRisco = acoesDoPlanoDoCliente.filter((a) => a.risco === r);
     if (doRisco.length === 0) return 'não consta do plano';
     return doRisco.some((a) => a.aceita)
       ? doRisco.map((a) => `${a.numero} — ${a.status}`).join('; ')
-      : `${doRisco.map((a) => a.numero).join(', ')} — sem ação aceita (pendência na seção 8.2)`;
+      : `${doRisco.map((a) => a.numero).join(', ')} — sem ação aceita (pendência na seção 5.1)`;
   };
 
-  // Sem unitId, a caracterizacao (secao 6.1) e os campos das secoes 1.1 a
+  // Sem unitId, a caracterizacao (secao 3.1) e os campos das secoes 1.1 a
   // 1.3 vem da primeira unidade - e a secao 1.3 declara isso quando ha
   // mais de uma, em vez de o documento fingir um estabelecimento so.
   const estabelecimento = estabelecimentoSelecionado || unidadesDoCliente[0] || null;
   const multiplasUnidadesSemRecorte = !recortePorUnidade && unidadesDoCliente.length > 1;
 
-  // AEP da NR-17 (item 17.3.1): alimenta as secoes 5.3 e 7.4.
+  // AEP da NR-17 (item 17.3.1): alimenta as secoes 2.2 e 4.4.
   const aepsDoCliente = (ergonomicAssessments || []).filter(
     (a: any) => a?.client_id === client.id && a?.status !== 'INACTIVE'
   );
@@ -3243,11 +3248,11 @@ function montarPgr({
   const dimensionamento = client?.risk_degree
     ? calculateSesmtDimensioning(client.risk_degree, (employees || []).length)
     : null;
-  // Decide o termo de aprovacao (linha de ciencia da CIPA) e a secao 9.8.
+  // Decide a aplicabilidade do subitem 1.4.1.1 (secao 6.8).
   const enquadramentoCipa = dimensionamento?.cipa?.status || 'NAO_DIMENSIONADO';
 
-  // Contratadas (secao 9.5), produtos quimicos (6.4) e emergencias (9.4) sao
-  // apurados aqui porque a abrangencia (1.3) e a integracao (4.2) dizem a
+  // Contratadas (secao 6.5), produtos quimicos (3.4) e emergencias (6.4) sao
+  // apurados aqui porque a abrangencia (1.3) e a integracao (1.4) dizem a
   // situacao deles antes das secoes proprias. As duas linhas saiam como
   // PENDENTE fixo, com a declaracao de inexistencia feita e o cadastro
   // preenchido.
@@ -3259,7 +3264,7 @@ function montarPgr({
   );
 
   /**
-   * "Nao aplicavel" escrito num campo da secao 9.4.
+   * "Nao aplicavel" escrito num campo da secao 6.4.
    *
    * So a alinea "b" do subitem 1.5.6.2 tem a ressalva "quando aplicavel". O
    * abandono (alinea "a") e os simulados (subitem 1.5.6.3) nao: ali o texto
@@ -3286,7 +3291,7 @@ function montarPgr({
 
   const codigoDoDocumento = codigoDeEmissao('PGR', client, emissao, revisao);
 
-  // Pendencias: alimentam o checklist da secao 10.2 e o aviso da capa.
+  // Pendencias: alimentam o checklist da secao 7.1 e o aviso da capa.
   const pendencias: Array<{ secao: string; texto: string }> = [];
   const pendente = (secao: string, texto: string) => {
     pendencias.push({ secao, texto });
@@ -3295,7 +3300,7 @@ function montarPgr({
 
   // Quem responde pelo PGR DESTE cliente (NR-01, subitem 1.5.7.2: documentos
   // datados e assinados). Sem atribuicao, sai o nome geral da organizacao e a
-  // pendencia entra na secao 10.3 - em vez de o documento sair como se
+  // pendencia entra na secao 7.2 - em vez de o documento sair como se
   // estivesse resolvido.
   const assinaturaPGR = assinaturaDoCliente(
     'PGR_RESP', client, organization, emissao, technicalProfessionals, technicalResponsibilities
@@ -3308,7 +3313,7 @@ function montarPgr({
   /**
    * Requisitos que o enquadramento afasta, pela chave `norma` do checklist.
    *
-   * Sem isto o checklist da 10.2 so tem dois estados, e um requisito que nao
+   * Sem isto o checklist da 7.1 so tem dois estados, e um requisito que nao
    * se aplica ao estabelecimento sairia como "Atendido" - afirmar que foi
    * cumprido algo que nunca foi exigido.
    */
@@ -3317,7 +3322,7 @@ function montarPgr({
   /**
    * Requisitos com pendencia apurada registro a registro, pela `norma` do
    * checklist. A hierarquia (1.5.5.1.2) e conferida em cada acao aceita; pela
-   * secao 8.2 nao da, porque la tambem cai o risco sem acao, que nao fere a
+   * secao 5.1 nao da, porque la tambem cai o risco sem acao, que nao fere a
    * hierarquia (ver PGR_CHECKLIST).
    */
   const requisitosComPendencia = new Set<string>();
@@ -3338,7 +3343,7 @@ function montarPgr({
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
-    doc.text(minuta ? 'MINUTA DE PGR — COM PENDÊNCIAS (SEÇÃO 10.3)' : 'PGR — PROGRAMA DE GERENCIAMENTO DE RISCOS', margin, 10);
+    doc.text(minuta ? 'MINUTA DE PGR — COM PENDÊNCIAS (SEÇÃO 7.2)' : 'PGR — PROGRAMA DE GERENCIAMENTO DE RISCOS', margin, 10);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(148, 163, 184);
     doc.text(
@@ -3490,7 +3495,9 @@ function montarPgr({
   doc.setTextColor(100, 116, 139);
   doc.text(codigoDoDocumento, pageWidth / 2, 206, { align: 'center' });
   doc.text(
-    `Próxima revisão periódica: ${formatDate(proximaRevisao)}`,
+    proximaRevisao
+      ? `Próxima revisão periódica: até ${formatDate(proximaRevisao)}`
+      : 'Próxima revisão periódica: não registrada (seção 6.9)',
     pageWidth / 2, 212, { align: 'center' }
   );
   doc.setFontSize(7.5);
@@ -3505,7 +3512,7 @@ function montarPgr({
     doc.setFontSize(9);
     doc.setTextColor(180, 83, 9);
     doc.text(
-      `MINUTA — ${pendenciasDaMinuta} pendência(s) na seção 10.3. Não entregar como PGR concluído.`,
+      `MINUTA — ${pendenciasDaMinuta} pendência(s) na seção 7.2. Não entregar como PGR concluído.`,
       pageWidth / 2, 228, { align: 'center', maxWidth: util }
     );
   }
@@ -3528,8 +3535,10 @@ function montarPgr({
     ['Código do documento', codigoDoDocumento],
     ['Revisão', textoDaRevisao(revisao)],
     ['Data de emissão', `${formatDate(emissao)} (data em que este PDF foi gerado; não é, por si, a data de elaboração nem de revisão do conteúdo)`],
-    ['Próxima revisão periódica', `${formatDate(proximaRevisao)} (24 meses; 36 meses com certificação SGSST válida, subitem 1.5.4.4.6.1)`],
-    ['Composição (subitem 1.5.7.1)', `Inventário de riscos: ${riscosDoCliente.length} registro(s) · Plano de ação: seção 8`],
+    ['Próxima revisão periódica', proximaRevisao
+      ? `Até ${formatDate(proximaRevisao)} — 24 meses da primeira emissão registrada (${formatDate(primeiraEmissaoRegistrada as string)}); reemitir o PDF não reinicia o prazo. A data da última revisão da avaliação não está registrada (seção 6.9)`
+      : 'Não calculada: sem emissão registrada no cadastro e sem data da última revisão da avaliação (seção 6.9)'], 
+    ['Composição (subitem 1.5.7.1)', `Inventário de riscos (seção 4): ${riscosDoCliente.length} registro(s) · Plano de ação: seção 2 · Critérios: seção 2`],
     ['Responsável técnico pela elaboração', assinaturaPGR.linha]
   ]);
 
@@ -3539,14 +3548,11 @@ function montarPgr({
   novaPagina();
   secao('CONTROLE DE REVISÕES');
   paragrafo(
-    'Toda revisão indica a hipótese do subitem 1.5.4.4.6 que a motivou (seção 9.9). ' +
-    'O histórico não pode ser apagado: é mantido por no mínimo 20 anos (subitem 1.5.7.3.3.1). ' +
     (revisao
-      ? 'A numeração abaixo vem do cadastro de documentos do sistema, onde esta emissão foi ' +
-        'registrada; o motivo de cada revisão continua sendo preenchido por quem a aprova.'
-      : 'O sistema não controla a numeração de revisões nem registra as emissões anteriores: a linha ' +
-        'abaixo é a emissão deste PDF, e o número da revisão deve ser preenchido por quem confere o ' +
-        'histórico de emissões antes da entrega.')
+      ? 'Numeração do cadastro de documentos, onde esta emissão foi registrada. '
+      : 'Emissão sem registro no cadastro de documentos: confira o histórico antes da entrega. ')
+    + 'O motivo de cada revisão (hipótese do subitem 1.5.4.4.6) é preenchido por quem a aprova; '
+    + 'o histórico do inventário é mantido por no mínimo 20 anos (subitem 1.5.7.3.3.1).'
   );
   tabela({
     head: [['Rev.', 'Data', 'Motivo (subitem 1.5.4.4.6)', 'Itens alterados', 'Elaborado por', 'Aprovado por']],
@@ -3575,11 +3581,13 @@ function montarPgr({
 
   secao('TERMO DE RESPONSABILIDADE E APROVAÇÃO');
   paragrafo(
-    `A organização declara que este PGR foi elaborado sob sua responsabilidade, nos termos do ` +
-    `subitem 1.5.7.2 da NR-01, que reflete as condições de trabalho existentes na data de emissão ` +
-    `e que se compromete a implementar o plano de ação, manter o inventário atualizado e ` +
-    `disponibilizar os documentos aos trabalhadores, aos sindicatos das categorias profissionais e ` +
-    `à Inspeção do Trabalho (subitem 1.5.7.2.1).`
+    'A organização declara que este PGR foi elaborado sob sua responsabilidade (subitem 1.5.7.2 '
+    + 'da NR-01), a partir dos registros do inventário (seção 4) e do plano de ação (seção 5) '
+    + 'constantes deste documento'
+    + (minuta ? ', com as pendências nomeadas na seção 7.2' : '')
+    + ', e que se compromete a implementar o plano de ação, manter o inventário atualizado e '
+    + 'disponibilizar os documentos aos trabalhadores, aos sindicatos das categorias profissionais '
+    + 'e à Inspeção do Trabalho (subitem 1.5.7.2.1).'
   );
   /**
    * Identificacao de quem assina, numa celula so.
@@ -3592,21 +3600,16 @@ function montarPgr({
 Cargo / registro: ${cargo}
 Data: ${data}`;
 
-  // Ciencia da CIPA: so onde ha CIPA a constituir. Fora do Quadro I da NR-05
-  // (representante nomeado, item 5.4.13) a linha sai; sem dimensionamento ela
-  // fica, porque a dispensa nao se presume (a 9.8 cobra o dado que falta).
-  const linhaDaCipa = enquadramentoCipa === 'REPRESENTANTE_NR05'
-    ? []
-    : [[enquadramentoCipa === 'CIPA' ? 'Ciência — CIPA (NR-05)' : 'Ciência — CIPA ou nomeado NR-05',
-        identificacaoDoSignatario(
-          LINHA_PARA_PREENCHER, LINHA_PARA_PREENCHER, LINHA_PARA_PREENCHER), '']];
-
-  // O mesmo quadro sai no termo (inicio) e na conclusao (fim, 10.3): o
+  // Sem linha de ciencia da CIPA: a NR-01 pede consulta aos trabalhadores e
+  // a CIPA (subitem 1.5.3.3), nao assinatura da CIPA no PGR. Linha em branco
+  // para preencher a mao e convite a assinar sem consultar; a consulta sem
+  // registro e pendencia nomeada na secao 6.6.
+  // O mesmo quadro sai no termo (inicio) e na conclusao (fim, 7.2): o
   // usuario quis os dois lugares de assinatura.
   const quadroDeAssinaturas = () => {
     // O quadro inteiro fica na mesma pagina: um campo de assinatura cortado ao
     // meio pela quebra de pagina nao serve para assinar.
-    garantirEspaco(ASSINATURA_ALTURA_MM * (3 + linhaDaCipa.length) + 16);
+    garantirEspaco(ASSINATURA_ALTURA_MM * (estabelecimento?.pgr_coordinator?.trim() ? 3 : 2) + 16);
     tabela({
       head: [['Função', 'Nome, cargo e data', 'Assinatura (manual ou eletrônica)']],
       body: [
@@ -3621,11 +3624,14 @@ Data: ${data}`;
               || organization?.technical_responsible_council?.trim()
               || LINHA_PARA_PREENCHER,
             formatDate(emissao)), ''],
-        ['Responsável pela implementação do PGR',
-          identificacaoDoSignatario(
-            estabelecimento?.pgr_coordinator?.trim() || LINHA_PARA_PREENCHER,
-            LINHA_PARA_PREENCHER, LINHA_PARA_PREENCHER), ''],
-        ...linhaDaCipa
+        // So quem foi designado de fato: a NR-01 nao cria o papel de
+        // coordenador da implementacao, e linha em branco nao e designacao.
+        ...(estabelecimento?.pgr_coordinator?.trim()
+          ? [['Responsável pela implementação (designado pela organização)',
+              identificacaoDoSignatario(
+                estabelecimento.pgr_coordinator.trim(),
+                LINHA_PARA_PREENCHER, LINHA_PARA_PREENCHER), '']]
+          : [])
       ],
       styles: { fontSize: 6.8, cellPadding: 2.4, overflow: 'linebreak' },
       columnStyles: {
@@ -3647,15 +3653,13 @@ Data: ${data}`;
   quadroDeAssinaturas();
   if (minuta) {
     paragrafo(
-      'MINUTA: este PGR tem pendências (seção 10.3). Não o assine nem o entregue como concluído: ' +
+      'MINUTA: este PGR tem pendências (seção 7.2). Não o assine nem o entregue como concluído: ' +
       'resolva as pendências e emita o documento de novo, que sai com a conclusão e as assinaturas.'
     );
   }
   paragrafo(
-    'As NR não definem um profissional específico para elaborar o PGR; a responsabilidade é da ' +
-    'organização, que deve escolher profissional com competência técnica (Orientação Técnica SIT ' +
-    'nº 3/2023). Documento emitido só em meio digital deve ser assinado com certificado ' +
-    'ICP-Brasil (subitem 1.6.2).',
+    'Documento emitido só em meio digital deve ser assinado com certificado ICP-Brasil '
+    + '(subitem 1.6.2 da NR-01).',
     6.8
   );
 
@@ -3688,44 +3692,48 @@ Data: ${data}`;
     ['CIPA (NR-05)', dimensionamento?.cipa
       ? `${dimensionamento.cipa.efetivos !== null ? `${dimensionamento.cipa.efetivos} efetivo(s) e ${dimensionamento.cipa.suplentes} suplente(s)` : 'Não dimensionada'} — ${dimensionamento.cipa.fundamentacao}`
       : pendente('1.1', 'Grau de risco ou número de trabalhadores ausente: o Quadro I da NR-05 não pode ser aplicado.')],
-    ['Certificação em SGSST', 'Não informada — o prazo de revisão adotado é o de 24 meses']
+    ['Certificação em SGSST', 'Não registrada no cadastro']
   ]);
 
   duasColunas('1.2 Responsáveis', [
     ['Responsável legal', estabelecimento?.legal_representative?.trim()
       || pendente('1.2', 'Responsável legal da organização não cadastrado (Hierarquia > Estabelecimentos).')],
     ['Responsável técnico pela elaboração', assinaturaPGR.linha],
-    ['Coordenador da implementação', estabelecimento?.pgr_coordinator?.trim()
-      || pendente('1.2', 'Coordenador da implementação do PGR não cadastrado (Hierarquia > Estabelecimentos).')]
+    // Quem acompanha o plano, quando designado de fato. A NR-01 nao cria o
+    // papel de coordenador da implementacao: sem designacao registrada, a
+    // linha nao sai — papel sem nome nao e responsabilidade.
+    ...(estabelecimento?.pgr_coordinator?.trim()
+      ? [['Responsável pela implementação (designado pela organização)',
+          estabelecimento.pgr_coordinator.trim()] as [string, string]]
+      : [])
     // Sem o medico do PCMSO: a NR-01 nao o pede no PGR, e ele responde pelo
-    // PCMSO, documento proprio (subitem 7.4.1, "c", da NR-07).
+    // PCMSO, documento proprio (subitem 4.4.1, "c", da NR-07).
   ]);
 
-  // A pendencia, quando ha, e da 9.5 e sai listada la: repetida aqui, a 10.3
+  // A pendencia, quando ha, e da 6.5 e sai listada la: repetida aqui, a 7.2
   // contaria duas vezes a mesma lacuna.
   const contratadasNaAbrangencia = (() => {
     const nome = (o: any) => o?.legal_name || 'sem nome';
     if (contratadasDoCliente.length === 0) {
       const declarado = estabelecimento?.no_contracted_organizations_declared_at?.trim();
       return declarado
-        ? `Nenhuma — declarado em ${formatDate(declarado)} (seção 9.5)`
-        : 'Com pendência na seção 9.5: nenhuma contratada cadastrada e nenhuma declaração de que não há';
+        ? `Nenhuma — declarado em ${formatDate(declarado)} (seção 6.5)`
+        : 'Com pendência na seção 6.5: nenhuma contratada cadastrada e nenhuma declaração de que não há';
     }
     const atuam = contratadasDoCliente.filter(
       (o: any) => o?.work_location === 'DEPENDENCIAS' || o?.work_location === 'LOCAL_CONVENCIONADO'
     );
     const semLocal = contratadasDoCliente.filter((o: any) => !o?.work_location);
     const partes: string[] = [];
-    if (atuam.length > 0) partes.push(`${atuam.map(nome).join('; ')} (seção 9.5)`);
+    if (atuam.length > 0) partes.push(`${atuam.map(nome).join('; ')} (seção 6.5)`);
     if (semLocal.length > 0) {
-      partes.push(`Com pendência na seção 9.5: local de atuação não informado de ${semLocal.map(nome).join('; ')}`);
+      partes.push(`Com pendência na seção 6.5: local de atuação não informado de ${semLocal.map(nome).join('; ')}`);
     }
     return partes.join('. ')
-      || 'Nenhuma: as contratadas cadastradas não atuam nas dependências nem em local convencionado (seção 9.5)';
+      || 'Nenhuma: as contratadas cadastradas não atuam nas dependências nem em local convencionado (seção 6.5)';
   })();
 
   secao('1.3 Abrangência');
-  paragrafo(PGR_ABRANGENCIA);
   // Por estabelecimento (subitem 1.5.3.1.1.1): com recorte, diz qual; sem
   // recorte e com varias unidades, lista todas com o que cada uma tem no
   // inventario - misturar unidades em silencio fazia o PGR de uma filial
@@ -3771,141 +3779,72 @@ Data: ${data}`;
       ['Frentes de trabalho e locais externos', estabelecimento?.external_work_fronts?.trim()
         || pendente('1.3', 'Frentes de trabalho e locais externos não cadastrados (Hierarquia > Estabelecimentos).')],
       ['Contratadas que atuam no local', contratadasNaAbrangencia],
-      ['Exclusões', 'Nenhuma']
+      ['Exclusões', recortePorUnidade
+        ? 'GHEs, riscos, setores e trabalhadores das demais unidades do cliente'
+        : 'Nenhuma exclusão registrada no cadastro']
     ],
     columnStyles: { 0: { cellWidth: util * 0.34, fontStyle: 'bold' } }
   });
 
-  // ==================================================================
-  // 2. OBJETIVO, CAMPO DE APLICACAO E BASE LEGAL
-  // ==================================================================
-  novaPagina();
-  secao('2. OBJETIVO, CAMPO DE APLICAÇÃO E BASE LEGAL');
-  secao('2.1 Objetivo');
-  paragrafo(PGR_OBJETIVO);
-  secao('2.2 Composição documental');
-  paragrafo(PGR_COMPOSICAO_DOCUMENTAL);
-  secao('2.3 Base legal e normativa');
-  tabela({
-    head: [['Referência', 'Aplicação neste PGR']],
-    body: PGR_BASE_LEGAL.map(([a, b]) => [a, b]),
-    columnStyles: { 0: { cellWidth: util * 0.4, fontStyle: 'bold' } }
-  });
-  paragrafo(
-    'Advertências de escopo deste modelo:\n' + PGR_ADVERTENCIAS.map((a) => `• ${a}`).join('\n'),
-    6.8
-  );
-
-  // ==================================================================
-  // 3. TERMOS E DEFINICOES
-  // ==================================================================
-  novaPagina();
-  secao('3. TERMOS E DEFINIÇÕES');
-  paragrafo(
-    'As definições abaixo reproduzem o sentido do Anexo I da NR-01 e das NR correlatas. ' +
-    'Nenhum termo deste PGR pode ter significado diferente do normativo.'
-  );
-  tabela({
-    head: [['Termo', 'Definição adotada', 'Fonte']],
-    body: PGR_TERMOS.map(([t, d, f]) => [t, d, f]),
-    columnStyles: {
-      0: { cellWidth: util * 0.24, fontStyle: 'bold' },
-      2: { cellWidth: util * 0.18 }
-    },
-    styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
-  });
-
-  // ==================================================================
-  // 4. ESTRUTURA, RESPONSABILIDADES E INTEGRACAO
-  // ==================================================================
-  novaPagina();
-  secao('4. ESTRUTURA, RESPONSABILIDADES E INTEGRAÇÃO');
-  paragrafo(
-    'A responsabilidade pelo GRO e por todas as suas etapas é da organização (subitem 1.5.3.1). ' +
-    'As atribuições abaixo distribuem a execução, sem transferir essa responsabilidade.'
-  );
-  secao('4.1 Responsabilidades');
-  tabela({
-    head: [['Papel', 'Responsabilidades', 'Base']],
-    body: PGR_RESPONSABILIDADES.map(([a, b, c]) => [a, b, c]),
-    columnStyles: {
-      0: { cellWidth: util * 0.2, fontStyle: 'bold' },
-      2: { cellWidth: util * 0.18 }
-    },
-    styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
-  });
+  // Objetivo, composicao, base legal transcrita, advertencias de escopo,
+  // termos e definicoes e os nove papeis genericos de responsabilidades
+  // sairam (MODELOS-1): e texto de manual, nao dado da empresa, e a NR-01
+  // nao os pede. A norma de regencia esta na capa; os responsaveis reais,
+  // na secao 1.2.
 
   // A situacao vem do cadastro. Lacuna aqui e a da secao propria, e e la que
-  // ela entra na 10.3, uma vez so.
+  // ela entra na 7.2, uma vez so.
   const situacaoDaAep = aepsDoCliente.length > 0
-    ? `${aepsDoCliente.length} AEP registrada(s) no sistema (seções 5.3 e 7.5)`
-    : 'Com pendência na seção 7.5: nenhuma AEP registrada';
+    ? `${aepsDoCliente.length} AEP registrada(s) no sistema (seções 2.2 e 4.4)`
+    : 'Com pendência na seção 4.4: nenhuma AEP registrada';
   const situacaoDaEmergencia = emergenciaDefinida
-    ? 'Definidos na seção 9.4'
+    ? 'Definidos na seção 6.4'
     : emergenciaEmBranco
-      ? 'Com pendência na seção 9.4: procedimentos não cadastrados'
-      : 'Com pendência na seção 9.4: procedimentos definidos em parte';
+      ? 'Com pendência na seção 6.4: procedimentos não cadastrados'
+      : 'Com pendência na seção 6.4: procedimentos definidos em parte';
   const situacaoDasFds = (() => {
     if (quimicosDoCliente.length === 0) {
       const declarado = estabelecimento?.no_chemical_products_declared_at?.trim();
       return declarado
-        ? `Declarado em ${formatDate(declarado)} que não se utiliza produto químico (seção 6.4)`
-        : 'Com pendência na seção 6.4: nenhum produto químico cadastrado';
+        ? `Declarado em ${formatDate(declarado)} que não se utiliza produto químico (seção 3.4)`
+        : 'Com pendência na seção 3.4: nenhum produto químico cadastrado';
     }
     const comFds = quimicosDoCliente.filter((q: any) => q?.sds_status === 'DISPONIVEL').length;
-    return `${quimicosDoCliente.length} produto(s) na seção 6.4, ${comFds} com FDS disponível`;
+    return `${quimicosDoCliente.length} produto(s) na seção 3.4, ${comFds} com FDS disponível`;
   })();
 
-  secao('4.2 Integração com outros documentos');
+  secao('1.4 Documentos relacionados — situação registrada');
   tabela({
-    head: [['Documento', 'Relação com o PGR', 'Situação neste cliente']],
+    head: [['Documento', 'Situação registrada neste cliente']],
     body: [
-      ['PCMSO (NR-07)', 'Recebe o inventário e a classificação de riscos; devolve dados de saúde',
-        'Emitido pelo mesmo sistema — conferir vigência'],
-      ['AEP e AET (NR-17)', 'AEP compõe o inventário; recomendações da AET entram no plano de ação',
-        situacaoDaAep],
-      ['Procedimentos de emergência e simulados', 'Parte do PGR (seção 9.4)',
-        situacaoDaEmergencia],
-      ['Controle de EPI e fichas de entrega (NR-06)', 'Evidência da última camada de proteção',
-        'Registrado no sistema (módulo de EPI)'],
-      ['Registros de treinamento (NR-01, 1.7)', 'Evidência das medidas administrativas',
-        'Registrado no sistema (módulo de treinamentos)'],
-      ['LTCAT e laudos de insalubridade/periculosidade', 'Fins previdenciários e de adicional; não substituem o PGR (subitem 1.5.2)',
-        'Emitidos pelo mesmo sistema'],
-      ['Eventos de SST do eSocial', 'Informações declaradas devem ser coerentes com o inventário',
-        'Emitidos pelo mesmo sistema'],
-      ['FDS dos produtos químicos (ABNT NBR 14725)', 'Base para identificar agentes químicos',
-        situacaoDasFds]
+      ['PCMSO (NR-07)', 'Vínculo com este PGR e retorno de dados de saúde sem registro (seção 6.2)'],
+      ['AEP e AET (NR-17)', situacaoDaAep],
+      ['Procedimentos de emergência e simulados', situacaoDaEmergencia],
+      ['Produtos químicos e FDS (NR-26)', situacaoDasFds],
+      ['Organizações contratadas (item 1.5.8)', contratadasNaAbrangencia]
     ],
-    columnStyles: { 0: { cellWidth: util * 0.26, fontStyle: 'bold' } },
+    columnStyles: { 0: { cellWidth: util * 0.34, fontStyle: 'bold' } },
     styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
   });
 
   // ==================================================================
-  // 5. METODOLOGIA
+  // 2. CRITERIOS DE AVALIACAO
   // ==================================================================
   novaPagina();
-  secao('5. METODOLOGIA DO GERENCIAMENTO DE RISCOS (critérios do subitem 1.5.4.4.2.2)');
+  secao('2. CRITÉRIOS DE AVALIAÇÃO DE RISCOS (subitem 1.5.4.4.2.2)');
   paragrafo(
-    'O nível de risco é o produto da severidade (S, 1 a 5) pela probabilidade (P, 1 a 5), com ' +
-    'critérios próprios por tipo de perigo, como exige o subitem 1.5.4.4.5. Esta seção é o ' +
-    'documento de critérios da organização: gradações de severidade e probabilidade, níveis de ' +
-    'risco, classificação e tomada de decisão.'
+    'Nível de risco = severidade (S, 1 a 5) x probabilidade (P, 1 a 5), com gradações próprias '
+    + 'por tipo de perigo (subitem 1.5.4.4.5). Os critérios abaixo são os adotados neste '
+    + 'documento e confirmados pelo responsável técnico ao assiná-lo; critério que não for o '
+    + 'aplicado na avaliação deve ser corrigido antes da assinatura, não depois.'
   );
 
-  secao('5.1 Levantamento preliminar de perigos e riscos');
+  secao('2.1 Levantamento preliminar de perigos e riscos (subitem 1.5.4.2)');
+  // O sistema nao tem onde registrar a realizacao do levantamento. Sem
+  // campo, a etapa nao e narrada como se constasse do documento: e
+  // pendencia nomeada e "A atestar" no checklist, ate existir o registro.
   paragrafo(
-    'Realizado antes do início das atividades ou de novas instalações, para as atividades ' +
-    'existentes e em toda mudança ou introdução de processo (subitem 1.5.4.2.1). Serve para ' +
-    'evitar ou eliminar perigos já no projeto e para identificar riscos evidentes, que recebem ' +
-    'medida imediata. Risco evidente sem medida imediata possível é registrado no inventário e ' +
-    'levado ao plano de ação (subitem 1.5.4.2.1.3).'
-  );
-  // O sistema nao tem onde registrar a realizacao do levantamento: sem
-  // campo, o paragrafo acima descrevia a etapa como se ela constasse do
-  // documento. Vira pendencia nomeada ate existir o registro.
-  paragrafo(
-    pendente('5.1',
+    pendente('2.1',
       'Levantamento preliminar de perigos (subitem 1.5.4.2 da NR-01) sem registro no sistema: ' +
       'não constam data de realização, responsáveis, perigos eliminados ou evitados e riscos ' +
       'evidentes identificados com suas medidas imediatas. Registre a realização (ou a dispensa ' +
@@ -3913,111 +3852,52 @@ Data: ${data}`;
     7
   );
 
-  secao('5.2 Identificação de perigos');
-  paragrafo(
-    'Para cada GES, a identificação registra a descrição do perigo e das possíveis lesões ou ' +
-    'agravos, as fontes ou circunstâncias e o grupo de trabalhadores sujeitos ao perigo (subitem ' +
-    '1.5.4.3.1). Considera o trabalho real, não apenas o prescrito, em três situações: rotineira ' +
-    '(R), não rotineira (NR) e emergência (E). Inclui perigos externos previsíveis (subitem ' +
-    '1.5.4.3.2).'
-  );
-  tabela({
-    head: [['Tipo', 'Exemplos de perigos', 'Critério de probabilidade (NR-01)']],
-    body: PGR_CATEGORIAS_DE_PERIGO.map(([a, b, c]) => [a, b, c]),
-    columnStyles: { 0: { cellWidth: util * 0.2, fontStyle: 'bold' } },
-    styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
-  });
-
-  secao('5.3 Avaliação ergonômica e fatores psicossociais (item 17.3 da NR-17)');
-  paragrafo(
-    'A avaliação recai sobre as condições e a organização do trabalho, e não sobre o estado de ' +
-    'saúde mental dos trabalhadores. Não se usam sintomas individuais, testes de personalidade ou ' +
-    'sinais biológicos como critério de risco.'
-  );
-  paragrafo(
-    'A avaliação ergonômica preliminar — AEP — recai sobre as situações de trabalho que, em ' +
-    'decorrência da natureza e do conteúdo das atividades, demandam adaptação às características ' +
-    'psicofisiológicas dos trabalhadores (item 17.3.1). Ela pode ser realizada por abordagens ' +
-    'qualitativas, semiquantitativas, quantitativas ou combinação dessas, conforme o risco e os ' +
-    'requisitos legais (subitem 17.3.1.1), e pode ser contemplada nas etapas de identificação de ' +
-    'perigos e avaliação de riscos do item 1.5.4 da NR-01 (subitem 17.3.1.2). A NR-17 não ' +
-    'prescreve método, técnica ou ferramenta específicos; o registro da AEP é obrigatório ' +
-    '(subitem 17.3.1.2.1), seus resultados integram o inventário (item 17.3.5) e as medidas ' +
-    'decorrentes entram no plano de ação (item 17.3.6). Os empregados são ouvidos no processo ' +
-    '(item 17.3.8).'
-  );
-
-  secao('5.3.1 O que a avaliação percorre');
-  tabela({
-    head: [['Aspecto', 'Item da NR-17', 'Abrange']],
-    body: NR17_ASPECTOS.map((a) => [a.rotulo, a.fonte, a.ajuda]),
-    columnStyles: {
-      0: { cellWidth: util * 0.22, fontStyle: 'bold' },
-      1: { cellWidth: util * 0.13, halign: 'center' }
-    },
-    styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
-  });
-
-  secao('5.3.2 Organização do trabalho e exigências a evitar');
-  paragrafo('A organização do trabalho leva em consideração (item 17.4.1):', 7);
-  lista(NR17_FATORES_DA_ORGANIZACAO.map((f) => `${f.alinea}) ${f.texto}`));
-  paragrafo(
-    'As medidas de prevenção, a partir da AEP ou da AET, evitam que o trabalhador seja obrigado ' +
-    'a efetuar de forma contínua e repetitiva (item 17.4.3):',
-    7
-  );
-  lista(NR17_EXIGENCIAS_A_EVITAR.map((f) => `${f.alinea}) ${f.texto}`));
-
-  secao('5.3.3 Medidas de prevenção: duas ou mais');
-  paragrafo(
-    `As medidas de prevenção devem incluir ${NR17_MINIMO_DE_ALTERNATIVAS} ou mais das ` +
-    'alternativas do subitem 17.4.3.1. Quando não for possível adotar as das alíneas "c" e "d", ' +
-    'as das alíneas "a" e "b" — pausas e alternância — tornam-se obrigatórias (subitem ' +
-    '17.4.3.1.1).'
-  );
-  lista(NR17_ALTERNATIVAS_DE_PREVENCAO.map((f) => `${f.alinea}) ${f.texto}`));
-  lista(NR17_REQUISITOS_DAS_PAUSAS);
-
-  secao('5.3.4 Parâmetros de conforto (item 17.8)');
-  tabela({
-    head: [['Item', 'Parâmetro', 'Fonte']],
-    body: PARAMETROS_DE_CONFORTO.map((c) => [c.item, c.parametro, c.fonte]),
-    columnStyles: {
-      0: { cellWidth: util * 0.17, fontStyle: 'bold' },
-      2: { cellWidth: util * 0.17 }
-    },
-    styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
-  });
-
-  secao('5.3.5 Quando a AET é devida');
-  paragrafo('A Análise Ergonômica do Trabalho é realizada quando (item 17.3.2):', 7);
-  lista(NR17_GATILHOS_DA_AET.map((g) => `${g.alinea}) ${g.texto}`));
+  secao('2.2 Avaliação ergonômica e fatores psicossociais — método usado (item 17.3 da NR-17)');
+  // Sem transcricao da NR-17: o que entra e o metodo de fato usado, quem
+  // avaliou, quando e como os empregados foram ouvidos — dado da AEP
+  // registrada. O resultado por situacao esta na secao 4.4.
+  if (aepsDoCliente.length === 0) {
+    paragrafo(
+      'Nenhuma avaliação ergonômica preliminar registrada: método, avaliador e data não constam '
+      + 'deste documento (pendência na seção 4.4).',
+      7
+    );
+  } else {
+    tabela({
+      head: [['Situação de trabalho', 'Abordagem e método usados', 'Data e avaliador', 'Empregados ouvidos']],
+      body: aepsDoCliente.map((a: any) => [
+        a?.situation_name || 'Sem nome',
+        [a?.approach ? ABORDAGEM_POR_EXTENSO[a.approach as keyof typeof ABORDAGEM_POR_EXTENSO] : 'PENDENTE',
+          a?.methods?.trim()].filter(Boolean).join('\n'),
+        [a?.assessment_date?.trim() ? formatDate(a.assessment_date) : 'PENDENTE — data',
+          a?.assessor?.trim() || 'PENDENTE — avaliador'].join('\n'),
+        a?.workers_heard === 'SIM'
+          ? `Sim${a?.workers_heard_note?.trim() ? `: ${a.workers_heard_note.trim()}` : ''}`
+          : a?.workers_heard === 'NAO' ? 'Não' : 'PENDENTE'
+      ]),
+      columnStyles: { 0: { cellWidth: util * 0.26, fontStyle: 'bold' } },
+      styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
+    });
+  }
+  // Decisao de enquadramento no caso concreto: a AET e devida ou dispensada
+  // para ESTA organizacao (item 17.3.4), sem transcrever gatilhos e etapas.
   if (dispensaDeAET === true) {
     paragrafo(
-      `${NR17_FUNDAMENTO_DA_DISPENSA} Esta organização se enquadra na dispensa, de modo que ` +
-      'a AET é devida apenas nas situações das alíneas "c" e "d" acima.',
+      `${NR17_FUNDAMENTO_DA_DISPENSA} Esta organização se enquadra na dispensa: a AET só é `
+      + 'devida nas hipóteses das alíneas "c" e "d" do item 17.3.2, apuradas na seção 4.4.',
       6.8
     );
   } else if (dispensaDeAET === false) {
     paragrafo(
-      'Esta organização não se enquadra na dispensa do item 17.3.4, de modo que a AET é ' +
-      'devida em qualquer das quatro situações acima.',
+      'Esta organização não se enquadra na dispensa do item 17.3.4: a AET é devida em qualquer '
+      + 'das hipóteses do item 17.3.2, apuradas na seção 4.4.',
       6.8
     );
   } else {
-    paragrafo(
-      pendente('5.3', motivoDaDispensaIndefinida(client)),
-      6.8
-    );
+    paragrafo(pendente('2.2', motivoDaDispensaIndefinida(client)), 6.8);
   }
-  paragrafo('Quando realizada, a AET abrange as etapas do item 17.3.3:', 7);
-  lista(NR17_ETAPAS_DA_AET.map((e) => `${e.alinea}) ${e.texto}`));
-  paragrafo(
-    'O relatório da AET fica à disposição na organização pelo prazo de 20 anos (item 17.3.7).',
-    6.8
-  );
 
-  secao('5.4 Gradação da severidade');
+  secao('2.3 Gradação da severidade');
   paragrafo(PGR_SEVERIDADE_CABECALHO);
   tabela({
     head: [['S', 'Grau', 'Acidentes', 'Físicos, químicos e biológicos', 'Ergonômicos e psicossociais']],
@@ -4026,13 +3906,13 @@ Data: ${data}`;
     styles: { fontSize: 6.2, cellPadding: 1.4, overflow: 'linebreak' }
   });
 
-  secao('5.5 Gradação da probabilidade');
+  secao('2.4 Gradação da probabilidade');
   lista(PGR_PROBABILIDADE_REGRAS, true);
 
   garantirEspaco(40);
   tabela({
     head: [[{ content: 'Agentes físicos e químicos (NA = nível de ação; LEO = limite de exposição)', colSpan: 3, styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' } }],
-      ['P', 'Critério quantitativo', 'Critério qualitativo (item 9.4.1 da NR-09)']],
+      ['P', 'Critério quantitativo', 'Critério qualitativo (item 6.4.1 da NR-09)']],
     body: PGR_PROBABILIDADE_FISICO_QUIMICO.map((l) => [...l]),
     columnStyles: { 0: { cellWidth: 8, halign: 'center', fontStyle: 'bold' } },
     styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
@@ -4066,13 +3946,13 @@ Data: ${data}`;
   });
   paragrafo(
     'Quando a análise qualitativa não permitir decisão, realiza-se avaliação quantitativa (NR-09, ' +
-    'item 9.4.2 e NHO) ou AET (NR-17, item 17.3.2).',
+    'item 6.4.2 e NHO) ou AET (NR-17, item 17.3.2).',
     6.6
   );
 
-  // 5.6 Matriz
+  // 2.5 Matriz
   garantirEspaco(50);
-  secao('5.6 Matriz de risco e níveis');
+  secao('2.5 Matriz de risco e níveis');
   const matriz = matrizDoModelo();
   tabela({
     head: [['S \\ P', 'P1', 'P2', 'P3', 'P4', 'P5']],
@@ -4090,9 +3970,9 @@ Data: ${data}`;
     7
   );
 
-  // 5.7 Decisao
+  // 2.6 Decisao
   garantirEspaco(50);
-  secao('5.7 Classificação e tomada de decisão');
+  secao('2.6 Classificação e tomada de decisão');
   tabela({
     head: [['Nível', 'Classificação', 'Decisão', 'Prazo máximo']],
     body: (['MUITO_ALTO', 'ALTO', 'MEDIO', 'BAIXO'] as const).map((n) => {
@@ -4108,15 +3988,11 @@ Data: ${data}`;
   // 6. CARACTERIZACAO
   // ==================================================================
   novaPagina();
-  secao('6. CARACTERIZAÇÃO DO ESTABELECIMENTO, PROCESSOS E GRUPOS EXPOSTOS');
-  paragrafo(
-    'Esta seção atende às alíneas "a", "b" e "e" do subitem 1.5.7.3.2 e é a base de todos os ' +
-    'registros do inventário.'
-  );
+  secao('3. CARACTERIZAÇÃO DO ESTABELECIMENTO, PROCESSOS E GRUPOS EXPOSTOS (alíneas "a", "b" e "e" do subitem 1.5.7.3.2)');
 
   if (multiplasUnidadesSemRecorte) {
     pendente(
-      '6.1',
+      '3.1',
       `A caracterização abaixo é a de "${estabelecimento?.name || ''}", o primeiro estabelecimento ` +
       'cadastrado; os demais abrangidos estão listados na seção 1.3 e não têm caracterização neste documento.'
     );
@@ -4128,35 +4004,31 @@ Data: ${data}`;
     : '';
 
   const campoDoEstabelecimento = (valor: any, oQueFalta: string) =>
-    String(valor || '').trim() || pendente('6.1', oQueFalta);
+    String(valor || '').trim() || pendente('3.1', oQueFalta);
 
-  duasColunas('6.1 Estabelecimento', [
+  duasColunas('3.1 Estabelecimento', [
     ['Estabelecimento', estabelecimento
       ? `${estabelecimento.name}${estabelecimento.code ? ` (${estabelecimento.code})` : ''}${estabelecimento.establishment_type ? ` — ${TIPO_DE_ESTABELECIMENTO[estabelecimento.establishment_type] || estabelecimento.establishment_type}` : ''}`
-      : pendente('6.1', 'Nenhum estabelecimento cadastrado em Hierarquia > Estabelecimentos: sem ele não há a que se referir a caracterização.')],
-    ['Área construída / área total', areaTexto
-      || pendente('6.1', 'Área construída e área total não cadastradas (Hierarquia > Estabelecimentos).')],
+      : pendente('3.1', 'Nenhum estabelecimento cadastrado em Hierarquia > Estabelecimentos: sem ele não há a que se referir a caracterização.')],
+    // Area e utilidades so quando cadastradas: campo que a norma nao pede,
+    // vazio em toda emissao, vira pendencia eterna e desvaloriza as reais.
+    ...(areaTexto ? [['Área construída / área total', areaTexto] as [string, string]] : []),
     ['Edificações e pavimentos', campoDoEstabelecimento(
       estabelecimento?.buildings_description,
       'Descrição das edificações e pavimentos não cadastrada (Hierarquia > Estabelecimentos).')],
-    ['Utilidades', campoDoEstabelecimento(
-      estabelecimento?.utilities_description,
-      'Utilidades (energia, caldeira, compressores, GLP, geradores) não cadastradas (Hierarquia > Estabelecimentos).')],
+    ...(estabelecimento?.utilities_description?.trim()
+      ? [['Utilidades', estabelecimento.utilities_description.trim()] as [string, string]] : []),
     ['Entorno e perigos externos', estabelecimento?.external_hazards?.trim() || (() => {
-      // So este campo responde ao requisito 1.5.4.3.2 do checklist. Pela
-      // secao 6.1 inteira, a area construida em branco marcava "perigos
-      // externos" como pendente.
+      // So este campo responde ao requisito 1.5.4.3.2 do checklist.
       requisitosComPendencia.add('1.5.4.3.2');
-      return pendente('6.1', 'Entorno e perigos externos previsíveis não cadastrados (subitem 1.5.4.3.2, em Hierarquia > Estabelecimentos).');
-    })()],
-    ['Recursos de emergência', campoDoEstabelecimento(
-      estabelecimento?.emergency_resources,
-      'Recursos de emergência não cadastrados (extintores, hidrantes, rotas, hospital de referência).')]
+      return pendente('3.1', 'Entorno e perigos externos previsíveis não cadastrados (subitem 1.5.4.3.2, em Hierarquia > Estabelecimentos).');
+    })()]
+    // Recursos de emergencia: secao 3.4, uma vez so.
   ]);
 
-  secao('6.2 Processos e ambientes de trabalho');
+  secao('3.2 Processos e ambientes de trabalho');
   tabela({
-    head: [['Setor / ambiente', 'Descrição física', 'Processo e etapas', 'Máquinas, equipamentos e produtos']],
+    head: [['Setor / ambiente', 'Descrição física', 'Processo e etapas']],
     body: (sectors || []).length > 0
       // O cadastro do setor JA TEM estes campos (Hierarquia > Setores >
       // Editar Setor): Tipo de Ambiente Físico, Descrição do Setor e
@@ -4170,21 +4042,20 @@ Data: ${data}`;
           ].filter(Boolean).join(' — ');
           return [
             st?.name || 'Setor sem nome',
-            fisica || pendente('6.2', `Características construtivas do setor "${st?.name || 's/ nome'}" não preenchidas (Hierarquia > Setores).`),
+            fisica || pendente('3.2', `Características construtivas do setor "${st?.name || 's/ nome'}" não preenchidas (Hierarquia > Setores).`),
             st?.description?.trim()
-              || pendente('6.2', `Descrição do setor e processos de "${st?.name || 's/ nome'}" não preenchida (Hierarquia > Setores).`),
-            LINHA_PARA_PREENCHER
+              || pendente('3.2', `Descrição do setor e processos de "${st?.name || 's/ nome'}" não preenchida (Hierarquia > Setores).`)
           ];
         })
       : [[{
-          content: pendente('6.2', 'Nenhum setor cadastrado: a caracterização dos processos e ambientes (alínea "a" do subitem 1.5.7.3.2) não pode ser emitida.'),
-          colSpan: 4,
+          content: pendente('3.2', 'Nenhum setor cadastrado: a caracterização dos processos e ambientes (alínea "a" do subitem 1.5.7.3.2) não pode ser emitida.'),
+          colSpan: 3,
           styles: { textColor: [180, 83, 9], fontStyle: 'bold' }
         }]],
     styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
   });
 
-  secao('6.3 Grupos de exposição similar (GES) e atividades');
+  secao('3.3 Grupos de exposição similar (GES) e atividades');
   tabela({
     head: [['GES', 'Setor', 'Funções / cargos', 'Nº expostos', 'Jornada e turno', 'Atividades reais']],
     body: gheDoCliente.length > 0
@@ -4200,48 +4071,36 @@ Data: ${data}`;
           return [
             g?.code || 'sem código',
             setores.join(', ') || g?.sector_name || g?.name || '',
-            cargos.length > 0 ? cargos.join(', ') : pendente('6.3', `Nenhum trabalhador vinculado ao GHE "${g?.name || g?.code || ''}".`),
+            cargos.length > 0 ? cargos.join(', ') : pendente('3.3', `Nenhum trabalhador vinculado ao GHE "${g?.name || g?.code || ''}".`),
             String(doGhe.length),
             // work_schedule_description ja existe no cadastro do GHE.
             g?.work_schedule_description?.trim()
-              || pendente('6.3', `Jornada e turno do GHE "${g?.name || g?.code || ''}" não preenchidos (GHE & Inventário de Riscos).`),
+              || pendente('3.3', `Jornada e turno do GHE "${g?.name || g?.code || ''}" não preenchidos (GHE & Inventário de Riscos).`),
             g?.environment_description?.trim()
-              || pendente('6.3', `Atividades reais do GHE "${g?.name || g?.code || ''}" não descritas.`)
+              || pendente('3.3', `Atividades reais do GHE "${g?.name || g?.code || ''}" não descritas.`)
           ];
         })
       : [[{
-          content: pendente('6.3', 'Nenhum GHE cadastrado: sem grupos de exposição não há inventário por GES.'),
+          content: pendente('3.3', 'Nenhum GHE cadastrado: sem grupos de exposição não há inventário por GES.'),
           colSpan: 6,
           styles: { textColor: [180, 83, 9], fontStyle: 'bold' }
         }]],
     styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
   });
 
-  secao('6.4 Inventário de produtos químicos');
-  paragrafo(
-    'O produto químico utilizado no local de trabalho é classificado quanto aos perigos para a ' +
-    'segurança e a saúde dos trabalhadores segundo os critérios do Sistema Globalmente ' +
-    'Harmonizado - GHS (subitem 26.4.1.1 da NR-26). Para todo produto classificado como ' +
-    'perigoso, o fabricante ou, na importação, o fornecedor no mercado nacional elabora e ' +
-    'torna disponível a ficha com dados de segurança (subitem 26.4.3.1), e a organização ' +
-    'assegura o acesso dos trabalhadores a ela (subitem 26.5.1) e os treina para compreender a ' +
-    'rotulagem e a ficha e para atuar em emergência com o produto (subitem 26.5.2).'
-  );
+  secao('3.4 Produtos químicos utilizados (registro)');
 
   if (quimicosDoCliente.length === 0) {
     const declarado = estabelecimento?.no_chemical_products_declared_at?.trim();
     if (declarado) {
       paragrafo(
-        `A organização declarou em ${formatDate(declarado)} que nenhum produto químico é ` +
-        'utilizado neste estabelecimento. Álcool 70%, hipoclorito, desinfetante e detergente são ' +
-        'produtos químicos: a dispensa do subitem 26.4.2.4 alcança apenas a rotulagem preventiva ' +
-        'dos saneantes notificados ou registrados na Anvisa, e não a existência do produto, sua ' +
-        'classificação nem a ficha com dados de segurança.',
+        `A organização declarou em ${formatDate(declarado)} que nenhum produto químico é `
+        + 'utilizado neste estabelecimento.',
         7
       );
     } else {
       paragrafo(
-        pendente('6.4', 'Nenhum produto químico cadastrado e nenhuma declaração de que não se utiliza produto químico (Engenharia SST > 11. Produtos Químicos). Lista vazia não é declaração de inexistência.'),
+        pendente('3.4', 'Nenhum produto químico cadastrado e nenhuma declaração de que não se utiliza produto químico (Engenharia SST > 11. Produtos Químicos). Lista vazia não é declaração de inexistência.'),
         7
       );
     }
@@ -4322,7 +4181,7 @@ Data: ${data}`;
       }
 
       if (faltando.length > 0) {
-        pendente('6.4', `Produto ${q?.name || 'sem nome'}: falta ${faltando.join('; ')}.`);
+        pendente('3.4', `Produto ${q?.name || 'sem nome'}: falta ${faltando.join('; ')}.`);
       }
 
       return [
@@ -4352,19 +4211,7 @@ Data: ${data}`;
       styles: { fontSize: 5.9, cellPadding: 1.3, overflow: 'linebreak' }
     });
 
-    // A dispensa do saneante e so da rotulagem. Dito no documento porque e o
-    // erro mais facil de cometer em clinica, escola e escritorio.
-    if (quimicosDoCliente.some((q: any) => q?.labeling_status === 'DISPENSADA_SANEANTE')) {
-      paragrafo(
-        'Os saneantes notificados ou registrados na Anvisa estão dispensados das obrigações de ' +
-        'rotulagem preventiva dos subitens 26.4.2.1, 26.4.2.1.1 e 26.4.2.2. A dispensa é apenas ' +
-        'da rotulagem: a classificação do subitem 26.4.1 e a ficha com dados de segurança do ' +
-        'subitem 26.4.3 continuam exigíveis.',
-        6.8
-      );
-    }
-
-    // Consistencia com a secao 7: produto perigoso sem agente quimico no
+    // Consistencia com a secao 4: produto perigoso sem agente quimico no
     // inventario e contradicao entre duas secoes do mesmo documento. A saida
     // e uma so - inventariar o agente -, porque e so ela que o teste abaixo
     // reconhece. A mensagem oferecia tambem "registrar a ausencia de risco",
@@ -4375,21 +4222,13 @@ Data: ${data}`;
     );
     if (perigosos.length > 0 && !temAgenteQuimico) {
       paragrafo(
-        pendente('6.4', `Produto classificado como perigoso pelo GHS (${perigosos.map((q: any) => q?.name || 'sem nome').join('; ')}) e nenhum agente químico no inventário da seção 7. Avalie a exposição de quem usa o produto e inventarie o agente químico no GHE dessa pessoa (Engenharia SST > 2. GHE & Inventário de Riscos), ainda que a avaliação resulte em risco baixo.`),
+        pendente('3.4', `Produto classificado como perigoso pelo GHS (${perigosos.map((q: any) => q?.name || 'sem nome').join('; ')}) e nenhum agente químico no inventário da seção 4. Avalie a exposição de quem usa o produto e inventarie o agente químico no GHE dessa pessoa (Engenharia SST > 2. GHE & Inventário de Riscos), ainda que a avaliação resulte em risco baixo.`),
         6.8
       );
     }
   }
 
-  secao('6.5 Máquinas e equipamentos com requisitos específicos');
-  paragrafo(
-    'Esta relação compõe a caracterização dos processos e ambientes de trabalho (alínea "a" ' +
-    'do subitem 1.5.7.3.2 da NR-01): o inventário da seção 7 aponta o perigo, e esta seção diz ' +
-    'em que máquina ele está e qual evidência existe. A aplicação da NR-12 considera as ' +
-    'características da máquina, do processo, a apreciação de riscos e o estado da técnica ' +
-    '(subitem 12.1.9), e as manutenções são registradas em livro, ficha ou sistema, com ' +
-    'indicação conclusiva quanto às condições de segurança (subitem 12.11.2).'
-  );
+  secao('3.5 Máquinas e equipamentos com requisitos específicos (registro)');
 
   const maquinasDoCliente = (machinesEquipment || []).filter(
     (m: any) => m?.client_id === client.id && m?.status !== 'INACTIVE'
@@ -4399,16 +4238,13 @@ Data: ${data}`;
     const declarado = estabelecimento?.no_specific_machines_declared_at?.trim();
     if (declarado) {
       paragrafo(
-        `A organização declarou em ${formatDate(declarado)} que nenhuma máquina ou ` +
-        'equipamento deste estabelecimento tem requisito específico de NR-12, NR-13 ou NR-11. ' +
-        'Vaso de pressão, caldeira e compressor de ar entram na NR-13 mesmo em atividade ' +
-        'administrativa ou de saúde, e a aquisição de qualquer um deles obriga a rever esta ' +
-        'seção e o inventário.',
+        `A organização declarou em ${formatDate(declarado)} que nenhuma máquina ou `
+        + 'equipamento deste estabelecimento tem requisito específico de NR-12, NR-13 ou NR-11.',
         7
       );
     } else {
       paragrafo(
-        pendente('6.5', 'Nenhuma máquina ou equipamento cadastrado e nenhuma declaração de que não há requisito específico de NR-12, NR-13 ou NR-11 (Engenharia SST > 10. Máquinas). Lista vazia não é declaração de inexistência.'),
+        pendente('3.5', 'Nenhuma máquina ou equipamento cadastrado e nenhuma declaração de que não há requisito específico de NR-12, NR-13 ou NR-11 (Engenharia SST > 10. Máquinas). Lista vazia não é declaração de inexistência.'),
         7
       );
     }
@@ -4485,7 +4321,7 @@ Data: ${data}`;
       }
 
       if (faltando.length > 0) {
-        pendente('6.5', `Máquina ${m?.name || 'sem nome'}${m?.tag?.trim() ? ` (${m.tag.trim()})` : ''}: falta ${faltando.join('; ')}.`);
+        pendente('3.5', `Máquina ${m?.name || 'sem nome'}${m?.tag?.trim() ? ` (${m.tag.trim()})` : ''}: falta ${faltando.join('; ')}.`);
       }
 
       return [
@@ -4513,45 +4349,20 @@ Data: ${data}`;
       styles: { fontSize: 6.0, cellPadding: 1.4, overflow: 'linebreak' }
     });
 
-    // Os prazos da NR-13 nao sao calculados aqui de proposito: o item 13.4.4
-    // e seguintes os fazem variar por categoria, por SPIE (Anexo II) e por
-    // SIS, de 12 a 48 meses, e quem os fixa e o Profissional Habilitado.
-    if (maquinasDoCliente.some((m: any) => (m?.applicable_norms || []).includes('NR_13'))) {
-      paragrafo(
-        'As datas de inspeção acima são as que constam dos relatórios do Profissional ' +
-        'Habilitado. Os prazos máximos da NR-13 variam com a categoria do equipamento, com a ' +
-        'existência de Serviço Próprio de Inspeção de Equipamentos e com sistema instrumentado ' +
-        'de segurança, e este PGR não os substitui nem os recalcula.',
-        6.8
-      );
-    }
+    // Os prazos da NR-13 sao os dos relatorios do Profissional Habilitado,
+    // registrados na tabela; este PGR nao os recalcula.
   }
 
   // ==================================================================
   // 7. INVENTARIO DE RISCOS
   // ==================================================================
   novaPagina();
-  secao('7. INVENTÁRIO DE RISCOS OCUPACIONAIS');
-  paragrafo(
-    'Cada registro corresponde a um perigo em um GES e contém os campos abaixo. O inventário é ' +
-    'mantido atualizado e seu histórico guardado por 20 anos (subitens 1.5.7.3.3 e 1.5.7.3.3.1).'
-  );
+  secao('4. INVENTÁRIO DE RISCOS OCUPACIONAIS (subitem 1.5.7.3.2)');
 
-  secao('7.1 Estrutura do registro');
-  tabela({
-    head: [['Campo', 'Conteúdo', 'Alínea do 1.5.7.3.2']],
-    body: PGR_CAMPOS_DO_INVENTARIO.map(([a, b, c]) => [a, b, c]),
-    columnStyles: {
-      0: { cellWidth: util * 0.26, fontStyle: 'bold' },
-      2: { cellWidth: util * 0.14, halign: 'center' }
-    },
-    styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
-  });
-
-  // 7.2 Prancha de exposicao -- a pagina que se le antes de ler os numeros.
+  // 4.1 Prancha de exposicao -- a pagina que se le antes de ler os numeros.
   // Fica antes dos registros de proposito: quem recebe o PGR ve primeiro
   // onde a empresa esta em relacao aos limites, e so depois o detalhe.
-  secao('7.2 Perfil de exposição');
+  secao('4.1 Perfil de exposição');
   // A prancha desenha direto no documento, fora do autoTable, entao reserva
   // o espaco antes e devolve o cursor depois -- senao a proxima tabela
   // comecaria por cima do desenho.
@@ -4564,27 +4375,58 @@ Data: ${data}`;
   curY += prancha.altura + 8;
   (doc as any).lastAutoTable = { finalY: curY - 4 };
 
-  secao('7.3 Registros do inventário');
+  secao('4.2 Registros do inventário');
   if (riscosDoCliente.length === 0) {
     paragrafo(
-      pendente('7.2', 'Inventário vazio: nenhum agente de risco cadastrado. Sem inventário este documento não atende ao subitem 1.5.7.1 e não deve ser entregue como PGR concluído.'),
+      pendente('4.2', 'Inventário vazio: nenhum agente de risco cadastrado. Sem inventário este documento não atende ao subitem 1.5.7.1 e não deve ser entregue como PGR concluído.'),
       8
     );
   } else {
+    // Rastreabilidade (MODELOS-1): data da avaliacao, avaliador, justificativa
+    // S x P, setor, atividade e medida administrativa saem de dado real
+    // quando existe. O cadastro do risco (SSTEnvironmentalRisk) nao tem campo
+    // de data da avaliacao, avaliador, justificativa nem medida
+    // administrativa: o que falta vira UMA pendencia nomeada por lacuna, com
+    // os registros atingidos — nao se inventa data de campo nem avaliador a
+    // partir da data de emissao do PDF. created_at/updated_at sao datas do
+    // CADASTRO e sao rotuladas como tais. Risco vindo de AEP herda data e
+    // avaliador da AEP de origem, que sao reais.
+    const semDataOuAvaliador: string[] = [];
+    const semJustificativa: string[] = [];
+    const semMedidaAdministrativa: string[] = [];
+    const semSetorOuAtividade: string[] = [];
+    const semMedidaImplementada: string[] = [];
+
     riscosDoCliente.forEach((r: any, indice: number) => {
       const ghe = gheDoCliente.find((g: any) => g?.id === r?.ghe_id);
+      const codigoDoRisco = `R-${ghe?.code || 'SEM-GHE'}-${String(indice + 1).padStart(2, '0')}`;
       const classificado = classificarRisco(r?.severity, r?.probability);
       const nivel = classificado
         ? `${classificado.score} — ${classificado.rotulo} — ${classificado.classificacao}`
-        : pendente('7.2', `Risco "${r?.agent_name || 's/ nome'}" sem severidade e probabilidade avaliadas: não há como classificá-lo (alínea "i").`);
+        : pendente('4.2', `Risco "${r?.agent_name || 's/ nome'}" sem severidade e probabilidade avaliadas: não há como classificá-lo (alínea "i").`);
+
+      const setorDoRisco = (sectors || []).find((st: any) => st?.id === r?.sector_id)?.name
+        || (sectors || []).filter((st: any) => (ghe?.sector_ids || []).includes(st?.id))
+          .map((st: any) => st?.name).filter(Boolean).join(', ')
+        || ghe?.sector_name || '';
+      const atividadeDoRisco = ghe?.environment_description?.trim()
+        || (jobs || []).find((j: any) => j?.id === r?.job_id)?.name || '';
+      if (!setorDoRisco || !atividadeDoRisco) semSetorOuAtividade.push(codigoDoRisco);
+
+      const medidaAdministrativa = String(
+        r?.administrative_measures || r?.administrative_measure || r?.control_measures || ''
+      ).trim();
+      if (!medidaAdministrativa) semMedidaAdministrativa.push(codigoDoRisco);
 
       const medidas = [
         r?.epc_implemented ? `Proteção coletiva: ${r?.epc_description?.trim() || 'descrição não informada'}` : '',
         r?.epc_implemented && !r?.epc_effective ? '(eficácia ainda não verificada — subitem 1.5.5.3)' : '',
+        medidaAdministrativa ? `Administrativa / organização do trabalho: ${medidaAdministrativa}` : '',
         r?.epi_required
           ? `EPI: ${(r?.epis || []).map((e: any) => `${e?.epi_name || 's/ nome'}${e?.ca_number ? ` (CA ${e.ca_number})` : ''}`).join('; ') || 'exigido, sem EPI cadastrado'}`
           : ''
       ].filter(Boolean).join('\n');
+      if (!medidas) semMedidaImplementada.push(codigoDoRisco);
 
       const avaliacao = [
         r?.evaluation_type ? `Tipo: ${r.evaluation_type}` : '',
@@ -4597,36 +4439,71 @@ Data: ${data}`;
         r?.tolerance_limit ? `LEO: ${r.tolerance_limit}` : ''
       ].filter(Boolean).join('\n');
 
-      garantirEspaco(56);
+      const aepDeOrigem = r?.origin_aep_id
+        ? aepsDoCliente.find((a: any) => a?.id === r.origin_aep_id) : null;
+      const dataDaAvaliacao = String(r?.evaluation_date || r?.assessment_date
+        || aepDeOrigem?.assessment_date || '').trim();
+      const avaliador = String(r?.evaluated_by || r?.assessor
+        || aepDeOrigem?.assessor || '').trim();
+      if (!dataDaAvaliacao || !avaliador) semDataOuAvaliador.push(codigoDoRisco);
+      const registroNoCadastro = [
+        r?.created_at ? `criado em ${formatDate(String(r.created_at).slice(0, 10))}` : '',
+        r?.updated_at ? `atualizado em ${formatDate(String(r.updated_at).slice(0, 10))}` : ''
+      ].filter(Boolean).join(', ');
+      const rastreabilidade = [
+        dataDaAvaliacao
+          ? `Data da avaliação: ${formatDate(dataDaAvaliacao.slice(0, 10))}${aepDeOrigem && !r?.evaluation_date && !r?.assessment_date ? ' (AEP de origem)' : ''}`
+          : 'Data da avaliação: não registrada',
+        avaliador
+          ? `Avaliador: ${avaliador}${aepDeOrigem && !r?.evaluated_by && !r?.assessor ? ' (AEP de origem)' : ''}`
+          : 'Avaliador: não registrado',
+        registroNoCadastro ? `Registro no cadastro: ${registroNoCadastro} (data do cadastro, não da avaliação de campo)` : ''
+      ].filter(Boolean).join('\n');
+
+      const justificativa = [
+        String(r?.severity_justification || '').trim()
+          ? `S: ${String(r.severity_justification).trim()}` : '',
+        String(r?.probability_justification || '').trim()
+          ? `P: ${String(r.probability_justification).trim()}` : ''
+      ].filter(Boolean).join('\n');
+      if (!justificativa) semJustificativa.push(codigoDoRisco);
+
+      garantirEspaco(64);
       tabela({
         head: [[{
-          content: `R-${ghe?.code || 'SEM-GHE'}-${String(indice + 1).padStart(2, '0')} · ${r?.agent_name || 'Perigo não identificado'}`,
+          content: `${codigoDoRisco} · ${r?.agent_name || 'Perigo não identificado'}`,
           colSpan: 2,
           styles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 }
         }]],
         body: [
-          ['Setor / GES', `${ghe?.name || 'GHE não vinculado'}${ghe?.code ? ` (${ghe.code})` : ''}`],
+          ['Setor / ambiente', setorDoRisco || 'não registrado'],
+          ['GES e atividade', [
+            `${ghe?.name || 'GHE não vinculado'}${ghe?.code ? ` (${ghe.code})` : ''}`,
+            atividadeDoRisco ? `Atividade: ${atividadeDoRisco}` : 'Atividade: não registrada'
+          ].join('\n')],
           ['Situação operacional',
             descreverSituacao(r?.operational_situation, r?.operational_situation_note)
-              || pendente('7.2', `Situação operacional (R, NR ou E) do risco "${r?.agent_name || ''}" não registrada — edite o risco em GHE & Inventário de Riscos (alínea "b").`)],
+              || pendente('4.2', `Situação operacional (R, NR ou E) do risco "${r?.agent_name || ''}" não registrada — edite o risco em GHE & Inventário de Riscos (alínea "b").`)],
           ['Tipo de perigo', r?.risk_category || 'não informado'],
           ['Fonte ou circunstância', r?.generating_source?.trim() || 'não informada'],
           ['Possíveis lesões ou agravos', r?.health_effects?.trim()
-            || pendente('7.2', `Possíveis lesões ou agravos do risco "${r?.agent_name || ''}" não descritos (alínea "d").`)],
+            || pendente('4.2', `Possíveis lesões ou agravos do risco "${r?.agent_name || ''}" não descritos (alínea "d").`)],
           ['Nº de expostos', String(expostosDoGhe(r?.ghe_id))],
-          ['Medidas implementadas', medidas || 'Nenhuma medida de controle registrada'],
+          ['Medidas implementadas (alínea "f")', medidas || 'Nenhuma medida de controle registrada'],
           // Sem pendencia, o PGR saia sem minuta faltando requisito do
           // subitem 1.5.7.3.2 (auditoria 28/12/2026).
           ['Caracterização da exposição', r?.propagation_path?.trim()
-            || pendente('7.2', `Caracterização da exposição do risco "${r?.agent_name || ''}" não registrada (alínea "g").`)],
+            || pendente('4.2', `Caracterização da exposição do risco "${r?.agent_name || ''}" não registrada (alínea "g").`)],
           ['Avaliação / monitoramento', avaliacao
-            || pendente('7.2', `Avaliação do risco "${r?.agent_name || ''}" não registrada: metodologia, resultado e nível de ação quando aplicável (alínea "h").`)],
-          ['Severidade (S)', classificado ? String(classificado.severidade) : 'não avaliada'],
-          ['Probabilidade (P)', classificado ? String(classificado.probabilidade) : 'não avaliada'],
+            || pendente('4.2', `Avaliação do risco "${r?.agent_name || ''}" não registrada: metodologia, resultado e nível de ação quando aplicável (alínea "h").`)],
+          ['Severidade (S) e probabilidade (P)',
+            classificado
+              ? `S${classificado.severidade} x P${classificado.probabilidade} (critérios na seção 2)`
+                + (justificativa ? `\nJustificativa: ${justificativa}` : '\nJustificativa individual: não registrada')
+              : 'não avaliadas'],
           ['Nível e classificação', nivel],
-          // Alinea "i" e campo "Acao no plano" da secao 7.1: o inventario
-          // remete as acoes da secao 8, pelo mesmo numero do quadro 8.2.
-          ['Ação no plano (seção 8)', acaoNoPlanoDoRisco(r)]
+          ['Data e avaliador', rastreabilidade],
+          ['Ação no plano (seção 5)', acaoNoPlanoDoRisco(r)]
         ].map(([a, b]) => [
           { content: a, styles: { fontStyle: 'bold' as const, cellWidth: util * 0.28 } },
           { content: b }
@@ -4634,44 +4511,64 @@ Data: ${data}`;
         styles: { fontSize: 6.4, cellPadding: 1.4, overflow: 'linebreak' }
       });
     });
+
+    if (semDataOuAvaliador.length > 0) {
+      pendente('4.2',
+        `${semDataOuAvaliador.length} de ${riscosDoCliente.length} registro(s) do inventário sem data da avaliação e/ou avaliador (${semDataOuAvaliador.join(', ')}). O cadastro do risco não tem esses campos: registre a data da avaliação de campo e quem avaliou, ou anexe a evidência a este PGR. A data de emissão deste PDF não é a data da avaliação.`);
+    }
+    if (semJustificativa.length > 0) {
+      pendente('4.2',
+        `${semJustificativa.length} de ${riscosDoCliente.length} registro(s) do inventário sem justificativa individual de severidade e probabilidade (${semJustificativa.join(', ')}): constam S e P e os critérios da seção 2, mas não o porquê da gradação naquele GES. O cadastro do risco não tem esse campo.`);
+    }
+    if (semMedidaAdministrativa.length > 0) {
+      pendente('4.2',
+        `${semMedidaAdministrativa.length} de ${riscosDoCliente.length} registro(s) do inventário sem medida administrativa ou de organização do trabalho registrada (${semMedidaAdministrativa.join(', ')}): a alínea "f" do subitem 1.5.7.3.2 pede as medidas implementadas por nível da hierarquia, e o cadastro só guarda proteção coletiva e EPI.`);
+    }
+    if (semSetorOuAtividade.length > 0) {
+      pendente('4.2',
+        `${semSetorOuAtividade.length} registro(s) do inventário sem setor e/ou atividade registrados (${semSetorOuAtividade.join(', ')}): complete o setor do risco ou do GHE e a descrição das atividades reais do GHE.`);
+    }
+    if (semMedidaImplementada.length > 0) {
+      pendente('4.2',
+        `${semMedidaImplementada.length} registro(s) do inventário sem nenhuma medida de controle registrada (${semMedidaImplementada.join(', ')}): se a medida existe, cadastre-a; se não existe, a ação do plano (seção 5) é o registro da decisão.`);
+    }
   }
 
-  secao('7.4 Registro de avaliações ambientais');
+  secao('4.3 Registro de avaliações ambientais');
   const comMedicao = riscosDoCliente.filter(temMedicao);
   tabela({
-    head: [['Agente', 'GES', 'Método', 'Resultado', 'NA / LEO', 'Conclusão']],
+    head: [['Agente', 'GES', 'Método', 'Resultado', 'NA / LEO', 'Data e avaliador', 'Conclusão']],
     body: comMedicao.length > 0
       ? comMedicao.map((r: any) => {
           const ghe = gheDoCliente.find((g: any) => g?.id === r?.ghe_id);
+          const dataMedicao = String(r?.evaluation_date || r?.assessment_date || '').trim();
+          const quemMediu = String(r?.evaluated_by || r?.assessor || '').trim();
           return [
             r?.agent_name || '',
             ghe?.code || '',
             r?.measurement_methodology?.trim() || 'não informado',
             `${r.measured_value} ${r?.measurement_unit || ''}`.trim(),
             [r?.action_level, r?.tolerance_limit].filter(Boolean).join(' / ') || 'não informados',
+            [dataMedicao ? formatDate(dataMedicao.slice(0, 10)) : 'não registrada',
+              quemMediu || 'não registrado'].join('\n'),
             r?.ltcat_technical_conclusion?.trim() || 'não informada'
           ];
         })
       : [[{
           content: 'Nenhuma avaliação quantitativa registrada no inventário deste cliente.',
-          colSpan: 6
+          colSpan: 7
         }]],
     styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
   });
 
-  secao('7.5 Resultados da avaliação ergonômica preliminar');
-  paragrafo(
-    'Os resultados da AEP, e da AET quando realizada, integram este inventário (item 17.3.5 da ' +
-    'NR-17). O registro da AEP é obrigatório (subitem 17.3.1.2.1) e o relatório de AET é ' +
-    'guardado por 20 anos (item 17.3.7). A metodologia está na seção 5.3.'
-  );
+  secao('4.4 Resultados da avaliação ergonômica preliminar (item 17.3.5 da NR-17)');
 
   if (aepsDoCliente.length === 0) {
     // Nao cabe declaracao de inexistencia: o item 17.3.1 obriga a AEP das
     // situacoes que demandam adaptacao, e a NR-17 se aplica a TODAS as
     // situacoes de trabalho (item 17.2.1).
     paragrafo(
-      pendente('7.4', 'Nenhuma avaliação ergonômica preliminar registrada (Engenharia SST > 13. Avaliação Ergonômica). O subitem 17.3.1.2.1 exige o registro da AEP, e o item 17.2.1 aplica a NR-17 a todas as situações de trabalho.'),
+      pendente('4.4', 'Nenhuma avaliação ergonômica preliminar registrada (Engenharia SST > 13. Avaliação Ergonômica). O subitem 17.3.1.2.1 exige o registro da AEP, e o item 17.2.1 aplica a NR-17 a todas as situações de trabalho.'),
       7
     );
   } else {
@@ -4693,7 +4590,7 @@ Data: ${data}`;
       const faltando = faltasDaAEP(a, { dispensaDeAET: dispensaDeAET, alcance })
         .map((f) => f.longo);
       if (faltando.length > 0) {
-        pendente('7.4', `AEP ${a?.situation_name || 'sem nome'}: falta ${faltando.join('; ')}.`);
+        pendente('4.4', `AEP ${a?.situation_name || 'sem nome'}: falta ${faltando.join('; ')}.`);
       }
 
       const aspectos = a?.aspects || {};
@@ -4722,7 +4619,7 @@ Data: ${data}`;
       // Fator presente tem de estar no inventario (item 17.3.5), e o risco que
       // nasceu de um fator que deixou de ser presente tem de ser reavaliado.
       faltasDeInventarioPsicossocial(a, riscosDoCliente, nomeDoGheAep).forEach((f) => {
-        pendente('7.4', `AEP ${a?.situation_name || 'sem nome'}: ${f.longo}.`);
+        pendente('4.4', `AEP ${a?.situation_name || 'sem nome'}: ${f.longo}.`);
       });
 
       const prevencao = [
@@ -4786,7 +4683,7 @@ Data: ${data}`;
       (r: any) => String(r?.risk_category || '').toUpperCase().startsWith('ERGON')
     );
     if (!temRiscoErgonomico) {
-      pendente('7.5', 'Há avaliação ergonômica preliminar registrada e nenhum agente ergonômico no inventário da seção 7.3. O item 17.3.5 manda os resultados da AEP integrarem o inventário de riscos do PGR: inventarie o perigo, ou registre a ausência de risco com a justificativa.');
+      pendente('4.4', 'Há avaliação ergonômica preliminar registrada e nenhum agente ergonômico no inventário da seção 4.2. O item 17.3.5 manda os resultados da AEP integrarem o inventário de riscos do PGR: inventarie o perigo, ou registre a ausência de risco com a justificativa.');
     }
 
     // GHE sem AEP nenhuma: a NR-17 alcanca todas as situacoes de trabalho.
@@ -4795,14 +4692,14 @@ Data: ${data}`;
     );
     const ghesSemAep = gheDoCliente.filter((g: any) => !idsComAep.has(g?.id));
     if (ghesSemAep.length > 0) {
-      pendente('7.4', `${ghesSemAep.length} GHE sem avaliação ergonômica preliminar: ${ghesSemAep.map((g: any) => g?.code || g?.name).join(', ')}. O item 17.2.1 aplica a NR-17 a todas as situações de trabalho.`);
+      pendente('4.4', `${ghesSemAep.length} GHE sem avaliação ergonômica preliminar: ${ghesSemAep.map((g: any) => g?.code || g?.name).join(', ')}. O item 17.2.1 aplica a NR-17 a todas as situações de trabalho.`);
     }
   }
 
   // Fora do if/else: e justamente quando a AEP de origem foi desativada - e
   // o cliente fica sem AEP ativa - que o risco perde a origem.
   riscosPsicossociaisSemAEP(riscosDoCliente, aepsDoCliente).forEach((r: any) => {
-    pendente('7.4', `O inventário mantém "${r?.agent_name}", e a AEP de origem não está mais ativa: reavalie o risco (subitem 1.5.4.4.6 da NR-01).`);
+    pendente('4.4', `O inventário mantém "${r?.agent_name}", e a AEP de origem não está mais ativa: reavalie o risco (subitem 1.5.4.4.6 da NR-01).`);
   });
 
   // ==================================================================
@@ -4813,29 +4710,25 @@ Data: ${data}`;
   // iniciada" em toda linha: um cronograma que ninguem tinha assumido. O
   // quadro agora so afirma o que esta no registro; o que falta e pendencia.
   novaPagina();
-  secao('8. PLANO DE AÇÃO');
+  secao('5. PLANO DE AÇÃO (subitens 1.5.5.2.1 e 1.5.5.2.2)');
   paragrafo(
-    'O plano de ação indica as medidas de prevenção a serem introduzidas, aprimoradas ou mantidas ' +
-    '(subitem 1.5.5.2.1), com cronograma, responsáveis, formas de acompanhamento e aferição de ' +
-    'resultados (subitem 1.5.5.2.2). Cada ação é um registro, e compõe o plano somente a ação ' +
-    'aceita, com responsável e prazo definidos por quem a aceitou. A medida sugerida pelo catálogo ' +
-    'de riscos ou pelo inventário aparece no quadro como pendência, sem responsável e sem prazo, até ' +
-    'ser aceita. Todo risco do inventário tem ao menos uma linha no quadro, inclusive os toleráveis ' +
-    '(ação "manter"), na ordem de prioridade da seção 5.7.'
+    'Compõe o plano somente a ação aceita, com responsável, prazo, forma de acompanhamento e '
+    + 'aferição definidos por quem a aceitou e registrados. Sugestão não aceita aparece no quadro '
+    + 'marcada como sugestão, sem responsável nem prazo, e como pendência na seção 7.2 — sugestão '
+    + 'não é plano. Prioridade pela classificação do risco e, no mesmo nível, pelo número de '
+    + 'trabalhadores possivelmente atingidos (subitem 1.5.5.2.1.1; seção 2.6).'
   );
-  secao('8.1 Regras de elaboração');
-  lista(PGR_REGRAS_DO_PLANO);
 
-  secao('8.2 Quadro do plano de ação');
+  secao('5.1 Quadro do plano de ação');
 
   const AMBAR = { textColor: [180, 83, 9] as [number, number, number], fontStyle: 'bold' as const };
   const pendenteNaCelula = (content: string) => ({ content, styles: AMBAR });
 
-  /** Prazo da faixa da classificacao, ja com a regra do numero de expostos (5.7). */
+  /** Prazo da faixa da classificacao, ja com a regra do numero de expostos (2.6). */
   const prazoDaFaixaNoQuadro = (a: AcaoDoPlano) => {
     if (!a.prazoDaFaixa) return 'Prazo da faixa: depende da classificação';
     const elevado = a.prazoDaFaixa.elevado
-      ? ` (faixa ${DECISAO_POR_NIVEL[a.prazoDaFaixa.nivel].rotulo}, elevada pelo nº de expostos — seção 5.7)`
+      ? ` (faixa ${DECISAO_POR_NIVEL[a.prazoDaFaixa.nivel].rotulo}, elevada pelo nº de expostos — seção 2.6)`
       : '';
     return `Prazo da faixa: ${a.prazoDaFaixa.rotulo}${elevado}`;
   };
@@ -4865,7 +4758,7 @@ Data: ${data}`;
     const prazo = dataBR(a.prazo);
     const responsavelEPrazo = `${a.responsavel || 'PENDENTE — responsável'}\n${prazo || 'PENDENTE — prazo'}`;
     const acompanhamento = `${a.acompanhamento || 'PENDENTE — acompanhamento'}\nAferição: ${a.afericao || 'PENDENTE'}`;
-    const status = a.faltas.length > 0 ? `${a.status}\nCom pendência (seção 10.3)` : a.status;
+    const status = a.faltas.length > 0 ? `${a.status}\nCom pendência (seção 7.2)` : a.status;
     return [
       a.numero, risco, String(a.expostos), medida,
       a.responsavel && prazo ? responsavelEPrazo : pendenteNaCelula(responsavelEPrazo),
@@ -4879,7 +4772,7 @@ Data: ${data}`;
     body: acoesDoPlanoDoCliente.length > 0
       ? acoesDoPlanoDoCliente.map(linhaDoQuadro)
       : [[{
-          content: pendente('8.2', 'Plano de ação vazio: sem inventário não há plano, e sem os dois não há PGR (subitem 1.5.7.1).'),
+          content: pendente('5.1', 'Plano de ação vazio: sem inventário não há plano, e sem os dois não há PGR (subitem 1.5.7.1).'),
           colSpan: 7,
           styles: AMBAR
         }]],
@@ -4895,14 +4788,14 @@ Data: ${data}`;
 
   // Pendencias do plano. Risco sem acao aceita vira UMA pendencia com os
   // numeros: um inventario de cem riscos nao pode virar cem linhas iguais na
-  // 10.3. Acao aceita incompleta tem pendencia propria, com o que falta.
+  // 7.2. Acao aceita incompleta tem pendencia propria, com o que falta.
   const semAceite = acoesDoPlanoDoCliente.filter((a) => !a.aceita);
   const riscosSemAceite = new Set(semAceite.map((a) => a.id)).size;
   if (semAceite.length > 0) {
     const semAcao = semAceite.filter((a) => !a.registro).map((a) => a.numero);
     const sugeridas = semAceite.filter((a) => a.registro).map((a) => a.numero);
     pendente(
-      '8.2',
+      '5.1',
       `${riscosSemAceite} risco(s) do inventário sem ação aceita no plano` +
       (semAcao.length > 0 ? `. Sem ação cadastrada: ${semAcao.join(', ')}` : '') +
       (sugeridas.length > 0 ? `. Sugestão não aceita: ${sugeridas.join(', ')}` : '') +
@@ -4910,13 +4803,13 @@ Data: ${data}`;
       'de aferição de resultados (subitens 1.5.5.2.1 e 1.5.5.2.2).'
     );
   }
-  // A falta so de registro da implementacao vai a 8.3, onde a acao aparece.
+  // A falta so de registro da implementacao vai a 5.2, onde a acao aparece.
   // O grupo vem de faltasDetalhadasDaAcao (lib/planoDeAcao.ts).
   acoesDoPlanoDoCliente
     .filter((a) => a.aceita && a.faltas.length > 0)
     .forEach((a) => {
       pendente(
-        a.faltasDetalhadas.every((f) => f.grupo === 'REGISTRO') ? '8.3' : '8.2',
+        a.faltasDetalhadas.every((f) => f.grupo === 'REGISTRO') ? '5.2' : '5.1',
         `Ação ${a.numero}: ${a.faltas.join('; ')}.`
       );
       if (a.faltasDetalhadas.some((f) => f.grupo === 'HIERARQUIA')) {
@@ -4941,18 +4834,8 @@ Data: ${data}`;
   }
   paragrafo(PGR_STATUS_DO_PLANO, 6.4);
 
-  // 8.3: o registro que o subitem 1.5.5.3.1 exige, tirado da propria acao.
-  secao('8.3 Registro da implementação e da eficácia');
-  paragrafo(
-    'A implementação das medidas de prevenção e respectivos ajustes são registrados (subitem ' +
-    '1.5.5.3.1). O desempenho das medidas é acompanhado de forma planejada e contempla a ' +
-    'verificação da execução das ações planejadas e da continuidade de sua aplicação, as inspeções ' +
-    'dos locais e equipamentos de trabalho, o monitoramento das condições ambientais e exposições a ' +
-    'agentes nocivos, quando aplicável, e a participação dos trabalhadores e da CIPA, quando houver ' +
-    '(subitem 1.5.5.3.2). As medidas são corrigidas quando os dados do acompanhamento indicarem ' +
-    'ineficácia em seu desempenho (subitem 1.5.5.3.2.1).',
-    6.8
-  );
+  // 5.2: o registro que o subitem 1.5.5.3.1 exige, tirado da propria acao.
+  secao('5.2 Registro da implementação e da eficácia (subitens 1.5.5.3.1 e 1.5.5.3.2)');
 
   const concluidas = aceitas.filter(
     (a) => a.registro?.status === 'CONCLUIDA' || a.registro?.status === 'EFICACIA_VERIFICADA'
@@ -5028,77 +4911,81 @@ Data: ${data}`;
   }
 
   // ==================================================================
-  // 9. ACOMPANHAMENTO E GESTAO
+  // 6. GESTAO, EVIDENCIAS E REVISAO
   // ==================================================================
   novaPagina();
-  secao('9. ACOMPANHAMENTO, RESPOSTA A EMERGÊNCIAS E GESTÃO DO PROGRAMA');
+  secao('6. GESTÃO, EVIDÊNCIAS E REVISÃO');
 
-  secao('9.1 Acompanhamento das medidas de prevenção');
+  secao('6.1 Acompanhamento das medidas de prevenção (subitem 1.5.5.3)');
+  // Fim da rotina inventada: nada de inspecao mensal fotografica, monitoramento
+  // anual ou pauta fixa de CIPA que a organizacao nunca assumiu. O que sai e
+  // o acompanhamento registrado por acao aceita e o indicador calculado dos
+  // registros; o elemento sem registro e pendencia nomeada.
+  const aceitasComAcompanhamento = aceitas.filter(
+    (a) => a.acompanhamento && a.afericao
+  ).length;
+  const riscosAltosAbertos = riscosDoCliente.filter((r: any) => {
+    const c = classificarRisco(r?.severity, r?.probability);
+    return c && (c.nivel === 'ALTO' || c.nivel === 'MUITO_ALTO');
+  }).length;
   tabela({
-    head: [['Elemento', 'Forma', 'Periodicidade', 'Responsável']],
+    head: [['Elemento do acompanhamento', 'Registro neste PGR']],
     body: [
-      // Quem gere o plano de acao e o coordenador da implementacao
-      // (subitens 1.5.5.2 e 1.5.5.3), nao o responsavel tecnico.
-      ['Execução e continuidade das ações', 'Revisão do status e das evidências do plano', 'Mensal',
-        estabelecimento?.pgr_coordinator?.trim() || assinaturaPGR.nome || LINHA_PARA_PREENCHER],
-      ['Inspeções de locais e equipamentos', 'Checklist por setor, com registro fotográfico', 'Mensal ou conforme NR específica', assinaturaPGR.nome || LINHA_PARA_PREENCHER],
-      ['Monitoramento ambiental', 'Reavaliação de agentes acima do NA', 'Anual ou após mudança', assinaturaPGR.nome || LINHA_PARA_PREENCHER],
-      ['Participação dos trabalhadores e da CIPA', 'Pauta fixa nas reuniões da CIPA; inspeções conjuntas', 'Mensal',
-        dimensionamento?.cipa?.efetivos
-          ? `CIPA constituída conforme o Quadro I da NR-05 (${dimensionamento.cipa.efetivos} efetivo(s))`
-          : dimensionamento?.cipa
-            ? 'Designado da NR-05 (estabelecimento não obrigado a constituir CIPA)'
-            : pendente('9.1', 'CIPA ou designado da NR-05 não dimensionado.')]
+      ['Execução e continuidade das ações do plano',
+        aceitas.length > 0
+          ? `${aceitas.length} ação(ões) aceita(s), ${aceitasComAcompanhamento} com forma de acompanhamento e aferição registradas (seção 5.1); responsáveis e prazos são os de cada ação`
+          : 'Nenhuma ação aceita no plano (pendência na seção 5.1)'],
+      ['Inspeções de locais e equipamentos',
+        pendente('6.1', 'Forma, periodicidade e responsável pelas inspeções de locais e equipamentos de trabalho (subitem 1.5.5.3.2) não registrados no sistema. Defina-os pela organização e registre-os; este documento não presume rotina de inspeção.')],
+      ['Monitoramento das condições ambientais e exposições',
+        comMedicao.length > 0
+          ? `${comMedicao.length} avaliação(ões) quantitativa(s) registrada(s) na seção 4.3; periodicidade de monitoramento não registrada`
+          : 'Nenhuma avaliação quantitativa registrada (seção 4.3) e periodicidade de monitoramento não registrada'],
+      ['Participação dos trabalhadores e da CIPA',
+        'Sem registro de consulta (pendência na seção 6.6)']
     ],
+    columnStyles: { 0: { cellWidth: util * 0.34, fontStyle: 'bold' } },
     styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
   });
-  // "Acoes concluidas no prazo", dos registros do plano. Base: acao aceita ja
+  // Indicador so o calculado dos registros do plano. Base: acao aceita ja
   // concluida ou com o prazo original vencido; no prazo: concluida ate o
   // prazo original aceito. Pelo prazo prorrogado, prorrogar viraria
-  // pontualidade.
+  // pontualidade. Taxa de acidentes e afastamentos nao sao calculados: sem
+  // registro (secao 6.3), listar o indicador seria afirmar que ele existe.
   const indicadorNoPrazo = (() => {
     const ind = indicadorNoPrazoDoPlano(aceitas, emissao);
     return ind
-      ? `Na emissão, ações concluídas no prazo: ${ind.noPrazo} de ${ind.base} (${ind.percentual}%), ` +
-        'contadas as ações aceitas já concluídas ou com o prazo original vencido, e como no prazo a ' +
-        'concluída até o prazo original aceito.'
-      : 'Na emissão, ainda não há ação aceita concluída ou com prazo vencido para calcular as ações ' +
-        'concluídas no prazo.';
+      ? `ações concluídas no prazo: ${ind.noPrazo} de ${ind.base} (${ind.percentual}%), contadas as ações aceitas já concluídas ou com o prazo original vencido, e como no prazo a concluída até o prazo original aceito`
+      : 'ainda não há ação aceita concluída ou com prazo vencido para calcular as ações concluídas no prazo';
   })();
   paragrafo(
-    'Indicadores de desempenho em SST (subitem 1.5.3.4): ações concluídas no prazo (%); riscos ' +
-    'altos e muito altos abertos; taxa de frequência e gravidade de acidentes; eventos perigosos ' +
-    'registrados; afastamentos por doença relacionada ao trabalho. Medida ineficaz é corrigida ' +
-    `(subitem 1.5.5.3.2.1) e o risco reavaliado. ${indicadorNoPrazo}`,
+    `Indicadores apurados dos registros na emissão: ${indicadorNoPrazo}; `
+    + `${riscosAltosAbertos} risco(s) de nível alto ou muito alto no inventário; `
+    + `${aceitas.filter((a) => a.atrasada).length} ação(ões) aceita(s) atrasada(s).`,
     6.8
   );
 
-  secao('9.2 Acompanhamento da saúde ocupacional');
+  secao('6.2 Integração com o PCMSO (subitem 1.5.5.4)');
   paragrafo(
-    'O PCMSO é elaborado com base no inventário e na classificação de riscos deste PGR (subitem ' +
-    '1.5.5.4.2). O médico responsável informa, preservado o sigilo médico, dados agregados que ' +
-    'indiquem associação entre agravos e riscos, o que obriga à revisão da avaliação e a novas ' +
-    'medidas (alínea "c" do subitem 1.5.5.1.1).'
+    pendente('6.2',
+      'Integração com o PCMSO sem registro no sistema: não constam a identificação do PCMSO '
+      + 'vigente considerado (data e médico responsável), nem o retorno de dados agregados de '
+      + 'saúde que indiquem associação entre agravos e riscos (subitens 1.5.5.4 e 1.5.5.4.2). '
+      + 'Registre o vínculo e o retorno, preservado o sigilo médico, ou anexe a evidência a este PGR.'),
+    7
   );
 
-  secao('9.3 Análise de acidentes, doenças e eventos perigosos');
+  secao('6.3 Análise de acidentes, doenças e eventos perigosos (subitem 1.5.5.5)');
   paragrafo(
-    'Toda ocorrência de acidente ou doença relacionada ao trabalho é analisada e documentada; ' +
-    'eventos perigosos com potencial de consequência grave também são analisados (subitens ' +
-    '1.5.5.5.1 e 1.5.5.5.1.1). A análise considera a atividade real, o ambiente, os materiais, o ' +
-    'processo e a organização do trabalho, e não se limita a apontar ato inseguro do trabalhador ' +
-    '(subitem 1.5.5.5.2).'
+    pendente('6.3',
+      'Análises de acidentes, doenças relacionadas ao trabalho e eventos perigosos do período '
+      + 'sem registro no sistema: não constam data, evento, causas e medidas decorrentes, nem '
+      + 'declaração de ausência de ocorrência com a fonte consultada (subitens 1.5.5.5.1 e '
+      + '1.5.5.5.1.1). Registre as análises realizadas ou a ausência fundamentada.'),
+    7
   );
 
-  secao('9.4 Preparação e resposta a emergências (item 1.5.6)');
-  paragrafo(
-    'Os procedimentos de resposta a emergências são estabelecidos, implementados e mantidos de ' +
-    'acordo com os riscos, as características e as circunstâncias das atividades (subitem ' +
-    '1.5.6.1) e preveem, no mínimo, os meios, responsáveis e recursos necessários para os ' +
-    'primeiros socorros, o encaminhamento de acidentados e o abandono dos locais afetados, e as ' +
-    'medidas necessárias para emergências de grande magnitude quando aplicável (alíneas "a" e ' +
-    '"b" do subitem 1.5.6.2).'
-  );
+  secao('6.4 Preparação e resposta a emergências (item 1.5.6)');
 
   // Periodicidade e ultima realizacao andam juntas: a periodicidade e a
   // promessa (subitem 1.5.6.3) e a data e a evidencia (subitem 1.5.6.3.1).
@@ -5108,19 +4995,19 @@ Data: ${data}`;
   const simuladosDoEstabelecimento = (() => {
     const { periodicidade, ultimoSimulado: ultimo } = emergencia;
     if (!periodicidade && !ultimo) {
-      return pendente('9.4', 'Periodicidade e evidências dos exercícios simulados não cadastradas (subitens 1.5.6.3 e 1.5.6.3.1) (Hierarquia > Estabelecimentos).');
+      return pendente('6.4', 'Periodicidade e evidências dos exercícios simulados não cadastradas (subitens 1.5.6.3 e 1.5.6.3.1) (Hierarquia > Estabelecimentos).');
     }
     const partes: string[] = [];
     if (!periodicidade) {
-      partes.push(pendente('9.4', 'Periodicidade dos exercícios simulados não cadastrada: o subitem 1.5.6.3 exige que o próprio procedimento a defina (Hierarquia > Estabelecimentos).'));
+      partes.push(pendente('6.4', 'Periodicidade dos exercícios simulados não cadastrada: o subitem 1.5.6.3 exige que o próprio procedimento a defina (Hierarquia > Estabelecimentos).'));
     } else if (declaraNaoAplicavel(periodicidade)) {
-      partes.push(pendente('9.4', `Periodicidade dos exercícios simulados declarada como "${periodicidade}": o subitem 1.5.6.3 obriga a organização a realizar exercícios simulados, com a periodicidade definida no procedimento de resposta a emergências, e não tem a ressalva "quando aplicável" da alínea "b" do subitem 1.5.6.2. Defina a periodicidade (Hierarquia > Estabelecimentos).`));
+      partes.push(pendente('6.4', `Periodicidade dos exercícios simulados declarada como "${periodicidade}": o subitem 1.5.6.3 obriga a organização a realizar exercícios simulados, com a periodicidade definida no procedimento de resposta a emergências, e não tem a ressalva "quando aplicável" da alínea "b" do subitem 1.5.6.2. Defina a periodicidade (Hierarquia > Estabelecimentos).`));
     } else {
       partes.push(periodicidade);
     }
     partes.push(ultimo
       ? `Último simulado realizado em ${formatDate(ultimo)}.`
-      : pendente('9.4', 'Nenhum exercício simulado registrado: o subitem 1.5.6.3 obriga a realizá-los na periodicidade do procedimento, e o 1.5.6.3.1 exige evidência de cada exercício realizado. Informe a data do último (Hierarquia > Estabelecimentos).'));
+      : pendente('6.4', 'Nenhum exercício simulado registrado: o subitem 1.5.6.3 obriga a realizá-los na periodicidade do procedimento, e o 1.5.6.3.1 exige evidência de cada exercício realizado. Informe a data do último (Hierarquia > Estabelecimentos).'));
     return partes.join(' ');
   })();
 
@@ -5129,35 +5016,26 @@ Data: ${data}`;
     body: [
       ['Cenários de emergência (1.5.6.1)',
         estabelecimento?.emergency_scenarios?.trim()
-          || pendente('9.4', 'Cenários de emergência não cadastrados (Hierarquia > Estabelecimentos).')],
+          || pendente('6.4', 'Cenários de emergência não cadastrados (Hierarquia > Estabelecimentos).')],
       ['Primeiros socorros e encaminhamento (1.5.6.2 "a")',
         estabelecimento?.emergency_resources?.trim()
-          || pendente('9.4', 'Recursos de primeiros socorros e hospital de referência não cadastrados (Hierarquia > Estabelecimentos).')],
+          || pendente('6.4', 'Recursos de primeiros socorros e hospital de referência não cadastrados (Hierarquia > Estabelecimentos).')],
       ['Abandono dos locais afetados (1.5.6.2 "a")',
         !emergencia.abandono
-          ? pendente('9.4', 'Alarme, rotas de fuga, ponto de encontro e responsáveis pelo abandono não cadastrados (Hierarquia > Estabelecimentos).')
+          ? pendente('6.4', 'Alarme, rotas de fuga, ponto de encontro e responsáveis pelo abandono não cadastrados (Hierarquia > Estabelecimentos).')
           : declaraNaoAplicavel(emergencia.abandono)
-            ? pendente('9.4', `Abandono dos locais afetados declarado como "${emergencia.abandono}": a alínea "a" do subitem 1.5.6.2 exige, sem ressalva, os meios, responsáveis e recursos para o abandono — alarme, rotas, ponto de encontro e quem coordena (Hierarquia > Estabelecimentos).`)
+            ? pendente('6.4', `Abandono dos locais afetados declarado como "${emergencia.abandono}": a alínea "a" do subitem 1.5.6.2 exige, sem ressalva, os meios, responsáveis e recursos para o abandono — alarme, rotas, ponto de encontro e quem coordena (Hierarquia > Estabelecimentos).`)
             : emergencia.abandono],
       ['Emergências de grande magnitude (1.5.6.2 "b")',
         estabelecimento?.emergency_large_scale?.trim()
-          || pendente('9.4', 'Medidas para emergências de grande magnitude não declaradas. A alínea "b" vale quando aplicável: se não for o caso, declare por que (Hierarquia > Estabelecimentos).')],
+          || pendente('6.4', 'Medidas para emergências de grande magnitude não declaradas. A alínea "b" vale quando aplicável: se não for o caso, declare por que (Hierarquia > Estabelecimentos).')],
       ['Exercícios simulados e evidências (1.5.6.3)', simuladosDoEstabelecimento]
     ],
     columnStyles: { 0: { cellWidth: util * 0.34, fontStyle: 'bold' } },
     styles: { fontSize: 6.6, cellPadding: 1.6, overflow: 'linebreak' }
   });
 
-  secao('9.5 GRO nas relações de prestação de serviços a terceiros (item 1.5.8)');
-  paragrafo(
-    'O PGR da organização contratante inclui as medidas de prevenção para as organizações ' +
-    'contratadas que atuem em suas dependências ou em local previamente convencionado em ' +
-    'contrato, ou utiliza os programas das contratadas (subitem 1.5.8.1). Contratante e ' +
-    'contratada informam-se mutuamente dos riscos ocupacionais sob sua responsabilidade que ' +
-    'possam impactar as atividades da outra (subitens 1.5.8.2 e 1.5.8.3). Quando os riscos ' +
-    'resultam da interação das atividades, as medidas de prevenção são definidas em conjunto, ' +
-    'sob a coordenação da organização contratante (subitem 1.5.8.4).'
-  );
+  secao('6.5 Organizações contratadas (item 1.5.8)');
 
   if (contratadasDoCliente.length === 0) {
     // Lista vazia nao e "nao ha contratada": pode ser cadastro nao feito. So a
@@ -5173,7 +5051,7 @@ Data: ${data}`;
       );
     } else {
       paragrafo(
-        pendente('9.5', 'Nenhuma organização contratada cadastrada e nenhuma declaração de que não há contratadas atuando (Engenharia SST > 9. Contratadas). Lista vazia não é declaração de inexistência.'),
+        pendente('6.5', 'Nenhuma organização contratada cadastrada e nenhuma declaração de que não há contratadas atuando (Engenharia SST > 9. Contratadas). Lista vazia não é declaração de inexistência.'),
         7
       );
     }
@@ -5192,7 +5070,7 @@ Data: ${data}`;
 
     const linhas = contratadasDoCliente.map((o: any) => {
       // Uma pendencia por contratada, com a lista do que falta. Uma por campo
-      // encheria a 10.3 de dez linhas por contrato e esconderia o resto.
+      // encheria a 7.2 de dez linhas por contrato e esconderia o resto.
       const faltando: string[] = [];
 
       const local = LOCAIS[o?.work_location] || '';
@@ -5247,7 +5125,7 @@ Data: ${data}`;
       }
 
       if (faltando.length > 0) {
-        pendente('9.5', `Contratada ${o?.legal_name || 'sem nome'}: falta ${faltando.join('; ')}.`);
+        pendente('6.5', `Contratada ${o?.legal_name || 'sem nome'}: falta ${faltando.join('; ')}.`);
       }
 
       return [
@@ -5289,39 +5167,22 @@ Data: ${data}`;
     }
   }
 
-  secao('9.6 Participação, consulta e comunicação (subitem 1.5.3.3)');
-  paragrafo(
-    'Todo trabalhador recebe, na admissão e na mudança de função com alteração de risco, ' +
-    'informações sobre os riscos, os meios de prevenção, as medidas adotadas, os procedimentos ' +
-    'de emergência e o direito de interromper a atividade em risco grave e iminente (itens 1.4.3 ' +
-    'e 1.4.4). As ordens de serviço de SST são emitidas com ciência do trabalhador (alínea "c" do ' +
-    'item 1.4.1) e ficam registradas no sistema.'
-  );
+  secao('6.6 Participação, consulta e comunicação (subitens 1.5.3.1.2 e 1.5.3.3)');
   // Informar nao e consultar: a participacao dos trabalhadores e da CIPA
   // no GRO (subitens 1.5.3.1.2 e 1.5.3.3) nao tem registro no sistema, e a
   // secao saia como se o mecanismo existisse. Pendencia nomeada ate haver
   // onde registrar a consulta e a manifestacao.
   paragrafo(
-    pendente('9.6',
+    pendente('6.6',
       'Participação e consulta aos trabalhadores e à CIPA (subitens 1.5.3.1.2 e 1.5.3.3 da ' +
-      'NR-01) sem registro no sistema: não constam mecanismo de consulta, datas, participantes ' +
-      'nem manifestações sobre os riscos e as medidas deste PGR. Registre a consulta (ata, ' +
-      'lista de presença ou manifestação da CIPA/nomeado) e anexe a evidência a este PGR.'),
+      'NR-01) sem registro no sistema: não constam mecanismo de consulta, datas, participantes, ' +
+      'manifestações sobre os riscos e as medidas deste PGR, nem a comunicação do inventário e ' +
+      'do plano de ação aos trabalhadores, com data e meio. Registre a consulta e a comunicação ' +
+      '(ata, lista de presença ou manifestação da CIPA/nomeado) e anexe a evidência a este PGR.'),
     7
   );
 
-  secao('9.7 Capacitação e treinamento (item 1.7)');
-  paragrafo(
-    'Os treinamentos exigidos pelas NR aplicáveis constam da matriz de capacitação abaixo, com ' +
-    'inicial, periódico e eventual (subitem 1.7.1.2). O treinamento inicial ocorre antes de o ' +
-    'trabalhador iniciar suas funções ou no prazo especificado em NR (subitem 1.7.1.2.1), e o ' +
-    'periódico segue a periodicidade estabelecida na NR ou, quando esta não a estabelece, prazo ' +
-    'determinado pelo empregador (subitem 1.7.1.2.2). Cada certificado contém nome e assinatura ' +
-    'do trabalhador, conteúdo programático, carga horária, data, local, nome e qualificação dos ' +
-    'instrutores e assinatura do responsável técnico do treinamento (subitem 1.7.1.1). O tempo ' +
-    'despendido é considerado de trabalho efetivo (subitem 1.7.2).'
-  );
-
+  secao('6.7 Capacitação e treinamento — matriz registrada (item 1.7)');
   const matrizDoCliente = (trainingRequirements || []).filter(
     (t: any) => t?.client_id === client.id && t?.status !== 'INACTIVE'
   );
@@ -5331,7 +5192,7 @@ Data: ${data}`;
     // exige treinamento inicial de todo trabalhador antes de iniciar as
     // funcoes, sem excecao. Matriz vazia e sempre pendencia.
     paragrafo(
-      pendente('9.7', 'Matriz de capacitação não cadastrada (Engenharia SST > 12. Matriz de Capacitação). O subitem 1.7.1.2.1 exige treinamento inicial de todo trabalhador antes de iniciar suas funções, de modo que a matriz nunca é vazia.'),
+      pendente('6.7', 'Matriz de capacitação não cadastrada (Engenharia SST > 12. Matriz de Capacitação). O subitem 1.7.1.2.1 exige treinamento inicial de todo trabalhador antes de iniciar suas funções, de modo que a matriz nunca é vazia.'),
       7
     );
   } else {
@@ -5366,7 +5227,7 @@ Data: ${data}`;
       }
 
       if (faltando.length > 0) {
-        pendente('9.7', `Treinamento ${t?.name || 'sem nome'}: falta ${faltando.join('; ')}.`);
+        pendente('6.7', `Treinamento ${t?.name || 'sem nome'}: falta ${faltando.join('; ')}.`);
       }
 
       const periodico = t?.periodic_months
@@ -5409,7 +5270,7 @@ Data: ${data}`;
       );
     }
 
-    // Coerencia com as secoes 6.4, 6.5 e 7: o que esta cadastrado no PGR
+    // Coerencia com as secoes 3.4, 3.5 e 7: o que esta cadastrado no PGR
     // pressupoe treinamento na matriz.
     const temNorma = (n: string) =>
       matrizDoCliente.some((t: any) => String(t?.norm || '').toUpperCase().replace(/[^0-9A-Z]/g, '') === n);
@@ -5418,39 +5279,30 @@ Data: ${data}`;
       (m: any) => m?.client_id === client.id && (m?.applicable_norms || []).includes('NR_12')
     );
     if (maquinasNr12.length > 0 && !temNorma('NR12')) {
-      pendente('9.7', `Há ${maquinasNr12.length} máquina(s) com requisito de NR-12 na seção 6.5 e nenhum treinamento de NR-12 na matriz. O subitem 12.16.1 exige que a operação, manutenção e inspeção sejam feitas por trabalhador capacitado e autorizado.`);
+      pendente('6.7', `Há ${maquinasNr12.length} máquina(s) com requisito de NR-12 na seção 3.5 e nenhum treinamento de NR-12 na matriz. O subitem 12.16.1 exige que a operação, manutenção e inspeção sejam feitas por trabalhador capacitado e autorizado.`);
     }
 
     const equipamentosNr13 = (machinesEquipment || []).filter(
       (m: any) => m?.client_id === client.id && (m?.applicable_norms || []).includes('NR_13')
     );
     if (equipamentosNr13.length > 0 && !temNorma('NR13')) {
-      pendente('9.7', `Há ${equipamentosNr13.length} equipamento(s) da NR-13 na seção 6.5 e nenhum treinamento de NR-13 na matriz.`);
+      pendente('6.7', `Há ${equipamentosNr13.length} equipamento(s) da NR-13 na seção 3.5 e nenhum treinamento de NR-13 na matriz.`);
     }
 
     const quimicos = (chemicalProducts || []).filter(
       (q: any) => q?.client_id === client.id && q?.status !== 'INACTIVE'
     );
     if (quimicos.length > 0 && !temNorma('NR26')) {
-      pendente('9.7', `Há ${quimicos.length} produto(s) químico(s) na seção 6.4 e nenhum treinamento de NR-26 na matriz, exigido pelo subitem 26.5.2.`);
+      pendente('6.7', `Há ${quimicos.length} produto(s) químico(s) na seção 3.4 e nenhum treinamento de NR-26 na matriz, exigido pelo subitem 26.5.2.`);
     }
 
     const comEpi = riscosDoCliente.filter((r: any) => r?.epi_required);
     if (comEpi.length > 0 && !temNorma('NR06')) {
-      pendente('9.7', `Há ${comEpi.length} risco(s) no inventário com EPI exigido e nenhum treinamento de NR-06 na matriz. A alínea "d" do subitem 6.6.1 obriga a orientar e treinar sobre uso adequado, guarda e conservação do EPI.`);
+      pendente('6.7', `Há ${comEpi.length} risco(s) no inventário com EPI exigido e nenhum treinamento de NR-06 na matriz. A alínea "d" do subitem 6.6.1 obriga a orientar e treinar sobre uso adequado, guarda e conservação do EPI.`);
     }
   }
 
-  // O eventual nao e linha da matriz: e gatilho.
-  paragrafo(
-    'Independentemente do treinamento periódico, o treinamento eventual ocorre nas situações do ' +
-    'subitem 1.7.1.2.3, com carga horária, prazo e conteúdo que atendam à situação que o ' +
-    'motivou (subitem 1.7.1.2.3.1):',
-    7
-  );
-  lista(GATILHOS_DE_TREINAMENTO_EVENTUAL);
-
-  secao('9.8 Prevenção e combate ao assédio sexual e às demais formas de violência (subitem 1.4.1.1)');
+  secao('6.8 Prevenção e combate ao assédio e à violência (subitem 1.4.1.1)');
 
   // O subitem 1.4.1.1 obriga as organizacoes OBRIGADAS A CONSTITUIR CIPA nos
   // termos da NR-05, e a CIPA e dimensionada por estabelecimento (Quadro I).
@@ -5458,20 +5310,18 @@ Data: ${data}`;
   // apuracao), e nao de uma suposicao.
   if (enquadramentoCipa === 'CIPA') {
     paragrafo(
-      'A organização é obrigada a constituir CIPA neste estabelecimento ' +
-      `(${dimensionamento?.cipa?.efetivos} efetivo(s) pelo Quadro I da NR-05), o que a sujeita às ` +
-      'medidas do subitem 1.4.1.1 da NR-01, incluído pela Portaria MTP nº 4.219, de 20 de ' +
-      'dezembro de 2022, além de outras que entenda necessárias.'
+      `Estabelecimento obrigado a constituir CIPA (${dimensionamento?.cipa?.efetivos} efetivo(s) `
+      + 'pelo Quadro I da NR-05): aplicam-se as medidas do subitem 1.4.1.1 da NR-01, registradas abaixo.'
     );
 
     // Alinea "c": no minimo a cada 12 meses. O prazo esta na propria alinea,
-    // por isso aqui se pode dizer que venceu - o que a 9.4 nao pode fazer com
+    // por isso aqui se pode dizer que venceu - o que a 6.4 nao pode fazer com
     // os simulados, cuja periodicidade a NR-01 nao fixa.
     const capacitacaoAssedio = (() => {
       const acoes = estabelecimento?.harassment_training_actions?.trim();
       const ultima = estabelecimento?.harassment_training_last_date?.trim();
       if (!acoes && !ultima) {
-        return pendente('9.8', 'Ações de capacitação, orientação e sensibilização sobre violência, assédio, igualdade e diversidade não cadastradas (alínea "c" do subitem 1.4.1.1) (Hierarquia > Estabelecimentos).');
+        return pendente('6.8', 'Ações de capacitação, orientação e sensibilização sobre violência, assédio, igualdade e diversidade não cadastradas (alínea "c" do subitem 1.4.1.1) (Hierarquia > Estabelecimentos).');
       }
       const partes: string[] = [];
       if (acoes) partes.push(acoes);
@@ -5479,10 +5329,10 @@ Data: ${data}`;
       if (ultima && prazo) {
         partes.push(`Última ação em ${formatDate(ultima)}; a alínea "c" exige nova ação até ${formatDate(prazo)}.`);
         if (prazo < emissao) {
-          partes.push(pendente('9.8', `Ação de capacitação sobre assédio vencida: a última foi em ${formatDate(ultima)} e o intervalo máximo de 12 meses da alínea "c" do subitem 1.4.1.1 terminou em ${formatDate(prazo)}.`));
+          partes.push(pendente('6.8', `Ação de capacitação sobre assédio vencida: a última foi em ${formatDate(ultima)} e o intervalo máximo de 12 meses da alínea "c" do subitem 1.4.1.1 terminou em ${formatDate(prazo)}.`));
         }
       } else {
-        partes.push(pendente('9.8', 'Data da última ação de capacitação sobre assédio não cadastrada: sem ela não se comprova o intervalo máximo de 12 meses da alínea "c" (Hierarquia > Estabelecimentos).'));
+        partes.push(pendente('6.8', 'Data da última ação de capacitação sobre assédio não cadastrada: sem ela não se comprova o intervalo máximo de 12 meses da alínea "c" (Hierarquia > Estabelecimentos).'));
       }
       return partes.join(' ');
     })();
@@ -5492,10 +5342,10 @@ Data: ${data}`;
       body: [
         ['a) Regras de conduta sobre assédio sexual e outras formas de violência nas normas internas, com ampla divulgação',
           estabelecimento?.harassment_conduct_rules?.trim()
-            || pendente('9.8', 'Regras de conduta sobre assédio nas normas internas e a forma de divulgação não cadastradas (alínea "a" do subitem 1.4.1.1) (Hierarquia > Estabelecimentos).')],
+            || pendente('6.8', 'Regras de conduta sobre assédio nas normas internas e a forma de divulgação não cadastradas (alínea "a" do subitem 1.4.1.1) (Hierarquia > Estabelecimentos).')],
         ['b) Procedimentos de recebimento e acompanhamento de denúncias, apuração dos fatos e sanções administrativas, garantido o anonimato de quem denuncia',
           estabelecimento?.harassment_report_channel?.trim()
-            || pendente('9.8', 'Canal e procedimento de denúncia, apuração e sanções não cadastrados (alínea "b" do subitem 1.4.1.1) (Hierarquia > Estabelecimentos).')],
+            || pendente('6.8', 'Canal e procedimento de denúncia, apuração e sanções não cadastrados (alínea "b" do subitem 1.4.1.1) (Hierarquia > Estabelecimentos).')],
         ['c) Ações de capacitação, orientação e sensibilização, no mínimo a cada 12 meses, para todos os níveis hierárquicos',
           capacitacaoAssedio]
       ],
@@ -5508,12 +5358,8 @@ Data: ${data}`;
     // requisito atendido - ver `naoAplicaveis`.
     naoAplicaveis.add('1.4.1.1');
     paragrafo(
-      'O subitem 1.4.1.1 alcança as organizações obrigadas a constituir CIPA nos termos da ' +
-      'NR-05. Este estabelecimento não se enquadra no Quadro I da NR-05 e nomeia representante ' +
-      'da NR-05 (item 5.4.13), de modo que as medidas daquele subitem não lhe são exigíveis. ' +
-      'Permanecem exigíveis o levantamento e o controle dos fatores de risco psicossociais ' +
-      'relacionados ao trabalho, tratados nas seções 5.3 e 7.4 deste PGR, e a violência no ' +
-      'trabalho continua a ser perigo a inventariar quando presente.'
+      'Não aplicável: este estabelecimento não se enquadra no Quadro I da NR-05 (representante '
+      + 'nomeado, item 2.3.13), e o subitem 1.4.1.1 alcança quem é obrigado a constituir CIPA.'
     );
     const adotadas = [
       estabelecimento?.harassment_conduct_rules?.trim()
@@ -5529,37 +5375,58 @@ Data: ${data}`;
     }
   } else {
     paragrafo(
-      pendente('9.8', 'Não é possível dizer se o subitem 1.4.1.1 se aplica: ele alcança quem é obrigado a constituir CIPA, e o Quadro I da NR-05 não pôde ser aplicado. Informe o grau de risco e o efetivo do estabelecimento.'),
+      pendente('6.8', 'Não é possível dizer se o subitem 1.4.1.1 se aplica: ele alcança quem é obrigado a constituir CIPA, e o Quadro I da NR-05 não pôde ser aplicado. Informe o grau de risco e o efetivo do estabelecimento.'),
       7
     );
   }
 
-  secao('9.9 Revisão da avaliação de riscos');
+  secao('6.9 Revisão da avaliação de riscos (subitem 1.5.4.4.6)');
   paragrafo(
-    `A avaliação de riscos é revista a cada 24 meses — próxima revisão periódica em ` +
-    `${formatDate(proximaRevisao)} — ou 36 meses com certificação SGSST válida (subitem ` +
-    `1.5.4.4.6.1), e sempre que ocorrer (subitem 1.5.4.4.6):`
+    proximaRevisao
+      ? `Próxima revisão periódica: até ${formatDate(proximaRevisao)} — 24 meses contados da `
+        + `primeira emissão registrada deste documento (${formatDate(primeiraEmissaoRegistrada as string)}). `
+        + 'Reemitir o PDF não reinicia o prazo. Revisão antecipada nas hipóteses do subitem '
+        + '1.5.4.4.6 (implementação de medidas, mudanças de processo ou organização, ineficácia, '
+        + 'acidente ou doença, mudança legal, solicitação justificada dos trabalhadores ou da CIPA), '
+        + 'com o motivo registrado no controle de revisões.'
+      : 'Próxima revisão periódica não calculada: não há emissão registrada deste documento no '
+        + 'cadastro, e a data da última revisão da avaliação não está registrada. O prazo do '
+        + 'subitem 1.5.4.4.6.1 (24 meses; 36 com certificação SGSST válida) conta dessa data, '
+        + 'não da geração deste PDF.'
   );
-  lista(PGR_HIPOTESES_DE_REVISAO, true);
+  paragrafo(
+    pendente('6.9',
+      'Data da última revisão da avaliação de riscos (subitem 1.5.4.4.6 da NR-01) não registrada: '
+      + 'o sistema não tem esse campo e não distingue reemissão do PDF de revisão real da '
+      + 'avaliação. Registre a data e a hipótese que motivou a última revisão; até lá, o prazo '
+      + 'acima é ancorado na primeira emissão registrada, quando houver.'),
+    7
+  );
+  if (proximaRevisao && proximaRevisao < emissao) {
+    paragrafo(
+      pendente('6.9',
+        `Revisão periódica vencida em ${formatDate(proximaRevisao)}: a avaliação de riscos deve `
+        + 'ser revista e o inventário atualizado (subitem 1.5.4.4.6).'),
+      7
+    );
+  }
 
-  secao('9.10 Registro, guarda e disponibilidade');
-  lista(PGR_GUARDA);
+  secao('6.10 Guarda e disponibilidade (subitens 1.5.7.2.1 e 1.5.7.3.3.1)');
+  paragrafo(
+    pendente('6.10',
+      'Local de guarda deste PGR, forma de disponibilidade aos trabalhadores interessados, '
+      + 'sindicatos e Inspeção do Trabalho (subitem 1.5.7.2.1) e guarda do histórico do '
+      + 'inventário por 20 anos (subitem 1.5.7.3.3.1) não registrados no sistema: a atestar '
+      + 'na entrega, com o local e o responsável pela guarda.'),
+    7
+  );
 
-  // ==================================================================
-  // 10. ANEXOS E CHECKLIST
-  // ==================================================================
+  // Sem lista de anexos I a VIII prometidos e nao anexados: anexo que existe
+  // entra com nome e data; o que nao existe nao se lista.
   novaPagina();
-  secao('10. ANEXOS E CHECKLIST DE CONFORMIDADE');
+  secao('7. CHECKLIST, PENDÊNCIAS E ENCERRAMENTO');
 
-  secao('10.1 Anexos do PGR');
-  tabela({
-    head: [['Anexo', 'Conteúdo']],
-    body: PGR_ANEXOS.map(([n, c]) => [n, c]),
-    columnStyles: { 0: { cellWidth: 18, halign: 'center', fontStyle: 'bold' } },
-    styles: { fontSize: 6.8, cellPadding: 1.6, overflow: 'linebreak' }
-  });
-
-  secao('10.2 Checklist de conformidade para a fiscalização');
+  secao('7.1 Checklist de conformidade para a fiscalização');
   const secoesComPendencia = new Set(pendencias.map((p) => p.secao));
   tabela({
     head: [['Requisito', 'NR-01', 'Onde está', 'Situação']],
@@ -5567,15 +5434,23 @@ Data: ${data}`;
       const naoAplicavel = naoAplicaveis.has(item.norma);
       const pendente_ = !naoAplicavel
         && (item.secoes.some((sec) => secoesComPendencia.has(sec)) || requisitosComPendencia.has(item.norma));
+      // "A atestar": sem registro no sistema que sustente o requisito. A
+      // hierarquia so e conferida se houver acao aceita para conferir.
+      const aAtestar = !naoAplicavel && Boolean(
+        item.atestar
+        || (item.norma === '1.4.1 "g" e 1.5.5.1.2' && aceitas.length === 0)
+      );
       return [
-        item.requisito,
+        item.atestar ? `${item.requisito} — ${item.atestar}` : item.requisito,
         item.norma,
         item.onde,
         {
-          content: naoAplicavel ? 'Não aplicável' : pendente_ ? 'Com pendência' : 'Atendido',
+          content: naoAplicavel ? 'Não aplicável'
+            : aAtestar ? 'A atestar'
+            : pendente_ ? 'Com pendência' : 'Atendido',
           styles: naoAplicavel
             ? { textColor: [100, 116, 139] as [number, number, number] }
-            : pendente_
+            : aAtestar || pendente_
               ? { textColor: [180, 83, 9] as [number, number, number], fontStyle: 'bold' as const }
               : {}
         }
@@ -5591,11 +5466,19 @@ Data: ${data}`;
     styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak' }
   });
 
+  paragrafo(
+    'Situação: "Atendido" é requisito conferido em dado real deste documento; "Com pendência" '
+    + 'é campo ou registro faltando, nomeado na seção 7.2; "A atestar" é requisito sem registro '
+    + 'no sistema, também nomeado na seção 7.2 — nenhum requisito consta atendido por existir '
+    + 'texto genérico sobre ele.',
+    6.8
+  );
+
   if (pendencias.length === 0) {
     // Sem pendencia, o documento fecha: conclusao tirada dos dados - nenhuma
     // frase sobre o estabelecimento que nao venha do inventario e do plano - e
     // o quadro de assinaturas do termo, repetido para a entrega.
-    secao('10.3 Conclusão e encerramento');
+    secao('7.2 Conclusão e encerramento');
     const niveis = { MUITO_ALTO: 0, ALTO: 0, MEDIO: 0, BAIXO: 0 } as Record<string, number>;
     let ausencias = 0;
     riscosDoCliente.forEach((r: any) => {
@@ -5638,24 +5521,25 @@ Data: ${data}`;
     })();
     const nomeDoEstabelecimento = estabelecimento?.name || client.trade_name || client.legal_name || '';
     paragrafo(
-      `Este Programa de Gerenciamento de Riscos${nomeDoEstabelecimento ? ` do estabelecimento ${nomeDoEstabelecimento}` : ''}, ` +
-      `da organização ${client.legal_name || client.trade_name || ''}, foi emitido em ${formatDate(emissao)} com todos os ` +
-      'campos exigidos por este modelo preenchidos (seções 10.2 e 10.3).'
+      `PGR${nomeDoEstabelecimento ? ` do estabelecimento ${nomeDoEstabelecimento}` : ''}, `
+      + `da organização ${client.legal_name || client.trade_name || ''}, emitido em ${formatDate(emissao)} `
+      + 'sem pendências registradas nas seções deste documento (checklist na seção 7.1).'
     );
     lista([
       comRisco > 0
-        ? `Inventário de riscos (seção 7): ${comRisco} risco(s) em ${gheDoCliente.length} grupo(s) de exposição${porNivel.length ? `, sendo ${emFrase(porNivel)}` : ''}.`
-        : `Inventário de riscos (seção 7): ausência de risco ocupacional registrada em ${gheDoCliente.length} grupo(s) de exposição.`,
-      `Plano de ação (seção 8): ${situacaoDoPlano}.`,
-      `Revisão: a avaliação de riscos é revista até ${formatDate(proximaRevisao)} (subitem 1.5.4.4.6.1), ou antes, em qualquer das hipóteses do subitem 1.5.4.4.6 (seção 9.9).`,
-      'A organização implementa o gerenciamento de riscos ocupacionais no estabelecimento (subitem 1.5.3.1), executa e acompanha o plano de ação da seção 8 e mantém este PGR disponível aos trabalhadores interessados, aos sindicatos representantes das categorias profissionais e à Inspeção do Trabalho (subitem 1.5.7.2.1).'
+        ? `Inventário de riscos (seção 4): ${comRisco} risco(s) em ${gheDoCliente.length} grupo(s) de exposição${porNivel.length ? `, sendo ${emFrase(porNivel)}` : ''}.`
+        : `Inventário de riscos (seção 4): ausência de risco ocupacional registrada em ${gheDoCliente.length} grupo(s) de exposição.`,
+      `Plano de ação (seção 5): ${situacaoDoPlano}.`,
+      proximaRevisao
+        ? `Revisão: próxima revisão periódica até ${formatDate(proximaRevisao)} (seção 6.9), ou antes, nas hipóteses do subitem 1.5.4.4.6.`
+        : 'Revisão: data da última revisão da avaliação não registrada (seção 6.9).'
     ]);
-    paragrafo('Os documentos integrantes do PGR são datados e assinados (subitem 1.5.7.2):', 7);
+    paragrafo('Assinaturas (subitem 1.5.7.2):', 7);
     quadroDeAssinaturas();
     const cidadeDaEmissao = estabelecimento?.city?.trim() || client.city?.trim() || '';
     paragrafo(`Local e data: ${cidadeDaEmissao ? `${cidadeDaEmissao}${(estabelecimento?.state || client.state) ? `/${estabelecimento?.state || client.state}` : ''}` : LINHA_PARA_PREENCHER}, ${formatDate(emissao)}.`, 7);
   } else {
-    secao(`10.3 Pendências deste PGR (${pendencias.length})`);
+    secao(`7.2 Pendências deste PGR (${pendencias.length})`);
     tabela({
       head: [['Seção', 'O que falta']],
       body: pendencias.map((p) => [p.secao, p.texto]),
@@ -5663,9 +5547,7 @@ Data: ${data}`;
       styles: { fontSize: 6.4, cellPadding: 1.5, overflow: 'linebreak', textColor: [120, 53, 15] }
     });
     paragrafo(
-      'O PGR vale pela implementação, não pelo papel: na fiscalização, o auditor confronta o ' +
-      'inventário com o local de trabalho e o plano de ação com as evidências de execução. ' +
-      'Resolva as pendências acima antes de entregar este documento como PGR concluído.',
+      'Resolva as pendências acima e emita o documento de novo antes de entregá-lo como PGR concluído.',
       6.8
     );
   }
@@ -5698,7 +5580,7 @@ Data: ${data}`;
  * Monta duas vezes quando precisa: as pendencias so se conhecem no fim, e a
  * capa, o cabecalho e o termo - que saem antes - tem de dizer MINUTA desde a
  * primeira pagina. Sem pendencia, a primeira montagem ja e o documento final,
- * com a conclusao e as assinaturas na 10.3.
+ * com a conclusao e as assinaturas na 7.2.
  */
 export function exportPGRDocumentPdf(
   dados: Parameters<typeof montarPgr>[0],

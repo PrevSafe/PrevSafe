@@ -36,9 +36,8 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
   const isAlreadyReconciled = transaction.reconciliation_status === 'RECONCILED';
   
   const [operator, setOperator] = useState(transaction.reconciled_by || currentOperatorName);
-  const [refCode, setRefCode] = useState(
-    () => transaction.reconciliation_ref || `NSU-${transaction.id.replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase() || '849201'}`
-  );
+  // Sem referencia inventada: comeca vazia se o titulo nao tiver uma.
+  const [refCode, setRefCode] = useState(transaction.reconciliation_ref || '');
   const [notes, setNotes] = useState(transaction.reconciliation_notes || '');
   const [unreconcileReason, setUnreconcileReason] = useState('');
   const [isUnreconcileMode, setIsUnreconcileMode] = useState(false);
@@ -69,7 +68,7 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
 
     onReconcile(transaction.id, {
       reconciled_by: operator.trim() || currentOperatorName,
-      reconciliation_ref: refCode.trim(),
+      reconciliation_ref: refCode.trim() || undefined,
       reconciliation_notes: notes.trim() || undefined
     });
     onClose();
@@ -90,10 +89,10 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
             </div>
             <div>
               <h3 className="text-sm font-bold text-tinta">
-                {isAlreadyReconciled ? 'Conciliação Bancária Confirmada' : 'Realizar Conciliação Bancária'}
+                {isAlreadyReconciled ? 'Conferência manual registrada' : 'Registrar conferência manual'}
               </h3>
               <p className="text-[11px] text-tinta-2">
-                Auditoria de extrato bancário, NSU e conferência de fluxo
+                Registro manual do operador. O sistema não lê extrato e confirmar não baixa o título.
               </p>
             </div>
           </div>
@@ -133,16 +132,16 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
             <div className="p-3 rounded-xl bg-marca-suave border border-marca-borda space-y-1 text-[11px]">
               <div className="flex items-center space-x-1.5 text-marca-escura font-semibold">
                 <Check className="w-4 h-4" />
-                <span>Registro conciliado com o extrato da conta!</span>
+                <span>Conferência manual registrada para este título.</span>
               </div>
               <div className="text-tinta-2">
-                Conciliado por: <span className="text-tinta">{transaction.reconciled_by || 'não registrado'}</span>
+                Conferido por: <span className="text-tinta">{transaction.reconciled_by || 'não registrado'}</span>
               </div>
               <div className="text-tinta-2">
-                Data de Conciliação: <span className="text-tinta">{formatDate(transaction.reconciled_at)}</span>
+                Data da conferência: <span className="text-tinta">{formatDate(transaction.reconciled_at)}</span>
               </div>
               <div className="text-tinta-2 font-mono">
-                Código NSU/Ref: <span className="text-marca-escura">{transaction.reconciliation_ref || '-'}</span>
+                Referência informada: <span className="text-marca-escura">{transaction.reconciliation_ref || 'não informada'}</span>
               </div>
             </div>
           )}
@@ -152,12 +151,11 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
               {/* Reference / NSU Input */}
               <div>
                 <label className="block text-tinta font-medium mb-1">
-                  Código de Autenticação Bancária / NSU / Extrato *
+                  Referência informada pelo operador (opcional)
                 </label>
                 <input
                   type="text"
-                  required
-                  placeholder="Ex: NSU-849201, EXT-2026-0814 ou Autenticação PIX"
+                  placeholder="Ex.: autenticação do comprovante, se houver"
                   value={refCode}
                   onChange={(e) => setRefCode(e.target.value)}
                   className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta focus:outline-none focus:border-marca-escura font-mono"
@@ -181,11 +179,11 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
               {/* Notes */}
               <div>
                 <label className="block text-tinta font-medium mb-1">
-                  Notas / Observações de Auditoria
+                  Notas / observações da conferência
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Conferido extrato Santander C/C 45019-2 com crédito compensado."
+                  placeholder="Ex.: conferido no comprovante apresentado."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta placeholder-tinta-3 focus:outline-none focus:border-marca-escura"
@@ -199,14 +197,14 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
                 <span>Confirmar Estorno de Conciliação</span>
               </div>
               <p className="text-tinta-2 text-[11px]">
-                O título retornará ao status de &quot;Pendente de Conciliação&quot; para reavaliação.
+                O título voltará a ficar pendente de conferência manual. O status de pagamento não muda.
               </p>
               <div>
                 <label className="block text-tinta font-medium mb-1">Motivo do Estorno *</label>
                 <input
                   type="text"
                   required
-                  placeholder="Ex: Lançamento duplicado no extrato ou divergência de centavos"
+                  placeholder="Ex.: conferência registrada no título errado"
                   value={unreconcileReason}
                   onChange={(e) => setUnreconcileReason(e.target.value)}
                   className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta focus:outline-none focus:border-amber-500"
@@ -224,7 +222,7 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
                 className="px-3 py-1.5 rounded-xl bg-superficie-2 hover:bg-amber-50 text-amber-700 text-xs font-semibold flex items-center space-x-1 transition"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Estornar Conciliação</span>
+                <span>Estornar conferência</span>
               </button>
             ) : (
               <span />
@@ -246,7 +244,7 @@ export const FinancialReconciliationModal: React.FC<FinancialReconciliationModal
                     : 'bg-marca hover:bg-marca-escura'
                 }`}
               >
-                {isUnreconcileMode ? 'Confirmar Estorno' : (isAlreadyReconciled ? 'Atualizar Dados' : 'Confirmar Conciliação')}
+                {isUnreconcileMode ? 'Confirmar Estorno' : (isAlreadyReconciled ? 'Atualizar Dados' : 'Confirmar conferência manual')}
               </button>
             </div>
           </div>

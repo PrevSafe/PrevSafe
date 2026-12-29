@@ -339,6 +339,8 @@ interface PrevSafeContextType {
   currentProfile: Profile;
   setCurrentProfile: (profile: Profile) => void;
   currentRole: RoleType;
+  /** Papel REAL da conta em prevsafe_members, ou null enquanto o vinculo nao foi lido. Teto da trava de papel das telas (lib/programas.ts). */
+  papelDaConta: RoleType | null;
   switchRole: (role: RoleType) => void;
   organization: Organization;
   updateOrganization: (updates: Partial<Organization>) => void;
@@ -719,7 +721,13 @@ interface PrevSafeContextType {
    * Receber. Contrato sem plano nao lanca nada: o valor total nao e parcela.
    */
   generateReceivableFromContract: (contractId: string) => { criadas: FinancialTransaction[]; motivo?: string };
-  generateReceivableFromServiceOrder: (serviceOrderId: string) => FinancialTransaction | null;
+  /**
+   * Faturar OS esta desarmado na Fase 0: a OS nao tem campo de valor, entao
+   * sem um valor valido informado explicitamente pelo usuario a funcao
+   * recusa (retorna null) em vez de inventar um preco. Titulo ja vinculado
+   * a OS tambem impede um segundo lancamento.
+   */
+  generateReceivableFromServiceOrder: (serviceOrderId: string, valorInformado?: number) => FinancialTransaction | null;
 
   // SaaS Multi-Tenancy & Subscriptions (Super Admin)
   tenants: Tenant[];
@@ -5221,7 +5229,9 @@ ${respMonit.xml}
   // --- MÓDULO FINANCEIRO (PrevSafe Finance & Fluxo de Caixa) ---
 
   const cashFlowSummary = useMemo<CashFlowSummary>(() => {
-    const initialOpeningBalance = 48500; // Saldo base inicial em conta da consultoria PrevSafe
+    // Fase 0: sem saldo de abertura cadastrado, nao existe "saldo em caixa".
+    // current_balance e apenas recebido - pago dos titulos lancados no
+    // sistema, e as projecoes partem desse numero (sem colchao inventado).
     let receivedTotal = 0;
     let paidTotal = 0;
     let totalReceivableMonth = 0;
@@ -5298,7 +5308,7 @@ ${respMonit.xml}
       }
     });
 
-    const currentBalance = initialOpeningBalance + receivedTotal - paidTotal;
+    const currentBalance = receivedTotal - paidTotal;
     const projected30d = currentBalance + pendingReceivable30d - pendingPayable30d;
     const projected60d = currentBalance + pendingReceivable60d - pendingPayable60d;
     const projected90d = currentBalance + pendingReceivable90d - pendingPayable90d;
@@ -5468,7 +5478,9 @@ ${respMonit.xml}
   ) => {
     const today = dataDeHoje();
     const nowIso = new Date().toISOString();
-    const shouldReconcile = options?.auto_reconcile !== false;
+    // Fase 0: baixar nao e conferir. So marca conferencia manual se o
+    // chamador pedir explicitamente (auto_reconcile: true).
+    const shouldReconcile = options?.auto_reconcile === true;
 
     setTransactions(prev => prev.map(t => {
       if (t.id !== id) return t;
@@ -5487,7 +5499,7 @@ ${respMonit.xml}
         reconciliation_status: shouldReconcile ? 'RECONCILED' : (t.reconciliation_status || 'PENDING_RECONCILIATION'),
         reconciled_at: shouldReconcile ? nowIso : t.reconciled_at,
         reconciled_by: shouldReconcile ? `${currentProfile.full_name} (${currentProfile.role})` : t.reconciled_by,
-        reconciliation_ref: options?.reconciliation_ref || t.reconciliation_ref || (shouldReconcile ? `AUT-${Date.now().toString().slice(-8)}` : undefined),
+        reconciliation_ref: options?.reconciliation_ref?.trim() || t.reconciliation_ref || undefined,
         notes: options?.notes ? `${t.notes ? t.notes + ' | ' : ''}${options.notes}` : t.notes,
         updated_at: nowIso
       };
@@ -5495,7 +5507,7 @@ ${respMonit.xml}
 
     const tx = transactions.find(t => t.id === id);
     const txLabel = tx?.type === 'RECEIVABLE' ? 'Recebido' : 'Pago';
-    logAudit('FINANCIAL_TRANSACTION_SETTLED' as any, 'FINANCIAL_TRANSACTION' as any, id, `Marcação como ${txLabel} (${shouldReconcile ? 'Conciliado' : 'Pendente Conciliação'})`, options);
+    logAudit('FINANCIAL_TRANSACTION_SETTLED' as any, 'FINANCIAL_TRANSACTION' as any, id, `Marcação como ${txLabel} (${shouldReconcile ? 'Conferência manual registrada' : 'Pendente de conferência manual'})`, options);
   }, [currentProfile.full_name, currentProfile.role, transactions, logAudit]);
 
   const reconcileTransaction = useCallback((
@@ -5507,26 +5519,25 @@ ${respMonit.xml}
     }
   ) => {
     const nowIso = new Date().toISOString();
-    const today = nowIso.split('T')[0];
     const operator = options?.reconciled_by || `${currentProfile.full_name} (${currentProfile.role})`;
-    const refCode = options?.reconciliation_ref || `EXT-${Date.now().toString().slice(-8)}`;
+    // Fase 0: conferencia manual nao le extrato, nao inventa referencia e
+    // nao baixa o titulo: status e payment_date ficam como estao.
+    const refCode = options?.reconciliation_ref?.trim() || undefined;
 
     setTransactions(prev => prev.map(t => {
       if (t.id !== id) return t;
       return {
         ...t,
-        status: 'PAID', // Conciliar confirma a quitação
-        payment_date: t.payment_date || today,
         reconciliation_status: 'RECONCILED',
         reconciled_at: nowIso,
         reconciled_by: operator,
-        reconciliation_ref: refCode,
+        reconciliation_ref: refCode || t.reconciliation_ref,
         reconciliation_notes: options?.reconciliation_notes || t.reconciliation_notes,
         updated_at: nowIso
       };
     }));
 
-    logAudit('FINANCIAL_RECONCILED' as any, 'FINANCIAL_TRANSACTION' as any, id, 'Conciliação Bancária Confirmada', { ...options, refCode });
+    logAudit('FINANCIAL_RECONCILED' as any, 'FINANCIAL_TRANSACTION' as any, id, 'Conferência manual registrada', { ...options, refCode });
   }, [currentProfile.full_name, currentProfile.role, logAudit]);
 
   const unreconcileTransaction = useCallback((id: string, reason?: string) => {
@@ -5538,34 +5549,34 @@ ${respMonit.xml}
         reconciliation_status: 'PENDING_RECONCILIATION',
         reconciled_at: undefined,
         reconciled_by: undefined,
+        reconciliation_ref: undefined,
         reconciliation_notes: reason ? `Estorno: ${reason}` : undefined,
         updated_at: nowIso
       };
     }));
 
-    logAudit('FINANCIAL_UNRECONCILED' as any, 'FINANCIAL_TRANSACTION' as any, id, 'Estorno de Conciliação Bancária', { reason });
+    logAudit('FINANCIAL_UNRECONCILED' as any, 'FINANCIAL_TRANSACTION' as any, id, 'Estorno de conferência manual', { reason });
   }, [logAudit]);
 
   const batchReconcileTransactions = useCallback((ids: string[], reconciled_by?: string): number => {
     const nowIso = new Date().toISOString();
-    const today = nowIso.split('T')[0];
     const operator = reconciled_by || `${currentProfile.full_name} (${currentProfile.role})`;
 
+    // Fase 0: conferencia manual em lote. Nao baixa titulo, nao inventa
+    // referencia; mantem a referencia ja informada, se houver.
     setTransactions(prev => prev.map(t => {
       if (!ids.includes(t.id)) return t;
       return {
         ...t,
-        status: 'PAID',
-        payment_date: t.payment_date || today,
         reconciliation_status: 'RECONCILED',
         reconciled_at: nowIso,
         reconciled_by: operator,
-        reconciliation_ref: t.reconciliation_ref || `BATCH-EXT-${Date.now().toString().slice(-6)}`,
+        reconciliation_ref: t.reconciliation_ref,
         updated_at: nowIso
       };
     }));
 
-    logAudit('FINANCIAL_BATCH_RECONCILED' as any, 'FINANCIAL_TRANSACTION' as any, ids.join(','), `Conciliação em Lote (${ids.length} títulos)`);
+    logAudit('FINANCIAL_BATCH_RECONCILED' as any, 'FINANCIAL_TRANSACTION' as any, ids.join(','), `Conferência manual em lote (${ids.length} títulos)`);
     return ids.length;
   }, [currentProfile.full_name, currentProfile.role, logAudit]);
 
@@ -5714,13 +5725,22 @@ ${respMonit.xml}
     return { criadas };
   }, [contracts, clients, transactions, organization.id, logAudit]);
 
-  const generateReceivableFromServiceOrder = useCallback((serviceOrderId: string): FinancialTransaction | null => {
+  const generateReceivableFromServiceOrder = useCallback((serviceOrderId: string, valorInformado?: number): FinancialTransaction | null => {
     const os = serviceOrders.find(o => o.id === serviceOrderId);
     if (!os) return null;
 
+    // Fase 0 (desarmado): a OS nao tem campo de valor. Sem valor valido
+    // informado explicitamente, recusa em vez de inventar preco. A tela
+    // bloqueia o clique com a explicacao; isto e a trava no contexto para
+    // qualquer outro chamador.
+    const amount = Number(valorInformado);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+
+    // Trava de duplicidade: ja existe titulo (nao cancelado) desta OS.
+    if (transactions.some(tx => tx.service_order_id === os.id && tx.status !== 'CANCELLED')) return null;
+
     const client = clients.find(c => c.id === os.client_id);
     const clientName = client?.trade_name || client?.legal_name || 'Cliente PrevSafe';
-    const amount = 2500;
     let categoryKey: FinancialCategoryKey = 'ELABORACAO_PGR_PCMSO';
     let categoryName = 'Elaboração PGR / PCMSO';
 
@@ -5756,8 +5776,9 @@ ${respMonit.xml}
       fine_interest: 0,
       final_amount: amount,
       due_date: dataEmDias(15),
-      payment_method: 'BOLETO',
-      document_number: `FAT-OS-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      // Sem document_number inventado e sem forma de pagamento presumida:
+      // nenhum boleto e gerado aqui.
+      notes: 'Valor informado manualmente ao faturar a OS (a OS não tem valor cadastrado).',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -5765,7 +5786,7 @@ ${respMonit.xml}
     setTransactions(prev => [newTx, ...prev]);
     logAudit('FINANCIAL_RECEIVABLE_CREATED' as any, 'FINANCIAL_TRANSACTION' as any, newTx.id, `Faturamento OS ${os.os_number}`);
     return newTx;
-  }, [serviceOrders, clients, organization.id, logAudit]);
+  }, [serviceOrders, clients, transactions, organization.id, logAudit]);
 
   // SaaS Multi-Tenancy Management (Super Admin)
   const createTenant = useCallback((data: {
@@ -8707,6 +8728,7 @@ ${respMonit.xml}
     setActiveClientId,
     localizarEmpresasAberto,
     abrirLocalizarEmpresas,
+    papelDaConta,
     fecharLocalizarEmpresas,
     addClient,
     updateClient,
@@ -8993,6 +9015,7 @@ ${respMonit.xml}
     setActiveClientId,
     localizarEmpresasAberto,
     abrirLocalizarEmpresas,
+    papelDaConta,
     fecharLocalizarEmpresas,
     setCurrentProfile,
     setIsAuthenticated,
