@@ -282,7 +282,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <button
                         key={item.id}
                         onClick={() => handleSelectView(item.id)}
-                        title={item.hint ? `${item.label} — ${item.hint}` : item.label}
+                        title={`${item.code ? `${item.code} · ` : ''}${item.label}${item.hint ? ` — ${item.hint}` : ''}${item.code ? ` (atalho: digite ${item.code})` : ''}`}
                         aria-current={ativo ? 'page' : undefined}
                         className={`relative w-full flex items-center gap-2.5 pl-3 pr-2.5 py-2 sm:py-[7px] rounded-lg text-[13px] transition touch-manipulation min-h-[40px] sm:min-h-0 text-left ${
                           ativo
@@ -298,6 +298,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             ativo ? 'text-marca-escura' : 'text-tinta-3'
                           }`}
                         />
+                        {/* Codigo da tela na frente do rotulo: e a consulta
+                            para o atalho numerico (salto/paleta). Sumiu na
+                            reformulacao do menu; restaurado a pedido. */}
+                        {item.code && (
+                          <span
+                            className={`text-[11px] font-mono tabular-nums flex-shrink-0 w-[26px] ${
+                              ativo ? 'text-marca-escura' : 'text-tinta-3'
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {item.code}
+                          </span>
+                        )}
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {contagem && (
                           <span
