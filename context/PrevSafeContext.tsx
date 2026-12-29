@@ -552,6 +552,7 @@ interface PrevSafeContextType {
     file_name: string;
     file_size: number;
     notes?: string;
+    status?: Document['status'];
     is_client_released?: boolean;
   }) => Document;
   updateDocument: (id: string, updates: Partial<Document>) => void;
@@ -3763,6 +3764,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     file_name: string;
     file_size: number;
     notes?: string;
+    status?: Document['status'];
     is_client_released?: boolean;
   }): Document => {
     const count = documents.length + 1;
@@ -3778,7 +3780,10 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       mime_type: 'application/pdf',
       file_size: data.file_size,
       checksum: `MD5:${Math.random().toString(36).substring(2, 10)}`,
-      status: 'APPROVED',
+      // Emissao registrada pela tela geradora nasce IN_REVIEW: gerar o PDF
+      // nao e aprovar. Sem status informado, o comportamento antigo
+      // (upload manual aprovado) continua.
+      status: data.status || 'APPROVED',
       created_by_name: currentProfile.full_name,
       created_at: new Date().toISOString(),
       notes: data.notes,
@@ -3794,7 +3799,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       doc_number: docNumber,
       name: data.name,
       document_type: data.document_type,
-      status: 'APPROVED',
+      status: data.status || 'APPROVED',
       current_version: 1,
       storage_path: version1.storage_path,
       uploaded_by_name: currentProfile.full_name,

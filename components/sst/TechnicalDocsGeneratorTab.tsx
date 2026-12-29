@@ -47,6 +47,8 @@ import { avaliacaoIniciada, faltasPsicossociais, resumoPsicossocial } from '@/li
 import { acoesDoPlano, dataBR } from '@/lib/planoDeAcao';
 import { classificarRisco } from '@/lib/classificacaoDeRisco';
 import { dataDeHoje } from '@/lib/datas';
+import { registrarEmissaoDeDocumentoTecnico, rotuloDaRevisao } from '@/lib/revisaoDocumento';
+import type { TipoDocumentoTecnico } from '@/lib/revisaoDocumento';
 
 interface TechnicalDocsGeneratorTabProps {
   selectedClientId: string;
@@ -78,7 +80,10 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
     generateESocialXmlPreview,
     transmitESocialEvent,
     examResults = [],
-    acessoAResultadosDeExame
+    acessoAResultadosDeExame,
+    documents = [],
+    createNewDocument,
+    addDocumentVersion
   } = usePrevSafe();
 
 
@@ -87,10 +92,34 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
   const [copiedCode, setCopiedCode] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  // Estabelecimento do PGR (NR-01, 1.5.3.1.1.1: o PGR e por
+  // estabelecimento). '' = todas as unidades, sem recorte - o PDF declara
+  // a mistura e gera pendencia, como na Fase 2. Nada e recortado em
+  // silencio: o recorte so acontece com a unidade escolhida aqui.
+  const [selectedUnitId, setSelectedUnitId] = useState<string>('');
   const [previewDocType, setPreviewDocType] = useState<PreviewDocType>('PGR');
 
   const clientObj = clients.find(c => c.id === selectedClientId) || clients[0];
   const clientUnits = units.filter(u => !selectedClientId || u.client_id === selectedClientId);
+  const unidadesAtivas = clientUnits.filter(u => u.status !== 'INACTIVE');
+  const unidadeSelecionada = unidadesAtivas.find(u => u.id === selectedUnitId) || null;
+
+  // Registra a emissao no cadastro de documentos e devolve a revisao
+  // (REVnn) para o PDF imprimir. Sem este registro o documento sairia com
+  // a declaracao de revisao nao controlada - que continua valendo para
+  // geracao fora desta tela.
+  const registrarEmissao = (tipo: TipoDocumentoTecnico, prefixoDoArquivo: string, nomeDaUnidade?: string) =>
+    registrarEmissaoDeDocumentoTecnico(
+      documents,
+      { createNewDocument, addDocumentVersion },
+      {
+        tipo,
+        clientId: clientObj.id,
+        nomeDoCliente: clientObj.trade_name || clientObj.legal_name || 'cliente',
+        nomeDaUnidade,
+        prefixoDoArquivo
+      }
+    ).revisao;
   const clientContratadas = contractedOrganizations.filter(
     o => !selectedClientId || o.client_id === selectedClientId
   );
@@ -201,7 +230,10 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
     if (!clientObj) return;
 
     if (activeDocType === 'PGR') {
+      const revisao = registrarEmissao('PGR', 'pgr-nr01', unidadeSelecionada?.name);
       exportPGRDocumentPdf({
+        revisao,
+        unitId: unidadeSelecionada?.id,
         client: clientObj,
         organization,
         ghes: clientGhes,
@@ -219,7 +251,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
         technicalResponsibilities,
         pgrActionPlan
       });
-      setSuccessToast('PDF do PGR (NR-01) gerado com sucesso!');
+      setSuccessToast(`PDF do PGR (NR-01) ${rotuloDaRevisao(revisao.numero)} gerado e emissão registrada!`);
     } else if (activeDocType === 'PGRTR') {
       exportPGRTRDocumentPdf({
         client: clientObj,
@@ -234,7 +266,9 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
       });
       setSuccessToast('PDF do PGRTR (NR-31 Rural) gerado com sucesso!');
     } else if (activeDocType === 'PCMSO') {
+      const revisao = registrarEmissao('PCMSO', 'pcmso-nr07');
       exportPCMSODocumentPdf({
+        revisao,
         client: clientObj,
         organization,
         examProtocols,
@@ -252,7 +286,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
         // PDF diz que a alinea e restrita, em vez de "nenhum anormal".
         examResults: acessoAResultadosDeExame ? examResults : null
       });
-      setSuccessToast('PDF do PCMSO (NR-07) gerado com sucesso!');
+      setSuccessToast(`PDF do PCMSO (NR-07) ${rotuloDaRevisao(revisao.numero)} gerado e emissão registrada!`);
     } else if (activeDocType === 'LTCAT') {
       exportLTCATDocumentPdf({
         client: clientObj,
@@ -270,7 +304,9 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
       setSuccessToast('Conferindo as fotografias da AEP…');
       prepararFotosDaAEP(clientAeps)
         .then((imagensDasEvidencias) => {
+          const revisao = registrarEmissao('AEP', 'aep-nr17');
           exportAEPDocumentPdf({
+            revisao,
             client: clientObj,
             organization,
             ergonomicAssessments: clientAeps,
@@ -282,14 +318,16 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
             technicalResponsibilities,
             imagensDasEvidencias
           });
-          setSuccessToast('PDF da AEP (NR-17) gerado com sucesso!');
+          setSuccessToast(`PDF da AEP (NR-17) ${rotuloDaRevisao(revisao.numero)} gerado e emissão registrada!`);
           setTimeout(() => setSuccessToast(null), 4000);
         })
         .catch((erro: any) => {
           setSuccessToast(`Não foi possível gerar a AEP: ${erro?.message || 'erro desconhecido'}`);
         });
     } else if (activeDocType === 'PSICOSSOCIAL') {
+      const revisao = registrarEmissao('PSICOSSOCIAL', 'fatores-psicossociais');
       exportPsychosocialReportPdf({
+        revisao,
         client: clientObj,
         organization,
         ergonomicAssessments: clientAeps,
@@ -303,7 +341,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
         // As acoes tem de ser as mesmas do PGR, com o mesmo numero.
         pgrActionPlan
       });
-      setSuccessToast('PDF do relatório de fatores psicossociais gerado com sucesso!');
+      setSuccessToast(`PDF do relatório de fatores psicossociais ${rotuloDaRevisao(revisao.numero)} gerado e emissão registrada!`);
     } else if (activeDocType === 'INSALUBRIDADE') {
       exportInsalubridadeLaudoPdf({
         client: clientObj,
@@ -532,6 +570,37 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
           </p>
         </div>
       </div>
+
+      {/* Seletor de estabelecimento do PGR: com mais de uma unidade, o
+          recorte e escolha explicita. "Todas" mantem o comportamento da
+          Fase 2 - o PDF lista os estabelecimentos e a mistura vira
+          pendencia, em vez de recortar em silencio. */}
+      {activeDocType === 'PGR' && unidadesAtivas.length > 1 && (
+        <div className="bg-superficie border border-borda rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <label htmlFor="pgr-unidade-select" className="text-xs font-semibold text-tinta flex items-center gap-2 shrink-0">
+            <Building2 className="w-4 h-4 text-teal-700" />
+            Estabelecimento do PGR:
+          </label>
+          <select
+            id="pgr-unidade-select"
+            value={selectedUnitId}
+            onChange={(e) => setSelectedUnitId(e.target.value)}
+            className="bg-fundo border border-borda rounded-lg px-3 py-2 text-xs text-tinta"
+          >
+            <option value="">Todas as unidades (sem recorte — o PDF declara a mistura)</option>
+            {unidadesAtivas.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}{u.city ? ` — ${u.city}/${u.state || ''}` : ''}
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-tinta-2">
+            O PGR é por estabelecimento (NR-01, subitem 1.5.3.1.1.1). Escolhida a unidade,
+            GHEs, riscos, setores e empregados são recortados por ela e a revisão (REVnn)
+            é contada por estabelecimento.
+          </p>
+        </div>
+      )}
 
       {/* VIEW 1: PGR (NR-01) */}
       {activeDocType === 'PGR' && (
@@ -1318,6 +1387,7 @@ export const TechnicalDocsGeneratorTab: React.FC<TechnicalDocsGeneratorTabProps>
         ergonomicAssessments={clientAeps}
         sectors={clientSectors}
         units={clientUnits}
+        unitId={unidadeSelecionada?.id}
         onTransmitESocial={handleTransmitSelectedEvent}
       />
     </div>
