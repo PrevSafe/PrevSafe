@@ -978,6 +978,16 @@ export interface ProposalApproval {
   ip_address: string;
   user_agent: string;
   created_at: string;
+  /** Aceite pelo link publico (CRM-3): quem assinou, sem conta no sistema. */
+  signer_document?: string;
+  signer_role?: string;
+  signer_email?: string;
+  /** SHA-256 do conteudo da proposta no momento do aceite/recusa. */
+  content_hash?: string;
+  /** SHA-256 ligando conteudo + signatario + data/hora + IP (assinatura simples). */
+  signature_hash?: string;
+  /** PUBLIC_LINK = aceite do cliente; INTERNAL = registro interno da equipe. */
+  origin?: 'PUBLIC_LINK' | 'INTERNAL';
 }
 
 /**
@@ -1038,6 +1048,21 @@ export interface Proposal {
   created_by: string;
   approved_at?: string;
   approval_details?: ProposalApproval;
+  /**
+   * Link publico de aceite (CRM-3). O token em si NUNCA e gravado: so o
+   * SHA-256 dele. Quem tem o link ve esta proposta; revogar troca o hash
+   * por nada e o link antigo morre. Editar o conteudo com link ativo revoga.
+   */
+  share_token_hash?: string;
+  share_created_at?: string;
+  share_expires_at?: string;
+  share_revoked_at?: string;
+  share_viewed_at?: string;
+  share_view_count?: number;
+  share_sent_at?: string;
+  share_channel?: 'WHATSAPP' | 'EMAIL';
+  rejected_at?: string;
+  rejection_reason?: string;
   created_at: string;
   updated_at: string;
 }
