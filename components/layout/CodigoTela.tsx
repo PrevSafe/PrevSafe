@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePrevSafe } from '@/context/PrevSafeContext';
-import { buscarProgramas, type ProgramaEncontrado } from '@/lib/programas';
+import { buscarProgramas, papelEfetivoParaTelas, type ProgramaEncontrado } from '@/lib/programas';
 
 interface Props {
   setActiveView: (view: string) => void;
@@ -29,7 +29,7 @@ interface Props {
  * campo.
  */
 export function CodigoTela({ setActiveView, className = '' }: Props) {
-  const { currentRole } = usePrevSafe();
+  const { currentRole, papelDaConta } = usePrevSafe();
   const [termo, setTermo] = useState('');
   const [aberto, setAberto] = useState(false);
   const [destaque, setDestaque] = useState(0);
@@ -38,7 +38,9 @@ export function CodigoTela({ setActiveView, className = '' }: Props) {
   const campo = useRef<HTMLInputElement>(null);
   const idLista = useId();
 
-  const lista = buscarProgramas(termo, currentRole || '').slice(0, 8);
+  // Mesmo papel efetivo do menu e do roteador: codigo de tela fora do
+  // alcance do papel nem aparece na lista.
+  const lista = buscarProgramas(termo, papelEfetivoParaTelas(currentRole, papelDaConta) || '').slice(0, 8);
 
   const fechar = useCallback(() => setAberto(false), []);
 

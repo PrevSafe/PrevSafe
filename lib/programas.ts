@@ -21,6 +21,7 @@
  * um id aqui quebraria os tres.
  */
 import React from 'react';
+import { normalizarPapel, podeLerResultadosDeExame } from '@/lib/acessoPorPapel';
 import {
   Activity,
   AlertOctagon,
@@ -72,6 +73,12 @@ export interface MenuItem {
   hint?: string;
   /** Agrupamento secundario dentro do grupo, para separar assunto (ex.: CIPA, EPI). */
   subgrupo?: string;
+  /**
+   * Restringe ESTE item dentro da secao (interseccao com os papeis da secao).
+   * Existe para o App de campo: ele mora em AJUDA E PORTAIS, que a conta de
+   * cliente enxerga, mas e o aplicativo do tecnico -- cliente nao entra.
+   */
+  roles?: string[];
 }
 
 export interface MenuSection {
@@ -98,6 +105,25 @@ interface DadosDeCronico {
   employees?: { next_aso_date?: string; periodic_exam_due_date?: string; status?: string }[];
   pgrActionPlan?: { status?: string }[];
 }
+
+/** Papeis da equipe da consultoria: todos, menos as contas de cliente. */
+export const PAPEIS_DA_EQUIPE = [
+  'ADMIN',
+  'GESTOR',
+  'COMERCIAL',
+  'TÉCNICO',
+  'FINANCEIRO',
+  'SAUDE',
+];
+
+/**
+ * GOVERNANCA (usuarios, assinantes SaaS, auditoria, notificacoes, site e
+ * configuracoes) e so ADMIN e GESTOR. Antes COMERCIAL e FINANCEIRO tambem
+ * viam a secao inteira -- inclusive Configuracoes, de onde se apagava a
+ * organizacao. Decisao da Fase 0 (trava de papel): governanca e de quem
+ * administra o sistema, nao de quem vende ou cobra.
+ */
+export const PAPEIS_DE_GOVERNANCA = ['ADMIN', 'GESTOR'];
 
 const TODOS = [
   'ADMIN',
@@ -313,7 +339,7 @@ export function montarCatalogo({
     {
       title: 'GOVERNANÇA',
       hint: 'Acesso, auditoria, automações e conteúdo. Uso mensal.',
-      roles: ['ADMIN', 'GESTOR', 'COMERCIAL', 'FINANCEIRO'],
+      roles: PAPEIS_DE_GOVERNANCA,
       items: [
         { id: 'users-management', label: 'Usuários e perfis', icon: UserCheck, code: '600', badge: profiles ? `${profiles.length}` : undefined, badgeColor: 'bg-teal-100 text-teal-800' },
         {
@@ -340,7 +366,16 @@ export function montarCatalogo({
       items: [
         { id: 'help-center', label: 'Central de ajuda', icon: BookOpen, code: '720', hint: 'Prints e vídeos' },
         { id: 'client-portal', label: 'Portal do cliente', icon: UserCheck, code: '700', hint: 'Visão externa' },
-        { id: 'technician-field', label: 'App de campo (PWA)', icon: Smartphone, code: '710', hint: 'Offline' },
+        {
+          id: 'technician-field',
+          label: 'App de campo (PWA)',
+          icon: Smartphone,
+          code: '710',
+          hint: 'Offline',
+          // App do tecnico: fora do menu da conta de cliente, embora a secao
+          // AJUDA E PORTAIS seja visivel para ela (portal e ajuda).
+          roles: PAPEIS_DA_EQUIPE,
+        },
       ],
     },
   ].map((secao) => ({
@@ -352,6 +387,124 @@ export function montarCatalogo({
       hint: item.hint,
     })),
   }));
+}
+
+/** O item aparece para este papel? Secao E item precisam admitir o papel. */
+export function itemVisivelParaPapel(secao: MenuSection, item: MenuItem, papel: string): boolean {
+  const p = normalizarPapel(papel);
+  if (!p || !secao.roles.includes(p)) return false;
+  return !item.roles || item.roles.includes(p);
+}
+
+/**
+ * Hierarquia de papeis, do mais amplo ao mais restrito. Espelho do
+ * NIVEL_DO_PAPEL do contexto (switchRole): serve para saber se o papel em
+ * uso e uma descida legitima do papel real da conta ou um resto de cache
+ * mais amplo que ela.
+ */
+const NIVEL_DO_PAPEL: Record<string, number> = {
+  ADMIN: 6,
+  GESTOR: 5,
+  COMERCIAL: 4,
+  FINANCEIRO: 4,
+  'TÉCNICO': 3,
+  SAUDE: 3,
+  CLIENTE_ADMIN: 2,
+  CLIENTE_USER: 1,
+};
+
+/**
+ * Papel que vale para decidir tela: o papel REAL da conta (prevsafe_members,
+ * exposto pelo contexto como papelDaConta) e o teto; o papel em uso
+ * (currentRole) so vale quando e o proprio papel da conta ou uma descida
+ * dele (switchRole/impersonacao de ADMIN).
+ *
+ * Sem isto a trava furava na janela entre o login e a leitura do vinculo:
+ * currentRole nasce do perfil em cache (ou TECNICO, quando nao ha cache) e
+ * uma conta de cliente num aparelho novo era "tecnico" ate o vinculo
+ * chegar. Papel da conta ainda nao lido (null) devolve null: nenhuma tela
+ * restrita abre, so as livres (ajuda e portal).
+ */
+export function papelEfetivoParaTelas(
+  papelEmUso: string | null | undefined,
+  papelDaConta: string | null | undefined
+): string | null {
+  const conta = normalizarPapel(papelDaConta);
+  if (!conta || !(conta in NIVEL_DO_PAPEL)) return null;
+
+  const emUso = normalizarPapel(papelEmUso);
+  if (!emUso || emUso === conta) return conta;
+  if (!(emUso in NIVEL_DO_PAPEL)) return conta;
+  // SAUDE e lateral: so assume quem ja le resultado de exame (SAUDE/ADMIN).
+  if (emUso === 'SAUDE' && !podeLerResultadosDeExame(conta)) return conta;
+  // Em uso mais amplo que a conta: resto de cache ou perfil trocado. Vale a conta.
+  if (NIVEL_DO_PAPEL[emUso] > NIVEL_DO_PAPEL[conta]) return conta;
+  return emUso;
+}
+
+/** Papeis que a conta pode assumir na troca de perfil (so desce). */
+export function podeAssumirPapel(
+  papelDesejado: string,
+  papelDaConta: string | null | undefined
+): boolean {
+  const conta = normalizarPapel(papelDaConta);
+  const desejado = normalizarPapel(papelDesejado);
+  if (!conta || !(desejado in NIVEL_DO_PAPEL)) return false;
+  if (desejado === 'SAUDE' && !podeLerResultadosDeExame(conta)) return false;
+  return NIVEL_DO_PAPEL[desejado] <= (NIVEL_DO_PAPEL[conta] ?? 0);
+}
+
+/** Telas que abrem sem papel confirmado: ajuda e o portal (filtrado pela RLS). */
+const TELAS_LIVRES = new Set(['login', 'help-center', 'client-portal']);
+
+/** Aliases antigos do roteador (app/sistema/page.tsx) e a tela canonica de cada um. */
+const ALIASES_DE_TELA: Record<string, string> = {
+  'risks-catalog': 'occupational-risks-catalog',
+  epi: 'epi-management',
+  cat: 'cat-absences',
+  absences: 'cat-absences',
+  accidents: 'accidents-incidents',
+  inspecoes: 'field-inspections',
+};
+
+/**
+ * Telas fora do catalogo do menu, com os papeis que as alcancam. Tela fora
+ * do catalogo E fora daqui nao abre para ninguem (falha fechada): tela nova
+ * precisa entrar no catalogo ou nesta lista, declarando quem entra.
+ */
+const TELAS_FORA_DO_CATALOGO: Record<string, string[]> = {
+  // Antigo painel executivo, alcancado pelo Painel do dia: mesma audiencia
+  // da secao ANALISES.
+  'dashboard-analise': ['ADMIN', 'GESTOR', 'COMERCIAL', 'FINANCEIRO', 'TÉCNICO'],
+  // Modais da casca, nao telas: IA, guia de fluxo e nova OS sao da equipe
+  // (a rota /api/gemini tambem exige papel de equipe no servidor).
+  'ai-copilot': PAPEIS_DA_EQUIPE,
+  'fast-track': PAPEIS_DA_EQUIPE,
+  'quick-new-os': PAPEIS_DA_EQUIPE,
+};
+
+/**
+ * A trava de papel das telas, num lugar so: menu, campo de codigo, salto
+ * numerico, paleta Ctrl+K e o roteador perguntam aqui, com o papel efetivo
+ * (papelEfetivoParaTelas). Quem decide o dado continua sendo a RLS; isto
+ * impede a tela de abrir -- inclusive Configuracoes, Usuarios, Auditoria e
+ * Assinantes SaaS para conta de cliente, comercial e financeiro.
+ */
+export function podeAcessarTela(viewId: string, papelEfetivo: string | null | undefined): boolean {
+  const id = ALIASES_DE_TELA[viewId] || viewId;
+  if (TELAS_LIVRES.has(id)) return true;
+
+  const papel = normalizarPapel(papelEfetivo);
+  if (!papel) return false;
+
+  const foraDoCatalogo = TELAS_FORA_DO_CATALOGO[id];
+  if (foraDoCatalogo) return foraDoCatalogo.includes(papel);
+
+  for (const secao of montarCatalogo()) {
+    const item = secao.items.find((i) => i.id === id);
+    if (item) return itemVisivelParaPapel(secao, item, papel);
+  }
+  return false;
 }
 
 function normalizar(texto: string) {
@@ -368,9 +521,11 @@ function normalizar(texto: string) {
  * com o que ela digitou, depois o nome e o grupo. Sem acento e sem caixa.
  */
 export function buscarProgramas(termo: string, papel: string): ProgramaEncontrado[] {
-  const todos = montarCatalogo()
-    .filter((s) => s.roles.includes(papel))
-    .flatMap((s) => s.items.map((item) => ({ ...item, grupo: s.title })));
+  const todos = montarCatalogo().flatMap((s) =>
+    s.items
+      .filter((item) => itemVisivelParaPapel(s, item, papel))
+      .map((item) => ({ ...item, grupo: s.title }))
+  );
 
   const t = normalizar(termo);
   if (!t) return todos;
@@ -394,9 +549,11 @@ export function buscarProgramas(termo: string, papel: string): ProgramaEncontrad
  */
 export function programasPorId(ids: string[], papel: string): ProgramaEncontrado[] {
   const porId = new Map(
-    montarCatalogo()
-      .filter((s) => s.roles.includes(papel))
-      .flatMap((s) => s.items.map((item) => [item.id, { ...item, grupo: s.title }] as const))
+    montarCatalogo().flatMap((s) =>
+      s.items
+        .filter((item) => itemVisivelParaPapel(s, item, papel))
+        .map((item) => [item.id, { ...item, grupo: s.title }] as const)
+    )
   );
   return ids.map((id) => porId.get(id)).filter((p): p is ProgramaEncontrado => !!p);
 }

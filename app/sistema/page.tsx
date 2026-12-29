@@ -45,6 +45,7 @@ import {
 import { LocalizarEmpresas } from '@/components/crm/LocalizarEmpresas';
 import { NumericQuickJumpIndicator } from '@/components/shortcuts/NumericQuickJump';
 import { findNavigationByCode } from '@/lib/navigationCodes';
+import { papelEfetivoParaTelas, podeAcessarTela } from '@/lib/programas';
 import { 
   BarChart3,
   Briefcase,
@@ -83,10 +84,35 @@ export default function Home() {
     isAuthenticated,
     isAuthLoading,
     currentRole,
+    papelDaConta,
     serviceOrders = [],
     requests = [],
     esocialEvents = []
   } = usePrevSafe();
+
+  // Trava de papel das telas (Fase 0). O papel que vale e o real da conta
+  // (prevsafe_members), nao o do perfil em cache: antes do vinculo carregar,
+  // papelEfetivo e null e so ajuda/portal abrem. A regra de quem entra em
+  // cada tela mora em lib/programas.ts, a mesma do menu, do campo de codigo
+  // e da paleta -- aqui ela e imposta no roteador, para salto numerico,
+  // atalho ou onNavigate de qualquer tela nao abrirem o que o menu esconde
+  // (600 Usuarios, 610 SaaS, 620 Auditoria, 640 Configuracoes fora do
+  // alcance de cliente, comercial e financeiro).
+  const papelEfetivo = papelEfetivoParaTelas(currentRole, papelDaConta);
+  const [avisoDeAcesso, setAvisoDeAcesso] = useState<string | null>(null);
+
+  const navegar = (view: string) => {
+    if (!podeAcessarTela(view, papelEfetivo)) {
+      setAvisoDeAcesso(
+        papelEfetivo
+          ? 'Esta tela não está disponível para o seu perfil de acesso.'
+          : 'Confirmando seu acesso no servidor. Aguarde um instante e tente de novo.'
+      );
+      setTimeout(() => setAvisoDeAcesso(null), 5000);
+      return;
+    }
+    setActiveView(view);
+  };
 
   // Runs before the provider's session effect (child effects fire first), so the
   // recovery token is still in the URL and can be forwarded to the reset page.
@@ -99,6 +125,19 @@ export default function Home() {
   // Helper to execute numeric navigation immediately
   const executeNumericNavigation = (code: string) => {
     const item = findNavigationByCode(code);
+    if (item && !podeAcessarTela(item.viewId, papelEfetivo)) {
+      // Codigo de tela fora do alcance do papel: nao navega e nao confirma
+      // o que a tela e. O indicador tambem nao mostra o destino (abaixo).
+      setNumericBuffer('');
+      if (numericTimer) clearTimeout(numericTimer);
+      setAvisoDeAcesso(
+        papelEfetivo
+          ? 'Este código não está disponível para o seu perfil de acesso.'
+          : 'Confirmando seu acesso no servidor. Aguarde um instante e tente de novo.'
+      );
+      setTimeout(() => setAvisoDeAcesso(null), 5000);
+      return;
+    }
     if (item) {
       if (item.subTab && item.viewId === 'sst-engineering') {
         setSstInitialTab(item.subTab as 'HIERARCHY' | 'GHE_RISKS' | 'EXAMS_PCMSO' | 'EMPLOYEES' | 'WORK_ORDERS_OS' | 'DOCS_XML' | 'INTEGRATION_TRAINING' | 'SIGNATURES');
@@ -128,6 +167,7 @@ export default function Home() {
       // Ctrl+N: Quick new service order
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault();
+        if (!podeAcessarTela('quick-new-os', papelEfetivo)) return;
         setIsCommandPaletteOpen(false);
         setIsShortcutsHelpOpen(false);
         setNumericBuffer('');
@@ -205,13 +245,14 @@ export default function Home() {
       if (numericTimer) clearTimeout(numericTimer);
     };
   }, [
-    isCommandPaletteOpen, 
-    isQuickNewOSOpen, 
-    isShortcutsHelpOpen, 
-    isCopilotOpen, 
-    isFastTrackOpen, 
-    numericBuffer, 
-    numericTimer
+    isCommandPaletteOpen,
+    isQuickNewOSOpen,
+    isShortcutsHelpOpen,
+    isCopilotOpen,
+    isFastTrackOpen,
+    numericBuffer,
+    numericTimer,
+    papelEfetivo
   ]);
 
   const activeOSCount = (serviceOrders || []).filter(o => o?.status === 'IN_PROGRESS').length;
@@ -251,88 +292,129 @@ export default function Home() {
   }
 
   const renderActiveView = () => {
+    if (!podeAcessarTela(activeView, papelEfetivo)) {
+      // Tela fora do alcance do papel (ou papel ainda nao confirmado pelo
+      // servidor): nao renderiza a tela pedida, nem por um instante.
+      return (
+        <div className="bg-superficie border border-borda rounded-3xl p-6 sm:p-8 space-y-3 max-w-xl">
+          <h2 className="text-base font-bold text-tinta">
+            {papelEfetivo ? 'Tela não disponível para o seu perfil' : 'Confirmando seu acesso'}
+          </h2>
+          <p className="text-xs text-tinta-2 leading-relaxed">
+            {papelEfetivo
+              ? 'Seu perfil de acesso não alcança esta tela. Se você precisa dela para trabalhar, peça ao administrador para ajustar o seu perfil.'
+              : 'Estamos confirmando o seu perfil de acesso no servidor. Se esta tela não liberar em alguns segundos, saia e entre novamente; persistindo, peça ao administrador para conferir o seu vínculo.'}
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {podeAcessarTela('dashboard-exec', papelEfetivo) && (
+              <button
+                type="button"
+                onClick={() => setActiveView('dashboard-exec')}
+                className="px-4 py-2 rounded-xl bg-marca-escura text-white text-xs font-bold transition"
+              >
+                Ir para o Painel do dia
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveView('client-portal')}
+              className="px-4 py-2 rounded-xl bg-superficie-2 border border-borda text-tinta text-xs font-bold transition"
+            >
+              Ir para o Portal do cliente
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('help-center')}
+              className="px-4 py-2 rounded-xl bg-superficie-2 border border-borda text-tinta text-xs font-bold transition"
+            >
+              Central de ajuda
+            </button>
+          </div>
+        </div>
+      );
+    }
     switch (activeView) {
       case 'login':
         return <LoginView onSuccess={handleLoginSuccess} onNavigateHelp={() => setActiveView('help-center')} />;
       case 'dashboard-exec':
         // O Painel do dia e a tela de entrada. "Analises" (020), no menu,
         // leva ao antigo executivo, que ficou so com os graficos.
-        return <PainelPrincipal onNavigate={setActiveView} />;
+        return <PainelPrincipal onNavigate={navegar} />;
       case 'dashboard-analise':
-        return <ExecutiveDashboard onNavigate={setActiveView} />;
+        return <ExecutiveDashboard onNavigate={navegar} />;
       case 'dashboard-oper':
-        return <OperationalDashboard onNavigate={setActiveView} />;
+        return <OperationalDashboard onNavigate={navegar} />;
       case 'dashboard-comm':
-        return <CommercialDashboard onNavigate={setActiveView} />;
+        return <CommercialDashboard onNavigate={navegar} />;
       case 'dashboard-qual':
-        return <QualityDashboard onNavigate={setActiveView} />;
+        return <QualityDashboard onNavigate={navegar} />;
       case 'crm-clients':
-        return <ClientsView onNavigate={setActiveView} />;
+        return <ClientsView onNavigate={navegar} />;
       case 'crm-leads':
-        return <LeadsOpportunitiesView onNavigate={setActiveView} />;
+        return <LeadsOpportunitiesView onNavigate={navegar} />;
       case 'proposals':
-        return <ProposalsView onNavigate={setActiveView} />;
+        return <ProposalsView onNavigate={navegar} />;
       case 'contracts':
-        return <ContractsView onNavigate={setActiveView} />;
+        return <ContractsView onNavigate={navegar} />;
       case 'financial':
-        return <FinancialView onNavigate={setActiveView} />;
+        return <FinancialView onNavigate={navegar} />;
       case 'service-orders':
-        return <ServiceOrdersView onNavigate={setActiveView} />;
+        return <ServiceOrdersView onNavigate={navegar} />;
       case 'sst-engineering':
-        return <SSTUnifiedEngineeringView onNavigate={setActiveView} initialTab={sstInitialTab} />;
+        return <SSTUnifiedEngineeringView onNavigate={navegar} initialTab={sstInitialTab} />;
       case 'occupational-risks-catalog':
       case 'risks-catalog':
-        return <OccupationalRisksCatalogView onNavigate={setActiveView} />;
+        return <OccupationalRisksCatalogView onNavigate={navegar} />;
       case 'environment-types':
         return <AmbientesFisicosView />;
       case 'cipa-management':
         return <CipaManagementView />;
       case 'epi-management':
       case 'epi':
-        return <EPIManagementView onNavigate={setActiveView} />;
+        return <EPIManagementView onNavigate={navegar} />;
       case 'cat-absences':
       case 'cat':
       case 'absences':
-        return <CatAbsencesView onNavigate={setActiveView} />;
+        return <CatAbsencesView onNavigate={navegar} />;
       case 'accidents-incidents':
       case 'accidents':
-        return <AccidentsIncidentsView onNavigate={setActiveView} />;
+        return <AccidentsIncidentsView onNavigate={navegar} />;
       case 'reports':
-        return <ReportsCenterView onNavigate={setActiveView} />;
+        return <ReportsCenterView onNavigate={navegar} />;
       case 'esocial':
-        return <ESocialEventsView onNavigate={setActiveView} />;
+        return <ESocialEventsView onNavigate={navegar} />;
       case 'requests':
-        return <RequestsView onNavigate={setActiveView} />;
+        return <RequestsView onNavigate={navegar} />;
       case 'service-templates':
-        return <ServiceTemplatesView onNavigate={setActiveView} />;
+        return <ServiceTemplatesView onNavigate={navegar} />;
       case 'documents':
-        return <DocumentsView onNavigate={setActiveView} />;
+        return <DocumentsView onNavigate={navegar} />;
       case 'communications':
       case 'notifications':
-        return <NotificationsView onNavigate={setActiveView} />;
+        return <NotificationsView onNavigate={navegar} />;
       case 'evaluations':
-        return <EvaluationsView onNavigate={setActiveView} />;
+        return <EvaluationsView onNavigate={navegar} />;
       case 'audit-logs':
-        return <AuditLogsView onNavigate={setActiveView} />;
+        return <AuditLogsView onNavigate={navegar} />;
       case 'saas-management':
-        return <SaaSManagementView onNavigate={setActiveView} />;
+        return <SaaSManagementView onNavigate={navegar} />;
       case 'users-management':
-        return <UsersManagementView onNavigate={setActiveView} />;
+        return <UsersManagementView onNavigate={navegar} />;
       case 'site-content':
-        return <SiteContentView onNavigate={setActiveView} />;
+        return <SiteContentView onNavigate={navegar} />;
       case 'settings':
-        return <SettingsView onNavigate={setActiveView} />;
+        return <SettingsView onNavigate={navegar} />;
       case 'client-portal':
-        return <ClientPortalView onNavigate={setActiveView} />;
+        return <ClientPortalView onNavigate={navegar} />;
       case 'technician-field':
-        return <TechnicianFieldView onNavigate={setActiveView} />;
+        return <TechnicianFieldView onNavigate={navegar} />;
       case 'field-inspections':
       case 'inspecoes':
         return <InspecoesView />;
       case 'help-center':
-        return <HelpCenterView onNavigate={setActiveView} />;
+        return <HelpCenterView onNavigate={navegar} />;
       default:
-        return <ExecutiveDashboard onNavigate={setActiveView} />;
+        return <ExecutiveDashboard onNavigate={navegar} />;
     }
   };
 
@@ -343,26 +425,26 @@ export default function Home() {
   return (
     <div className="h-dvh overflow-hidden bg-fundo flex flex-col font-sans text-tinta">
       {/* Top Navbar */}
-      <Navbar 
-        onOpenCopilot={() => setIsCopilotOpen(true)}
-        onOpenFastTrack={() => setIsFastTrackOpen(true)}
+      <Navbar
+        onOpenCopilot={() => { if (podeAcessarTela('ai-copilot', papelEfetivo)) setIsCopilotOpen(true); }}
+        onOpenFastTrack={() => { if (podeAcessarTela('fast-track', papelEfetivo)) setIsFastTrackOpen(true); }}
         activeView={activeView}
-        setActiveView={setActiveView}
+        setActiveView={navegar}
         onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
         isSidebarOpen={isSidebarOpen}
         onToggleMobileSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
         isMobileSidebarOpen={isSidebarOpen}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        onOpenNewOS={() => setIsQuickNewOSOpen(true)}
+        onOpenNewOS={() => { if (podeAcessarTela('quick-new-os', papelEfetivo)) setIsQuickNewOSOpen(true); }}
         onOpenShortcutsHelp={() => setIsShortcutsHelpOpen(true)}
       />
 
       {/* Workspace Container */}
       <div className="flex-1 flex overflow-hidden relative">
         {/* Navigation Sidebar (Slide-over Drawer for Desktop & Mobile with Auto-Collapse on selection) */}
-        <Sidebar 
-          activeView={activeView} 
-          setActiveView={setActiveView} 
+        <Sidebar
+          activeView={activeView}
+          setActiveView={navegar}
           isOpen={isSidebarOpen}
           setIsOpen={setIsSidebarOpen}
           isMobileOpen={isSidebarOpen}
@@ -382,72 +464,95 @@ export default function Home() {
         </main>
       </div>
 
-      {/* Mobile Bottom Quick Navigation Bar */}
-      <nav 
+      {/* Mobile Bottom Quick Navigation Bar: cada atalho so aparece para
+          quem alcanca a tela (conta de cliente ve Portal/Ajuda/Mais, nao
+          OS, eSocial nem o App de campo). */}
+      <nav
         aria-label="Navegação rápida inferior"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-superficie backdrop-blur-lg border-t border-borda px-2 py-1.5 flex items-center justify-around shadow-sm select-none"
       >
-        <button
-          onClick={() => {
-            setActiveView('dashboard-exec');
-            setIsSidebarOpen(false);
-          }}
-          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition touch-manipulation min-w-[56px] ${
-            activeView.startsWith('dashboard') ? 'text-marca-escura font-semibold' : 'text-tinta-2 hover:text-tinta'
-          }`}
-        >
-          <BarChart3 className="w-5 h-5 mb-0.5" />
-          <span className="text-[11px] tracking-tight">Painel</span>
-        </button>
+        {podeAcessarTela('dashboard-exec', papelEfetivo) ? (
+          <button
+            onClick={() => {
+              navegar('dashboard-exec');
+              setIsSidebarOpen(false);
+            }}
+            className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition touch-manipulation min-w-[56px] ${
+              activeView.startsWith('dashboard') ? 'text-marca-escura font-semibold' : 'text-tinta-2 hover:text-tinta'
+            }`}
+          >
+            <BarChart3 className="w-5 h-5 mb-0.5" />
+            <span className="text-[11px] tracking-tight">Painel</span>
+          </button>
+        ) : (
+          <button
+            onClick={() => {
+              navegar('client-portal');
+              setIsSidebarOpen(false);
+            }}
+            className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition touch-manipulation min-w-[56px] ${
+              activeView === 'client-portal' ? 'text-marca-escura font-semibold' : 'text-tinta-2 hover:text-tinta'
+            }`}
+          >
+            <BarChart3 className="w-5 h-5 mb-0.5" />
+            <span className="text-[11px] tracking-tight">Portal</span>
+          </button>
+        )}
 
-        <button
-          onClick={() => {
-            setActiveView('service-orders');
-            setIsSidebarOpen(false);
-          }}
-          className={`relative flex flex-col items-center justify-center py-1 px-2 rounded-xl transition touch-manipulation min-w-[56px] ${
-            activeView === 'service-orders' ? 'text-marca-escura font-semibold' : 'text-tinta-2 hover:text-tinta'
-          }`}
-        >
-          <Briefcase className="w-5 h-5 mb-0.5" />
-          <span className="text-[11px] tracking-tight">OS</span>
-          {activeOSCount > 0 && (
-            <span className="absolute top-0.5 right-2 w-4 h-4 bg-teal-700 text-white rounded-full text-[11px] font-bold flex items-center justify-center">
-              {activeOSCount}
-            </span>
-          )}
-        </button>
+        {podeAcessarTela('service-orders', papelEfetivo) && (
+          <button
+            onClick={() => {
+              navegar('service-orders');
+              setIsSidebarOpen(false);
+            }}
+            className={`relative flex flex-col items-center justify-center py-1 px-2 rounded-xl transition touch-manipulation min-w-[56px] ${
+              activeView === 'service-orders' ? 'text-marca-escura font-semibold' : 'text-tinta-2 hover:text-tinta'
+            }`}
+          >
+            <Briefcase className="w-5 h-5 mb-0.5" />
+            <span className="text-[11px] tracking-tight">OS</span>
+            {activeOSCount > 0 && (
+              <span className="absolute top-0.5 right-2 w-4 h-4 bg-teal-700 text-white rounded-full text-[11px] font-bold flex items-center justify-center">
+                {activeOSCount}
+              </span>
+            )}
+          </button>
+        )}
 
-        <button
-          onClick={() => {
-            setActiveView('esocial');
-            setIsSidebarOpen(false);
-          }}
-          className={`relative flex flex-col items-center justify-center py-1 px-2 rounded-xl transition touch-manipulation min-w-[56px] ${
-            activeView === 'esocial' ? 'text-marca-escura font-semibold' : 'text-tinta-2 hover:text-tinta'
-          }`}
-        >
-          <ShieldCheck className="w-5 h-5 mb-0.5" />
-          <span className="text-[11px] tracking-tight">eSocial</span>
-          {esocialEvents.length > 0 && (
-            <span className="absolute top-0.5 right-1.5 w-4 h-4 bg-marca-escura text-white rounded-full text-[11px] font-bold flex items-center justify-center">
-              {esocialEvents.length}
-            </span>
-          )}
-        </button>
+        {podeAcessarTela('esocial', papelEfetivo) && (
+          <button
+            onClick={() => {
+              navegar('esocial');
+              setIsSidebarOpen(false);
+            }}
+            className={`relative flex flex-col items-center justify-center py-1 px-2 rounded-xl transition touch-manipulation min-w-[56px] ${
+              activeView === 'esocial' ? 'text-marca-escura font-semibold' : 'text-tinta-2 hover:text-tinta'
+            }`}
+          >
+            <ShieldCheck className="w-5 h-5 mb-0.5" />
+            <span className="text-[11px] tracking-tight">eSocial</span>
+            {esocialEvents.length > 0 && (
+              <span className="absolute top-0.5 right-1.5 w-4 h-4 bg-marca-escura text-white rounded-full text-[11px] font-bold flex items-center justify-center">
+                {esocialEvents.length}
+              </span>
+            )}
+          </button>
+        )}
 
-        <button
-          onClick={() => {
-            setActiveView('technician-field');
-            setIsSidebarOpen(false);
-          }}
-          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition touch-manipulation min-w-[56px] ${
-            activeView === 'technician-field' ? 'text-teal-700 font-semibold' : 'text-tinta-2 hover:text-tinta'
-          }`}
-        >
-          <Smartphone className="w-5 h-5 mb-0.5" />
-          <span className="text-[11px] tracking-tight">PWA Campo</span>
-        </button>
+        {podeAcessarTela('technician-field', papelEfetivo) && (
+          <button
+            onClick={() => {
+              navegar('technician-field');
+              setIsSidebarOpen(false);
+            }}
+            className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition touch-manipulation min-w-[56px] ${
+              activeView === 'technician-field' ? 'text-teal-700 font-semibold' : 'text-tinta-2 hover:text-tinta'
+            }`}
+          >
+            <Smartphone className="w-5 h-5 mb-0.5" />
+            <span className="text-[11px] tracking-tight">PWA Campo</span>
+          </button>
+        )}
 
         <button
           onClick={() => setIsSidebarOpen(true)}
@@ -468,9 +573,21 @@ export default function Home() {
           botoes de busca e de nova OS. */}
 
       {/* Numeric Quick Jump Floating Toast Indicator */}
+      {avisoDeAcesso && (
+        <div
+          role="alert"
+          className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-superficie border border-borda rounded-2xl shadow-sm px-4 py-3 text-xs font-semibold text-tinta max-w-md w-[calc(100%-2rem)] text-center"
+        >
+          {avisoDeAcesso}
+        </div>
+      )}
+
       <NumericQuickJumpIndicator
         digits={numericBuffer}
-        matchedItem={findNavigationByCode(numericBuffer)}
+        matchedItem={(() => {
+          const item = findNavigationByCode(numericBuffer);
+          return item && podeAcessarTela(item.viewId, papelEfetivo) ? item : undefined;
+        })()}
         onConfirm={() => executeNumericNavigation(numericBuffer)}
         onCancel={() => {
           setNumericBuffer('');
@@ -490,32 +607,32 @@ export default function Home() {
       <FastTrackFlowModal
         isOpen={isFastTrackOpen}
         onClose={() => setIsFastTrackOpen(false)}
-        onNavigate={setActiveView}
+        onNavigate={navegar}
       />
 
       {/* Global Shortcut Modals */}
       <GlobalCommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
-        onNavigate={setActiveView}
+        onNavigate={navegar}
         onOpenNewOS={() => {
           setIsCommandPaletteOpen(false);
-          setIsQuickNewOSOpen(true);
+          if (podeAcessarTela('quick-new-os', papelEfetivo)) setIsQuickNewOSOpen(true);
         }}
         onOpenCopilot={() => {
           setIsCommandPaletteOpen(false);
-          setIsCopilotOpen(true);
+          if (podeAcessarTela('ai-copilot', papelEfetivo)) setIsCopilotOpen(true);
         }}
         onOpenFastTrack={() => {
           setIsCommandPaletteOpen(false);
-          setIsFastTrackOpen(true);
+          if (podeAcessarTela('fast-track', papelEfetivo)) setIsFastTrackOpen(true);
         }}
       />
 
       <QuickNewOSModal
         isOpen={isQuickNewOSOpen}
         onClose={() => setIsQuickNewOSOpen(false)}
-        onNavigate={setActiveView}
+        onNavigate={navegar}
       />
 
       <ShortcutsHelpModal
@@ -525,7 +642,7 @@ export default function Home() {
 
       {/* Janela da empresa em uso. Montada uma vez aqui; quem abre (barra
           superior, Painel, card da empresa) chama abrirLocalizarEmpresas(). */}
-      <LocalizarEmpresas onNavigate={setActiveView} />
+      <LocalizarEmpresas onNavigate={navegar} />
     </div>
   );
 }

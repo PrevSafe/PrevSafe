@@ -137,7 +137,7 @@ export const AuditLogsView: React.FC<{ onNavigate: (view: string) => void }> = (
 };
 
 export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({ onNavigate }) => {
-  const { organization, updateOrganization, resetDatabaseToSeed } = usePrevSafe();
+  const { organization, updateOrganization } = usePrevSafe();
 
   const buildOrgForm = (org: typeof organization) => ({
     legal_name: org.legal_name || '',
@@ -608,12 +608,18 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
           </div>
         </div>
 
-        {/* Database & Demo Reset */}
+        {/* Assinantes e banco. O botao "Limpar Base de Dados" que morava
+            aqui foi REMOVIDO (Fase 0): ele nao restaurava simulacao nenhuma
+            -- apagava todos os registros reais da organizacao no servidor,
+            sem backup, a partir de uma tela alcancavel por papeis que nao
+            sao administradores. Apagar a organizacao, se um dia for
+            necessario, e operacao de banco feita pelo administrador com
+            backup antes, nao um botao em Configuracoes. */}
         <div className="bg-superficie p-6 rounded-3xl border border-borda shadow-sm space-y-4 flex flex-col justify-between">
           <div>
-            <h2 className="text-base font-bold text-tinta">Demonstração & Reset Local</h2>
+            <h2 className="text-base font-bold text-tinta">Assinantes e banco de dados</h2>
             <p className="text-xs text-tinta-2 mt-2 leading-relaxed">
-              Restaure a base completa de dados de simulação (clientes, propostas, contratos assinados, OS com SLA e auditoria) para testar os fluxos operacionais.
+              Cadastro de assinantes SaaS e o SQL das migrations do Supabase. Os dados da organização vivem no servidor e são compartilhados por todos os usuários: não há reset local nem base de simulação para restaurar.
             </p>
           </div>
 
@@ -634,34 +640,6 @@ export const SettingsView: React.FC<{ onNavigate: (view: string) => void }> = ({
               <span>Gerenciar Migrations SQL</span>
             </button>
 
-            <button
-              onClick={() => {
-                // Apaga a organizacao inteira, no dispositivo E no servidor. O aviso
-                // anterior dizia "apagados deste navegador", subestimando o estrago.
-                const primeiroAviso = confirm(
-                  'APAGAR TODOS OS DADOS DA ORGANIZAÇÃO\n\n' +
-                  'Serão excluídos clientes, funcionários, propostas, contratos, ordens de serviço, ' +
-                  'documentos, eventos do eSocial e assinaturas — NESTE DISPOSITIVO E NO SERVIDOR, ' +
-                  'para todos os usuários da organização.\n\n' +
-                  'Esta ação NÃO pode ser desfeita e não há backup automático.\n\n' +
-                  'Deseja continuar?'
-                );
-                if (!primeiroAviso) return;
-                
-                const digitado = prompt('Para confirmar a exclusão definitiva, digite: CONFIRMAR');
-                if ((digitado || '').trim().toUpperCase() !== 'CONFIRMAR') {
-                  alert('Exclusão cancelada. Nenhum dado foi apagado.');
-                  return;
-                }
-                
-                resetDatabaseToSeed();
-                alert('Todos os dados da organização foram apagados, aqui e no servidor.');
-              }}
-              className="w-full px-4 py-3 bg-rose-500/10 hover:bg-rose-500/20 text-rose-800 border border-rose-500/30 rounded-2xl text-xs font-bold transition flex items-center justify-center space-x-2"
-            >
-              <Database className="w-4 h-4" />
-              <span>Limpar Base de Dados</span>
-            </button>
           </div>
         </div>
       </div>
