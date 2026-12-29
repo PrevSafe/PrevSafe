@@ -1600,9 +1600,10 @@ export interface DigitalCertificateInfo {
   file_name: string;
   certificate_type: 'A1_PFX' | 'A3_TOKEN' | 'CLOUD_NEOID' | 'A1_DIGITAL' | 'A3_TOKEN_SMARTCARD';
   /**
-   * Os campos abaixo so existem quando o certificado for efetivamente LIDO.
-   * O sistema nao abre o .pfx (nao ha biblioteca de leitura de PKCS#12 aqui, e
-   * ele nao assina nada), entao eles ficam ausentes. Antes eram preenchidos
+   * Os campos abaixo so existem quando o certificado for efetivamente LIDO
+   * (lib/certificadoA1.ts, no navegador, com arquivo e senha so em memoria).
+   * Registro antigo sem leitura fica 'NAO_VERIFICADO' e sem estes campos.
+   * Antes eram preenchidos
    * sem leitura nenhuma: emissor "AC CERTISIGN MULTIPLA G7 - ICP-BRASIL v5",
    * numero de serie tirado do relogio, validade de hoje + 1 ano e status
    * 'VALID'. Renomear um arquivo de texto para .pfx produzia um "certificado
