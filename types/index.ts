@@ -2496,6 +2496,36 @@ export interface ExamCatalogItem {
   updated_at: string;
 }
 
+// 48.3 Certificado digital guardado (tela 630) - cofre cifrado
+/**
+ * Um e-CPF e um e-CNPJ por tenant. O arquivo .pfx vai cifrado no navegador
+ * (AES-GCM, chave derivada da senha do certificado via PBKDF2); o banco
+ * guarda so o texto cifrado e metadados publicos. A senha nunca e gravada.
+ * Colecao digitalCertificates: so ADMIN le e grava (migration
+ * 20261229010000 + espelho em lib/acessoPorPapel.ts).
+ */
+export interface StoredDigitalCertificate {
+  id: string;
+  organization_id?: string;
+  certificate_type: 'e-CPF' | 'e-CNPJ';
+  file_name: string;
+  holder_name: string;
+  /** CPF mascarado ou CNPJ formatado - nunca o documento inteiro do e-CPF. */
+  holder_document_masked: string;
+  issuer: string;
+  serial_number: string;
+  valid_from: string;
+  valid_until: string;
+  cipher_text_b64: string;
+  salt_b64: string;
+  iv_b64: string;
+  kdf: 'PBKDF2-SHA-256';
+  kdf_iterations: number;
+  cipher: 'AES-GCM-256';
+  created_at: string;
+  updated_at: string;
+}
+
 // 49. Occupational Exam Protocol (PCMSO / NR-07 / eSocial S-2220)
 export interface SSTExamProtocol {
   id: string;

@@ -18,6 +18,7 @@ import { DocumentsView } from '@/components/documents/DocumentsView';
 import { NotificationsView, EvaluationsView } from '@/components/notifications/NotificationsView';
 import { AuditLogsView, SettingsView } from '@/components/audit/AuditLogsView';
 import { SaaSManagementView } from '@/components/admin/SaaSManagementView';
+import { CertificadosDigitaisView } from '@/components/admin/CertificadosDigitaisView';
 import { UsersManagementView } from '@/components/users/UsersManagementView';
 import { ClientPortalView } from '@/components/client-portal/ClientPortalView';
 import { TechnicianFieldView } from '@/components/field-pwa/TechnicianFieldView';
@@ -408,6 +409,8 @@ export default function Home() {
         return <UsersManagementView onNavigate={navegar} />;
       case 'site-content':
         return <SiteContentView onNavigate={navegar} />;
+      case 'digital-certificates':
+        return <CertificadosDigitaisView />;
       case 'settings':
         return <SettingsView onNavigate={navegar} />;
       case 'client-portal':

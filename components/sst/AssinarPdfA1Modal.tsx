@@ -9,6 +9,12 @@ import {
   type CertificadoA1Info
 } from '@/lib/certificadoA1';
 import { assinarPdfComA1, baixarBytes } from '@/lib/assinarPdfA1';
+import { usePrevSafe } from '@/context/PrevSafeContext';
+import {
+  certificadoDesbloqueado,
+  decifrarCertificado,
+  guardarDesbloqueado,
+} from '@/lib/cofreCertificado';
 
 interface AssinarPdfA1ModalProps {
   isOpen: boolean;
@@ -26,9 +32,10 @@ interface AssinarPdfA1ModalProps {
 }
 
 /**
- * Assinar PDF com e-CPF A1 no navegador. O arquivo do certificado e a
- * senha vivem so na memoria desta tela: nao sao enviados, gravados nem
- * registrados, e sao descartados ao fechar.
+ * Assinar PDF com e-CPF A1 no navegador. Sem certificado guardado, o
+ * arquivo e a senha vivem so na memoria desta tela. Com o cofre (tela
+ * 630), o e-CPF guardado criptografado e desbloqueado uma vez por sessao
+ * e reusado aqui; a senha nunca e gravada em nenhum dos caminhos.
  */
 export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
   isOpen,
@@ -44,11 +51,29 @@ export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
   const [etapa, setEtapa] = useState<'escolher' | 'conferindo' | 'confirmar' | 'assinando' | 'pronto'>('escolher');
   const [arquivoAssinado, setArquivoAssinado] = useState('');
   const certificadoBytesRef = useRef<Uint8Array | null>(null);
+  const { digitalCertificates, papelDaConta, organization } = usePrevSafe();
+  const ehAdmin = String(papelDaConta || '').trim().toUpperCase() === 'ADMIN';
+  const guardado = ehAdmin
+    ? digitalCertificates.find((c) => c.certificate_type === 'e-CPF') || null
+    : null;
+  const [usarArquivo, setUsarArquivo] = useState(false);
+  const [desbloqueando, setDesbloqueando] = useState(false);
 
   const limparSegredos = () => {
     certificadoBytesRef.current = null;
     setSenha('');
   };
+
+  useEffect(() => {
+    if (isOpen && guardado && !usarArquivo) {
+      const aberto = certificadoDesbloqueado('e-CPF', guardado.id);
+      if (aberto) {
+        setNomeArquivoCert(guardado.file_name);
+        void conferir(aberto.bytes, aberto.senha);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -58,6 +83,7 @@ export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
       setNomeArquivoCert('');
       setEtapa('escolher');
       setArquivoAssinado('');
+      setUsarArquivo(false);
     }
   }, [isOpen]);
 
@@ -68,19 +94,23 @@ export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
     onClose();
   };
 
-  const conferir = async () => {
+  const conferir = async (bytesArg?: Uint8Array, senhaArg?: string) => {
     setErro(null);
-    if (!certificadoBytesRef.current) {
+    const bytes = bytesArg || certificadoBytesRef.current;
+    const senhaUso = senhaArg !== undefined ? senhaArg : senha;
+    if (!bytes) {
       setErro('Selecione o arquivo do seu e-CPF A1 (.pfx ou .p12).');
       return;
     }
-    if (!senha) {
+    if (!senhaUso) {
       setErro('Informe a senha do certificado.');
       return;
     }
+    certificadoBytesRef.current = bytes;
+    if (senhaArg !== undefined) setSenha(senhaArg);
     setEtapa('conferindo');
     try {
-      const lido = await lerCertificadoA1(certificadoBytesRef.current, senha);
+      const lido = await lerCertificadoA1(bytes, senhaUso);
       const erroUso = erroDeUsoDoCertificado(lido, 'documento');
       if (erroUso) {
         setInfo(lido);
@@ -96,7 +126,36 @@ export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
     }
   };
 
+  const desbloquearGuardado = async () => {
+    if (!guardado) return;
+    setErro(null);
+    if (!senha) {
+      setErro('Informe a senha do certificado para desbloquear o cofre nesta sessao.');
+      return;
+    }
+    setDesbloqueando(true);
+    try {
+      const bytes = await decifrarCertificado(guardado, senha, organization.id, 'e-CPF');
+      guardarDesbloqueado('e-CPF', guardado.id, bytes, senha);
+      setNomeArquivoCert(guardado.file_name);
+      await conferir(bytes, senha);
+    } catch (e: any) {
+      setErro(e?.message || 'Nao foi possivel desbloquear o certificado guardado.');
+    } finally {
+      setDesbloqueando(false);
+    }
+  };
+
   const assinar = async () => {
+    // Tentativa de novo depois de falha: os segredos locais foram limpos,
+    // mas o cofre desbloqueado na sessao reinjeta copia + senha.
+    if (info && !certificadoBytesRef.current && guardado && !usarArquivo) {
+      const aberto = certificadoDesbloqueado('e-CPF', guardado.id);
+      if (aberto) {
+        certificadoBytesRef.current = aberto.bytes;
+        setSenha(aberto.senha);
+      }
+    }
     if (!info || !certificadoBytesRef.current) return;
     setErro(null);
     setEtapa('assinando');
@@ -105,7 +164,7 @@ export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
       const assinado = await assinarPdfComA1({
         pdfBytes: bytes,
         certificadoBytes: certificadoBytesRef.current,
-        senha,
+        senha: senha || (guardado && !usarArquivo ? certificadoDesbloqueado('e-CPF', guardado.id)?.senha || '' : ''),
         info,
         motivo: tituloDocumento
       });
@@ -148,9 +207,11 @@ export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
           <div className="flex items-start gap-2 bg-fundo border border-borda rounded-xl p-3 text-tinta-2">
             <ShieldCheck className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
             <p>
-              O arquivo do certificado e a senha <strong className="text-tinta">nunca saem do seu
-              navegador</strong>: nao sao enviados nem gravados no sistema. A assinatura acontece
-              aqui, e o PDF ja baixa assinado. O selo no documento mostra nome e data, sem o seu CPF.
+              A assinatura acontece <strong className="text-tinta">no seu navegador</strong> e a
+              senha nunca e gravada. {guardado && !usarArquivo
+                ? 'O e-CPF guardado esta criptografado no sistema e so abre com a sua senha, uma vez por sessao.'
+                : 'Sem certificado guardado, o arquivo selecionado nao e enviado nem gravado.'}{' '}
+              O selo no documento mostra nome e data, sem o seu CPF.
             </p>
           </div>
 
@@ -177,6 +238,33 @@ export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
             </div>
           ) : (
             <>
+              {guardado && !usarArquivo && etapa !== 'confirmar' && etapa !== 'assinando' && (
+                <div className="bg-fundo border border-borda rounded-xl p-3 space-y-2">
+                  <div className="font-bold text-tinta">Certificado guardado: {guardado.holder_name}</div>
+                  <div className="text-tinta-2">
+                    Validade ate {new Date(guardado.valid_until).toLocaleDateString('pt-BR')}. Digite a
+                    senha uma vez e assine sem selecionar o arquivo nesta sessao.
+                  </div>
+                  <button
+                    type="button"
+                    disabled={desbloqueando || etapa === 'conferindo'}
+                    onClick={desbloquearGuardado}
+                    className="w-full bg-marca-escura text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-60"
+                  >
+                    {(desbloqueando || etapa === 'conferindo') && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Desbloquear e conferir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setUsarArquivo(true); limparSegredos(); setInfo(null); setErro(null); }}
+                    className="text-tinta-2 underline font-semibold"
+                  >
+                    Usar outro arquivo desta vez
+                  </button>
+                </div>
+              )}
+
+              {(!guardado || usarArquivo) && (
               <div className="space-y-1.5">
                 <label className="font-semibold text-tinta">Arquivo do e-CPF A1 (.pfx/.p12)</label>
                 <input
@@ -195,6 +283,7 @@ export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
                 />
                 {nomeArquivoCert && <p className="text-tinta-2">Selecionado: {nomeArquivoCert}</p>}
               </div>
+              )}
 
               <div className="space-y-1.5">
                 <label className="font-semibold text-tinta">Senha do certificado</label>
@@ -249,17 +338,17 @@ export const AssinarPdfA1Modal: React.FC<AssinarPdfA1ModalProps> = ({
                     {etapa === 'assinando' ? 'Assinando...' : 'Assinar e baixar o PDF'}
                   </button>
                 </div>
-              ) : (
+              ) : (!guardado || usarArquivo) ? (
                 <button
                   type="button"
                   disabled={etapa === 'conferindo'}
-                  onClick={conferir}
+                  onClick={() => conferir()}
                   className="w-full bg-marca-escura text-white py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {etapa === 'conferindo' && <Loader2 className="w-4 h-4 animate-spin" />}
                   {etapa === 'conferindo' ? 'Conferindo certificado...' : 'Conferir certificado'}
                 </button>
-              )}
+              ) : null}
             </>
           )}
         </div>

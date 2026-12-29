@@ -70,6 +70,7 @@ export const SYNCED_COLLECTIONS = [
   // clinico. Nasce vazio; nao e colecao de saude nem do portal do cliente
   // (lib/acessoPorPapel.ts): equipe grava TUDO, cliente NADA.
   'examCatalog',
+  'digitalCertificates',
   'contractedOrganizations',
   'technicalProfessionals',
   'technicalResponsibilities',

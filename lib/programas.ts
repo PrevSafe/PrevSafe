@@ -374,6 +374,7 @@ export function montarCatalogo({
           badgeColor: 'bg-teal-100 text-teal-800',
         },
         { id: 'audit-logs', label: 'Auditoria do sistema', icon: History, code: '620' },
+        { id: 'digital-certificates', label: 'Certificados digitais', icon: ShieldCheck, code: '630', roles: ['ADMIN'], hint: 'Cofre A1' },
         { id: 'notifications', label: 'Notificações e webhooks', icon: BellRing, code: '530' },
         { id: 'site-content', label: 'Site e conteúdo', icon: Newspaper, code: '650', hint: 'Público' },
         { id: 'settings', label: 'Configurações da empresa', icon: Settings, code: '640' },

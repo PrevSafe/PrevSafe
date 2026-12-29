@@ -102,6 +102,7 @@ import {
   CipaVoteVerificationMethod,
   OccupationalRiskCatalogItem,
   ExamCatalogItem,
+  StoredDigitalCertificate,
   PgrActionPlanItem
 } from '@/types';
 
@@ -191,6 +192,7 @@ import {
 } from '@/lib/supabaseSync';
 import { envioPermitido, ehPapelDeCliente, podeLerResultadosDeExame, type AcessoDaConta } from '@/lib/acessoPorPapel';
 import { empresaPrincipalDe, deveNascerPrincipal } from '@/lib/empresaPrincipal';
+import { bloquearCofreCertificado } from '@/lib/cofreCertificado';
 import { asoParaOCadastro, conclusaoCompativel, conclusaoDoAso, semDadoClinico } from '@/lib/resultadosDeExame';
 import { montarTermosDoContrato, resumirServicos, divergenciasDaClausulaDoPagamento } from '@/lib/contratoTermos';
 import { contasAReceberDoContrato, faltasDoPlano, planoInformado, recorrenciaDoPlano } from '@/lib/planoDePagamento';
@@ -824,6 +826,10 @@ interface PrevSafeContextType {
   occupationalRisksCatalog: OccupationalRiskCatalogItem[];
   // Catalogo de exames (075): padroes de periodicidade/tipos. Nasce vazio.
   examCatalog: ExamCatalogItem[];
+  /** Cofre de certificados A1 cifrados (tela 630): um e-CPF e um e-CNPJ por tenant, so ADMIN. */
+  digitalCertificates: StoredDigitalCertificate[];
+  saveDigitalCertificate: (data: Omit<StoredDigitalCertificate, 'id' | 'organization_id' | 'created_at' | 'updated_at'>) => StoredDigitalCertificate;
+  removeDigitalCertificate: (id: string) => void;
   addExamCatalogItem: (data: Omit<ExamCatalogItem, 'id' | 'created_at' | 'updated_at'>) => ExamCatalogItem;
   updateExamCatalogItem: (id: string, updates: Partial<ExamCatalogItem>) => void;
   deleteExamCatalogItem: (id: string) => void;
@@ -1162,6 +1168,8 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   const [occupationalRisksCatalog, setOccupationalRisksCatalog] = useState<OccupationalRiskCatalogItem[]>(INITIAL_OCCUPATIONAL_RISKS_CATALOG);
   // Nasce vazio de proposito: nenhum exame padrao inventado no codigo.
   const [examCatalog, setExamCatalog] = useState<ExamCatalogItem[]>([]);
+  // Cofre de certificados: nasce vazio, nunca entra no cache local.
+  const [digitalCertificates, setDigitalCertificates] = useState<StoredDigitalCertificate[]>([]);
 
   // Estado da sincronizacao com o Supabase, exposto na barra superior.
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('IDLE');
@@ -1289,6 +1297,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       RISCOS_DA_LISTAGEM
     ));
     apply(setExamCatalog, list(parsed.examCatalog, []));
+    apply(setDigitalCertificates, list(parsed.digitalCertificates, []));
   }, []);
 
   const readLocalCache = useCallback((authUserId: string, organizationId: string): any | null => {
@@ -1355,6 +1364,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     cipaProcesses,
     occupationalRisksCatalog,
     examCatalog,
+    digitalCertificates,
     contractedOrganizations,
     technicalProfessionals,
     technicalResponsibilities,
@@ -1410,6 +1420,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
     cipaProcesses,
     occupationalRisksCatalog,
     examCatalog,
+    digitalCertificates,
     contractedOrganizations,
     technicalProfessionals,
     technicalResponsibilities,
@@ -1430,7 +1441,12 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoaded || !isAuthenticated || !contaId || !syncOrganizationId) return;
     try {
-      localStorage.setItem(chaveCacheDaConta(contaId, syncOrganizationId), JSON.stringify(liveState));
+      // O cofre de certificados cifrados nunca vai para o cache local:
+      // texto cifrado em localStorage sobreviveria ao logout neste navegador.
+      localStorage.setItem(
+        chaveCacheDaConta(contaId, syncOrganizationId),
+        JSON.stringify({ ...liveState, digitalCertificates: [] })
+      );
     } catch (e) {
       console.warn('Failed to write local cache', e);
     }
@@ -1555,6 +1571,14 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
       }
 
       applySnapshot(snapshot as RemoteSnapshot, true, materialized);
+      // Cofre so do ADMIN: ate a migration de leitura ser aplicada, o banco
+      // pode entregar o cifrado a equipe; quem nao e ADMIN nao o mantem em
+      // memoria. A sombra guarda o estado do servidor e o envio desta
+      // colecao e NADA para nao-ADMIN, entao nada e apagado por isso.
+      if (String(vinculo?.role || '').trim().toUpperCase() !== 'ADMIN') {
+        setDigitalCertificates([]);
+        bloquearCofreCertificado();
+      }
       resetShadowFrom(snapshot as Record<string, any>);
       setSyncStatus('SAVED');
       setLastSyncedAt(new Date().toISOString());
@@ -1893,6 +1917,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || !session) {
+        bloquearCofreCertificado();
         setIsAuthenticated(false);
         setContaId(null);
         setMfaFactorPendente(null);
@@ -2000,6 +2025,7 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   }, [mfaFactorPendente, currentProfile, organization, logAudit]);
 
   const cancelarMfa = useCallback(() => {
+    bloquearCofreCertificado();
     setMfaFactorPendente(null);
     setContaId(null);
     setIsAuthenticated(false);
@@ -2008,6 +2034,9 @@ export function PrevSafeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async (motivo: MotivoDeEncerramento = 'USUARIO') => {
+    // Cofre bloqueia ja, antes de qualquer espera: sair ou expirar por
+    // inatividade nao deixa certificado desbloqueado em memoria.
+    bloquearCofreCertificado();
     const registroDeSaida = logAudit('LOGOUT', 'ORGANIZATION', organization.id, organization.name, {
       event: motivo === 'INATIVIDADE' ? 'SESSION_TIMEOUT' : 'USER_LOGOUT',
       user_name: currentProfile.full_name,
@@ -6916,6 +6945,45 @@ ${respMonit.xml}
       alvo ? `Exame removido do catálogo: ${alvo.name}` : 'Exame removido do catálogo');
   }, [examCatalog, logAudit]);
 
+  /**
+   * Cofre de certificados (tela 630): um e-CPF e um e-CNPJ por tenant.
+   * Guardar de novo o mesmo tipo substitui o registro (id estavel por tipo,
+   * para a troca nao deixar copia antiga no servidor). A auditoria registra
+   * so metadados publicos - nunca o texto cifrado, nunca a senha.
+   */
+  const saveDigitalCertificate = useCallback((
+    data: Omit<StoredDigitalCertificate, 'id' | 'organization_id' | 'created_at' | 'updated_at'>
+  ): StoredDigitalCertificate => {
+    const agora = new Date().toISOString();
+    const anterior = digitalCertificates.find(c => c.certificate_type === data.certificate_type);
+    const registro: StoredDigitalCertificate = {
+      ...data,
+      id: anterior?.id || `cert-${data.certificate_type === 'e-CPF' ? 'ecpf' : 'ecnpj'}-${organization.id}`,
+      organization_id: organization.id,
+      created_at: anterior?.created_at || agora,
+      updated_at: agora
+    };
+    setDigitalCertificates(prev => [
+      registro,
+      ...prev.filter(c => c.certificate_type !== data.certificate_type)
+    ]);
+    logAudit('UPDATE_ESTABLISHMENT_SECTOR' as any, 'CLIENT' as any, registro.id,
+      anterior
+        ? `Certificado ${data.certificate_type} do cofre substituido: ${data.holder_name}`
+        : `Certificado ${data.certificate_type} guardado no cofre: ${data.holder_name}`,
+      { certificate_type: data.certificate_type, holder_name: data.holder_name, valid_until: data.valid_until });
+    return registro;
+  }, [digitalCertificates, organization.id, logAudit]);
+
+  const removeDigitalCertificate = useCallback((id: string) => {
+    const alvo = digitalCertificates.find(c => c.id === id);
+    bloquearCofreCertificado(alvo?.certificate_type);
+    setDigitalCertificates(prev => prev.filter(c => c.id !== id));
+    logAudit('DELETE_ESTABLISHMENT_SECTOR' as any, 'CLIENT' as any, id,
+      alvo ? `Certificado ${alvo.certificate_type} removido do cofre: ${alvo.holder_name}` : 'Certificado removido do cofre',
+      alvo ? { certificate_type: alvo.certificate_type, holder_name: alvo.holder_name } : undefined);
+  }, [digitalCertificates, logAudit]);
+
   const importExamCatalogItems = useCallback((items: Array<Omit<ExamCatalogItem, 'id' | 'created_at' | 'updated_at'>>): ExamCatalogItem[] => {
     const now = new Date().toISOString();
     const novos: ExamCatalogItem[] = items.map((data, i) => ({
@@ -9319,6 +9387,9 @@ ${respMonit.xml}
     addExamCatalogItem,
     updateExamCatalogItem,
     deleteExamCatalogItem,
+    digitalCertificates,
+    saveDigitalCertificate,
+    removeDigitalCertificate,
     importExamCatalogItems,
     addOccupationalRiskCatalogItem,
     updateOccupationalRiskCatalogItem,
@@ -9646,6 +9717,9 @@ ${respMonit.xml}
     addExamCatalogItem,
     updateExamCatalogItem,
     deleteExamCatalogItem,
+    digitalCertificates,
+    saveDigitalCertificate,
+    removeDigitalCertificate,
     importExamCatalogItems,
     addOccupationalRiskCatalogItem,
     updateOccupationalRiskCatalogItem,
