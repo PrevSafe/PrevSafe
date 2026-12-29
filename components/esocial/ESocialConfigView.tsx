@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
 import { Botao, CabecalhoDePagina } from '@/components/ui/CabecalhoDePagina';
 import { 
@@ -33,6 +33,12 @@ import {
   Info
 } from 'lucide-react';
 import { ESocialEnvironment, ESocialCertificateType } from '@/types';
+import {
+  lerCertificadoA1,
+  erroDeUsoDoCertificado,
+  cnpjFormatado,
+  type CertificadoA1Info
+} from '@/lib/certificadoA1';
 
 interface ESocialConfigViewProps {
   onBack?: () => void;
@@ -40,10 +46,8 @@ interface ESocialConfigViewProps {
 
 export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) => {
   const { 
-    esocialConfig, 
-    updateESocialConfig, 
-    testCertificateValidation, 
-    uploadCertificateFile,
+    esocialConfig,
+    updateESocialConfig,
     organization,
     clients,
     checkSSTDeadlinesAndNotify
@@ -61,43 +65,87 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
   const [notifyRh, setNotifyRh] = useState(esocialConfig.notify_rh_on_success);
   const [webhookUrl, setWebhookUrl] = useState(esocialConfig.webhook_url || '');
 
-  // Certificate Test State
+  // Conferencia do certificado A1: arquivo e senha vivem so na memoria
+  // desta tela. Nada e enviado nem gravado; apos conferir, ficam apenas os
+  // metadados publicos lidos do certificado (titular, emissor, validade).
   const [certPassword, setCertPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isTestingCert, setIsTestingCert] = useState(false);
-  const [certTestResult, setCertTestResult] = useState<{ success: boolean; message: string; details?: any } | null>(null);
-
-  // Upload Simulation
+  const [certTestResult, setCertTestResult] = useState<{ success: boolean; message: string; info?: CertificadoA1Info } | null>(null);
+  const [certFileName, setCertFileName] = useState('');
+  const certBytesRef = useRef<Uint8Array | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState(false);
 
   // SLA Trigger Feedback
   const [slaFeedback, setSlaFeedback] = useState<{ count: number; message: string } | null>(null);
 
-  const handleFileUpload = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = reader.result as string;
-      const res = uploadCertificateFile(file.name, base64, certPassword);
-      if (res.success) {
-        setUploadMessage(res.message);
-        setTimeout(() => setUploadMessage(null), 5000);
-      } else {
-        alert(res.message);
-      }
-    };
-    reader.readAsDataURL(file);
+  const handleFileSelect = async (file: File) => {
+    if (!/\.(pfx|p12)$/i.test(file.name)) {
+      setCertTestResult({ success: false, message: 'Formato invalido. Selecione o arquivo .PFX ou .P12 do certificado A1.' });
+      return;
+    }
+    certBytesRef.current = new Uint8Array(await file.arrayBuffer());
+    setCertFileName(file.name);
+    setCertTestResult(null);
   };
 
-  const handleTestCertificate = () => {
+  const handleConferirCertificado = async () => {
+    if (!certBytesRef.current) {
+      setCertTestResult({ success: false, message: 'Selecione o arquivo do e-CNPJ A1 (.pfx/.p12) antes de conferir.' });
+      return;
+    }
+    if (!certPassword) {
+      setCertTestResult({ success: false, message: 'Informe a senha do certificado. Ela e usada so nesta tela, para abrir o arquivo, e nao e gravada.' });
+      return;
+    }
     setIsTestingCert(true);
     setCertTestResult(null);
-    setTimeout(() => {
-      const res = testCertificateValidation(certPassword || 'PrevSafe@2026!');
-      setCertTestResult(res);
+    try {
+      const info = await lerCertificadoA1(certBytesRef.current, certPassword);
+      const erroUso = erroDeUsoDoCertificado(info, 'esocial');
+      if (erroUso) {
+        setCertTestResult({ success: false, message: erroUso, info });
+        return;
+      }
+      // So metadados publicos ficam registrados, rotulados pela data da
+      // conferencia. Arquivo, senha e chave privada nunca sao gravados.
+      updateESocialConfig({
+        certificate: {
+          file_name: certFileName,
+          certificate_type: 'A1_PFX',
+          subject_name: info.nomeSemDocumento,
+          subject_cnpj: info.cnpj,
+          issuer_name: info.emissor,
+          serial_number: info.serie,
+          valid_from: info.validadeInicio,
+          valid_until: info.validadeFim,
+          days_remaining: info.diasRestantes,
+          status: info.vencido ? 'EXPIRED' : info.diasRestantes <= 30 ? 'EXPIRING' : 'VALID',
+          has_password: false,
+          uploaded_at: new Date().toISOString(),
+          last_tested_at: new Date().toISOString()
+        }
+      });
+      setCertTestResult({
+        success: true,
+        message:
+          `Certificado conferido no seu navegador: ${info.tipo} de ${info.nomeSemDocumento}` +
+          `${info.cnpj ? ` (CNPJ ${cnpjFormatado(info.cnpj)})` : ''}, valido ate ` +
+          `${new Date(info.validadeFim).toLocaleDateString('pt-BR')}. ` +
+          'O arquivo e a senha nao foram gravados; ficaram so estes dados publicos. ' +
+          (info.tipo === 'e-CPF'
+            ? 'Atencao: este e um e-CPF - para assinar eventos de empresa ele so serve como procurador com procuracao eletronica vigente.'
+            : 'A assinatura dos eventos do eSocial e a etapa seguinte; a transmissao continua manual.'),
+        info
+      });
+    } catch (e: any) {
+      setCertTestResult({ success: false, message: e?.message || 'Nao foi possivel ler o certificado.' });
+    } finally {
+      certBytesRef.current = null;
+      setCertPassword('');
       setIsTestingCert(false);
-    }, 1000);
+    }
   };
 
   const handleSaveConfig = () => {
@@ -130,9 +178,9 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
   };
 
   const cert = esocialConfig.certificate;
-  const isCertValid = cert.status === 'VALID';
-  // O sistema nao le o .pfx. 'NAO_VERIFICADO' significa arquivo anexado e
-  // conteudo nao conferido - diferente de invalido, e diferente de valido.
+  const isCertValid = cert.status === 'VALID' || cert.status === 'EXPIRING';
+  // 'NAO_VERIFICADO' e registro antigo, de quando o conteudo nao era lido.
+  // A conferencia nova le o certificado no navegador e grava so metadados.
   const certAnexado = Boolean(cert.file_name);
   const certNaoVerificado = cert.status === 'NAO_VERIFICADO';
 
@@ -141,7 +189,7 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
       <CabecalhoDePagina
         eyebrow={`eSocial · ${environment === 'PRODUCAO' ? 'produção oficial' : 'ambiente de homologação'}`}
         titulo="Configurações do eSocial"
-        subtitulo="Certificado digital A1, credenciais Serpro e Receita e prazos de SST. O sistema prepara o evento; a assinatura e a transmissão continuam manuais."
+        subtitulo="Certificado digital A1, credenciais Serpro e Receita e prazos de SST. O certificado e conferido no seu navegador; a assinatura dos eventos e a transmissão continuam manuais nesta etapa."
         acoes={
           <>
             {onBack && (
@@ -182,7 +230,7 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-tinta">Certificado Digital ICP-Brasil (A1 - PFX/P12)</h2>
-                  <p className="text-xs text-tinta-2">Assinatura digital padrão XML-DSIG para transmissão oficial ao Serpro</p>
+                  <p className="text-xs text-tinta-2">Conferencia do e-CNPJ A1 no navegador - arquivo e senha nao sao gravados</p>
                 </div>
               </div>
 
@@ -194,10 +242,10 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                     : 'bg-rose-500/10 text-rose-700 border-rose-500/30'
               }`}>
                 {isCertValid
-                  ? '✅ Ativo e Válido'
+                  ? cert.status === 'EXPIRING' ? '⚠️ Conferido - vence em breve' : '✅ Conferido e dentro da validade'
                   : certNaoVerificado
-                    ? '📎 Anexado — conteúdo não verificado'
-                    : certAnexado ? '⚠️ Inválido ou Expirado' : '⚠️ Não configurado'}
+                    ? '📎 Registro antigo - confira de novo'
+                    : certAnexado ? '⚠️ Vencido na ultima conferencia' : '⚠️ Não conferido'}
               </span>
             </div>
 
@@ -205,10 +253,10 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
             <div className="bg-fundo border border-borda rounded-2xl p-4 space-y-3">
               <div className="flex items-start justify-between">
                 <div className="min-w-0">
-                  <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Arquivo anexado</span>
+                  <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Ultimo certificado conferido</span>
                   <div className="text-sm font-bold text-tinta mt-0.5 flex items-center break-all">
                     <FileCode2 className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-                    {cert.file_name || 'Nenhum arquivo anexado'}
+                    {cert.file_name || 'Nenhum certificado conferido ainda'}
                   </div>
                 </div>
                 <span className="text-xs px-2.5 py-1 bg-superficie-2 text-tinta rounded-lg border border-borda font-mono shrink-0">
@@ -221,15 +269,12 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                   abrir o arquivo, e a tela os exibia como fato. */}
               {certNaoVerificado ? (
                 <div className="pt-2 border-t border-borda text-xs text-amber-700 space-y-1">
-                  <p className="font-semibold text-amber-700">Conteúdo do certificado não verificado</p>
+                  <p className="font-semibold text-amber-700">Registro antigo, sem conferencia do conteudo</p>
                   <p>
-                    O PrevSafe guarda o arquivo, mas não abre o .PFX/.P12: titular, autoridade
-                    certificadora, número de série e validade não são lidos aqui, e o sistema não
-                    assina eventos com este certificado.
-                  </p>
-                  <p>
-                    Confira esses dados junto à sua Autoridade Certificadora ou no portal do eSocial
-                    antes da transmissão.
+                    Este registro e de antes da leitura real do certificado. Selecione o
+                    arquivo do e-CNPJ A1 e informe a senha abaixo para conferir titular,
+                    emissor, serie e validade - a leitura acontece no seu navegador e o
+                    arquivo nao e gravado.
                   </p>
                 </div>
               ) : (
@@ -266,7 +311,7 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                 e.preventDefault();
                 setIsDragging(false);
                 if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                  handleFileUpload(e.dataTransfer.files[0]);
+                  handleFileSelect(e.dataTransfer.files[0]);
                 }
               }}
               className={`border-2 border-dashed rounded-2xl p-6 text-center transition flex flex-col items-center justify-center space-y-2 cursor-pointer ${
@@ -278,7 +323,7 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                 input.accept = '.pfx,.p12';
                 input.onchange = (e: any) => {
                   if (e.target.files && e.target.files[0]) {
-                    handleFileUpload(e.target.files[0]);
+                    handleFileSelect(e.target.files[0]);
                   }
                 };
                 input.click();
@@ -291,16 +336,14 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                 Clique para selecionar ou arraste o arquivo <span className="text-teal-700 font-mono font-bold">.PFX</span> ou <span className="text-teal-700 font-mono font-bold">.P12</span>
               </div>
               <p className="text-xs text-tinta-2 max-w-sm">
-                Certificado Digital de Pessoa Jurídica (e-CNPJ) ou Procuração Eletrônica RFB para transmissão de SST.
+                e-CNPJ A1 da empresa (ou e-CPF de procurador). O arquivo fica so no seu
+                navegador: nao e enviado nem gravado.
               </p>
+              {certFileName && (
+                <p className="text-xs font-semibold text-teal-800">Selecionado: {certFileName}</p>
+              )}
             </div>
 
-            {uploadMessage && (
-              <div className="p-3 bg-marca-suave border border-marca-borda rounded-xl text-xs text-marca-escura flex items-center space-x-2">
-                <CheckCircle2 className="w-4 h-4 text-marca-escura" />
-                <span>{uploadMessage}</span>
-              </div>
-            )}
 
             {/* Test Password & Connection */}
             <div className="p-4 bg-fundo border border-borda rounded-2xl space-y-3">
@@ -308,7 +351,7 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                 <label className="text-xs font-semibold text-tinta">
                   Senha do Certificado Digital A1
                 </label>
-                <span className="text-[11px] text-tinta-2">Armazenamento criptografado</span>
+                <span className="text-[11px] text-tinta-2">Usada so nesta tela - nao e gravada</span>
               </div>
 
               <div className="flex items-center space-x-2">
@@ -317,7 +360,7 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                     type={showPassword ? 'text' : 'password'}
                     value={certPassword}
                     onChange={(e) => setCertPassword(e.target.value)}
-                    placeholder="Digite a senha do certificado..."
+                    placeholder="Senha do e-CNPJ A1" autoComplete="off"
                     className="w-full bg-superficie border border-borda rounded-xl px-3.5 py-2.5 text-xs text-tinta placeholder-tinta-3 focus:outline-none focus:border-teal-500 pr-10"
                   />
                   <button
@@ -332,11 +375,11 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                 <button
                   type="button"
                   disabled={isTestingCert}
-                  onClick={handleTestCertificate}
+                  onClick={handleConferirCertificado}
                   className="px-4 py-2.5 bg-teal-700/80 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold transition flex items-center space-x-1.5 disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isTestingCert ? 'animate-spin' : ''}`} />
-                  <span>{isTestingCert ? 'Verificando...' : 'Verificar certificado'}</span>
+                  <span>{isTestingCert ? 'Conferindo...' : 'Conferir certificado'}</span>
                 </button>
               </div>
 
@@ -353,10 +396,10 @@ export const ESocialConfigView: React.FC<ESocialConfigViewProps> = ({ onBack }) 
                   )}
                   <div>
                     <div className="font-semibold">{certTestResult.message}</div>
-                    {certTestResult.details?.serial_number && (
+                    {certTestResult.info && (
                       <div className="text-[11px] text-tinta mt-1 space-y-0.5">
-                        <div>Série: {certTestResult.details.serial_number}</div>
-                        <div>Emissor: {certTestResult.details.issuer_name}</div>
+                        <div>Serie: {certTestResult.info.serie}</div>
+                        <div>Emissor: {certTestResult.info.emissor}</div>
                       </div>
                     )}
                   </div>
