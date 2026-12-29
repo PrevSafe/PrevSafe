@@ -39,9 +39,19 @@ export type ResultadoAutorizacao = AdminAutorizado | AdminNegado;
  * Type guard explicito: com "strict: false" o TypeScript nao estreita a uniao
  * so pelo campo ok, entao a rota usa esta funcao para separar os dois casos.
  */
-export function autorizacaoNegada(resultado: ResultadoAutorizacao): resultado is AdminNegado {
+export function autorizacaoNegada(
+  resultado: ResultadoAutorizacao | ResultadoAutorizacaoEquipe
+): resultado is AdminNegado {
   return !resultado.ok;
 }
+
+/**
+ * Papeis que a rota aceita gravar em prevsafe_members. A mesma lista da
+ * restricao prevsafe_members_papel_conhecido (migracao 20261005120000).
+ */
+export const PAPEIS_DO_VINCULO = [
+  'ADMIN', 'GESTOR', 'COMERCIAL', 'TÉCNICO', 'FINANCEIRO', 'SAUDE', 'CLIENTE_ADMIN', 'CLIENTE_USER',
+] as const;
 
 function negar(message: string, status: number): AdminNegado {
   return { ok: false, resposta: NextResponse.json({ success: false, message }, { status }) };
@@ -54,11 +64,20 @@ export function ehUuid(valor: string): boolean {
   return REGEX_UUID.test(valor.trim());
 }
 
+interface ChamadorAutenticado {
+  authUserId: string;
+  supabaseAdmin: SupabaseClient;
+  vinculos: Array<{ organization_id: string; role: string }>;
+}
+
 /**
- * Valida o token Bearer e exige que o chamador seja ADMIN em prevsafe_members.
- * Devolve as organizacoes em que ele e ADMIN — a rota decide o que fazer com elas.
+ * Valida o token Bearer e le os vinculos do chamador em prevsafe_members.
+ * Falha fechada em qualquer etapa: sem token, sessao invalida ou vinculo
+ * ilegivel, a rota nao executa.
  */
-export async function exigirAdminDaOrganizacao(req: NextRequest): Promise<ResultadoAutorizacao> {
+async function autenticarChamador(
+  req: NextRequest
+): Promise<{ ok: true; chamador: ChamadorAutenticado } | AdminNegado> {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!serviceRoleKey || !anonKey) {
@@ -87,13 +106,35 @@ export async function exigirAdminDaOrganizacao(req: NextRequest): Promise<Result
     .eq('auth_user_id', authUserId);
 
   if (vinculoError) {
-    // Falha fechada: sem conseguir ler o vinculo nao da para afirmar que e admin.
+    // Falha fechada: sem conseguir ler o vinculo nao da para afirmar o papel.
     return negar('Não foi possível verificar suas permissões agora. Tente novamente.', 503);
   }
 
-  const organizationIds = (vinculos || [])
-    .filter(v => String(v.role || '').trim().toUpperCase() === 'ADMIN')
-    .map(v => String(v.organization_id))
+  return {
+    ok: true,
+    chamador: {
+      authUserId,
+      supabaseAdmin,
+      vinculos: (vinculos || []).map(v => ({
+        organization_id: String(v.organization_id),
+        role: String(v.role || '').trim().toUpperCase(),
+      })),
+    },
+  };
+}
+
+/**
+ * Valida o token Bearer e exige que o chamador seja ADMIN em prevsafe_members.
+ * Devolve as organizacoes em que ele e ADMIN — a rota decide o que fazer com elas.
+ */
+export async function exigirAdminDaOrganizacao(req: NextRequest): Promise<ResultadoAutorizacao> {
+  const resultado = await autenticarChamador(req);
+  if (!resultado.ok) return resultado;
+  const { authUserId, supabaseAdmin, vinculos } = resultado.chamador;
+
+  const organizationIds = vinculos
+    .filter(v => v.role === 'ADMIN')
+    .map(v => v.organization_id)
     .filter(id => id.length > 0);
 
   if (organizationIds.length === 0) {
@@ -104,6 +145,50 @@ export async function exigirAdminDaOrganizacao(req: NextRequest): Promise<Result
   }
 
   return { ok: true, authUserId, organizationIds, supabaseAdmin };
+}
+
+export interface EquipeAutorizada {
+  ok: true;
+  authUserId: string;
+  /** Organizacoes em que o chamador e membro da equipe (papel nao-cliente). */
+  organizationIds: string[];
+  /** Papeis de equipe do chamador, sem repeticao. */
+  papeis: string[];
+  supabaseAdmin: SupabaseClient;
+}
+
+export type ResultadoAutorizacaoEquipe = EquipeAutorizada | AdminNegado;
+
+/**
+ * Exige sessao valida e papel de EQUIPE (conhecido e nao-cliente) em
+ * prevsafe_members. E a trava das rotas que consomem recurso pago ou geram
+ * texto tecnico -- /api/gemini era publica: qualquer um na internet fazia
+ * POST, consumia a chave do modelo e recebia um parecer-modelo.
+ *
+ * Papel desconhecido nao conta como equipe aqui (diferente da RLS de
+ * leitura, que o trata como equipe sem saude): quem gasta a chave precisa
+ * de um papel que o sistema reconhece.
+ */
+export async function exigirMembroDaEquipe(req: NextRequest): Promise<ResultadoAutorizacaoEquipe> {
+  const resultado = await autenticarChamador(req);
+  if (!resultado.ok) return resultado;
+  const { authUserId, supabaseAdmin, vinculos } = resultado.chamador;
+
+  const daEquipe = vinculos.filter(
+    v => (PAPEIS_DO_VINCULO as readonly string[]).includes(v.role) && !ehPapelDeCliente(v.role)
+  );
+
+  if (daEquipe.length === 0) {
+    return negar('Esta ação é restrita à equipe da consultoria.', 403);
+  }
+
+  return {
+    ok: true,
+    authUserId,
+    organizationIds: [...new Set(daEquipe.map(v => v.organization_id).filter(id => id.length > 0))],
+    papeis: [...new Set(daEquipe.map(v => v.role))],
+    supabaseAdmin,
+  };
 }
 
 /**
@@ -127,14 +212,6 @@ export function organizacaoUnica(auth: AdminAutorizado): { organizationId: strin
   }
   return { organizationId: auth.organizationIds[0] };
 }
-
-/**
- * Papeis que a rota aceita gravar em prevsafe_members. A mesma lista da
- * restricao prevsafe_members_papel_conhecido (migracao 20261005120000).
- */
-export const PAPEIS_DO_VINCULO = [
-  'ADMIN', 'GESTOR', 'COMERCIAL', 'TÉCNICO', 'FINANCEIRO', 'SAUDE', 'CLIENTE_ADMIN', 'CLIENTE_USER',
-] as const;
 
 export type ConferenciaDoVinculo =
   | { ok: true; role: string; clientId: string | null }

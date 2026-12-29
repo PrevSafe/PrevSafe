@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { usePrevSafe } from '@/context/PrevSafeContext';
+import { getSupabaseClient } from '@/lib/supabase';
 import { 
   Sparkles, 
   Send, 
@@ -28,6 +29,10 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
 
   const [isLoading, setIsLoading] = useState(false);
   const [aiResponse, setAiResponse] = useState<string | null>(null);
+  // Origem declarada pela rota (modelo usado). Sem origem, nao ha rotulo de
+  // parecer: erro e erro, nao texto tecnico.
+  const [origem, setOrigem] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   if (!isOpen) return null;
@@ -35,15 +40,32 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
   const handleGenerate = async () => {
     setIsLoading(true);
     setAiResponse(null);
+    setOrigem(null);
+    setErro(null);
 
     try {
       let actionType = 'analyze_cnae';
       if (activeAction === 'DRAFT_PROPOSAL') actionType = 'draft_proposal';
       if (activeAction === 'REVIEW_FIELD') actionType = 'review_field_notes';
 
+      // A rota exige sessao e papel de equipe: o token vai no cabecalho, o
+      // mesmo padrao das rotas administrativas.
+      const supabase = getSupabaseClient();
+      const { data: sessao } = supabase
+        ? await supabase.auth.getSession()
+        : { data: { session: null } };
+      const token = sessao.session?.access_token;
+      if (!token) {
+        setErro('Sua sessão expirou. Entre novamente para usar a IA.');
+        return;
+      }
+
       const res = await fetch('/api/gemini', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           action: actionType,
           cnae: cnaeInput,
@@ -54,10 +76,23 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
         })
       });
 
-      const data = await res.json();
-      setAiResponse(data.text || 'Análise concluída com base nas Normas Regulamentadoras.');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.text) {
+        // Erro honesto: sem chave, sem permissao ou com falha do modelo,
+        // nenhum parecer e exibido. Antes, ate erro de rede virava um
+        // "parecer" fixo com Grau de Risco 3 e audiometria para qualquer
+        // empresa.
+        setErro(
+          data?.message ||
+            'Não foi possível gerar o texto com a IA agora. Nenhum parecer foi gerado; tente novamente.'
+        );
+        return;
+      }
+
+      setAiResponse(data.text);
+      setOrigem(data.modelo ? `Gerado por IA (${data.modelo})` : 'Gerado por IA');
     } catch (err) {
-      setAiResponse('Parecer Técnico PrevSafe:\n- Atividade com Grau de Risco 3.\n- Obrigatória a emissão de PGR (NR-01) e PCMSO (NR-07) com exames audiométricos para o evento S-2220 do eSocial.');
+      setErro('Falha de conexão ao chamar a IA. Nenhum parecer foi gerado; verifique a rede e tente novamente.');
     } finally {
       setIsLoading(false);
     }
@@ -91,7 +126,7 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
         {/* Action Selector */}
         <div className="grid grid-cols-3 gap-2.5 mb-4">
           <button
-            onClick={() => { setActiveAction('ANALYZE_CNAE'); setAiResponse(null); }}
+            onClick={() => { setActiveAction('ANALYZE_CNAE'); setAiResponse(null); setErro(null); setOrigem(null); }}
             className={`p-3 rounded-2xl text-xs font-bold border transition text-left ${
               activeAction === 'ANALYZE_CNAE' 
                 ? 'bg-marca-suave text-marca-escura border-marca-borda ring-1 ring-marca-escura' 
@@ -103,7 +138,7 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
           </button>
 
           <button
-            onClick={() => { setActiveAction('DRAFT_PROPOSAL'); setAiResponse(null); }}
+            onClick={() => { setActiveAction('DRAFT_PROPOSAL'); setAiResponse(null); setErro(null); setOrigem(null); }}
             className={`p-3 rounded-2xl text-xs font-bold border transition text-left ${
               activeAction === 'DRAFT_PROPOSAL' 
                 ? 'bg-marca-suave text-marca-escura border-marca-borda ring-1 ring-marca-escura' 
@@ -115,7 +150,7 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
           </button>
 
           <button
-            onClick={() => { setActiveAction('REVIEW_FIELD'); setAiResponse(null); }}
+            onClick={() => { setActiveAction('REVIEW_FIELD'); setAiResponse(null); setErro(null); setOrigem(null); }}
             className={`p-3 rounded-2xl text-xs font-bold border transition text-left ${
               activeAction === 'REVIEW_FIELD' 
                 ? 'bg-marca-suave text-marca-escura border-marca-borda ring-1 ring-marca-escura' 
@@ -192,12 +227,19 @@ export const AICopilotModal: React.FC<{ isOpen: boolean; onClose: () => void }> 
           )}
         </button>
 
+        {/* Erro: nenhum texto tecnico acompanha */}
+        {erro && (
+          <div role="alert" className="mt-4 p-4 bg-rose-500/10 rounded-2xl border border-rose-500/30 text-xs text-rose-700">
+            {erro}
+          </div>
+        )}
+
         {/* Result Area */}
         {aiResponse && (
           <div className="mt-4 p-4 bg-fundo rounded-2xl border border-borda text-xs space-y-3 font-sans relative">
             <div className="flex items-center justify-between border-b border-borda pb-2">
               <span className="font-mono text-[11px] text-marca-escura font-bold uppercase tracking-wider">
-                Parecer Técnico Gerado
+                {origem || 'Texto gerado por IA'} — minuta, revisar antes de usar
               </span>
               <button
                 onClick={handleCopy}

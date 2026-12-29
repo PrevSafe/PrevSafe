@@ -17,8 +17,6 @@ import {
   DollarSign,
   TrendingUp,
   TrendingDown,
-  ArrowUpRight,
-  ArrowDownRight,
   Clock,
   CheckCircle2,
   AlertTriangle,
@@ -41,7 +39,6 @@ import {
   BarChart3,
   Layers,
   Sparkles,
-  QrCode,
   FileSignature,
   Briefcase,
   Activity,
@@ -96,7 +93,6 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
     generateDueSoonFinancialAlerts,
     sendFinancialReminder,
     generateReceivableFromContract,
-    generateReceivableFromServiceOrder,
     contracts = [], 
     serviceOrders = [], 
     clients = [], 
@@ -204,37 +200,60 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
     return list.sort((a, b) => new Date(b.due_date).getTime() - new Date(a.due_date).getTime());
   }, [transactions, activeTab, statusFilter, categoryFilter, searchTerm]);
 
-  // Cash flow chart data (Daily / Monthly Projection)
+  // Grafico de caixa realizado: ultimos 6 meses do calendario, somando
+  // apenas titulos baixados (PAID) pela data de pagamento. Sem historico
+  // fixo, sem projecao por multiplicador e sem saldo de abertura.
   const cashFlowTimelineData = useMemo(() => {
-    return [
-      { mes: 'Mai/26', entradas: 32400, saidas: 18200, saldo: 42100 },
-      { mes: 'Jun/26', entradas: 36800, saidas: 19500, saldo: 46200 },
-      { mes: 'Jul/26', entradas: 41200, saidas: 21400, saldo: 48500 },
-      { 
-        mes: 'Ago/26 (Atual)', 
-        entradas: cashFlowSummary.total_receivable_month, 
-        saidas: cashFlowSummary.total_payable_month, 
-        saldo: cashFlowSummary.current_balance 
-      },
-      { 
-        mes: 'Set/26 (Proj.)', 
-        entradas: cashFlowSummary.total_receivable_month * 1.08, 
-        saidas: cashFlowSummary.total_payable_month * 1.02, 
-        saldo: cashFlowSummary.projected_balance_30d 
-      },
-      { 
-        mes: 'Out/26 (Proj.)', 
-        entradas: cashFlowSummary.total_receivable_month * 1.15, 
-        saidas: cashFlowSummary.total_payable_month * 1.05, 
-        saldo: cashFlowSummary.projected_balance_60d 
-      },
-    ];
-  }, [cashFlowSummary]);
+    const hoje = new Date();
+    const meses: { chave: string; mes: string; entradas: number; saidas: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+      const chave = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const rotulo = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+      meses.push({ chave, mes: `${rotulo}/${String(d.getFullYear()).slice(-2)}`, entradas: 0, saidas: 0 });
+    }
+    transactions.forEach(tx => {
+      if (tx.status !== 'PAID' || !tx.payment_date) return;
+      const alvo = meses.find(m => m.chave === tx.payment_date!.slice(0, 7));
+      if (!alvo) return;
+      if (tx.type === 'RECEIVABLE') alvo.entradas += tx.final_amount;
+      else if (tx.type === 'PAYABLE') alvo.saidas += tx.final_amount;
+    });
+    return meses;
+  }, [transactions]);
+
+  const semCaixaRealizado = cashFlowTimelineData.every(m => m.entradas === 0 && m.saidas === 0);
+
+  // Resumo de caixa do mes (substitui o DRE por percentuais): titulos
+  // baixados com data de pagamento no mes corrente, agrupados pela
+  // categoria real do titulo. Nao e demonstrativo contabil.
+  const resumoCaixaMes = useMemo(() => {
+    const hoje = new Date();
+    const chaveMes = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    const rotuloMes = hoje.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    const entradasPorCategoria: Record<string, number> = {};
+    const saidasPorCategoria: Record<string, number> = {};
+    transactions.forEach(tx => {
+      if (tx.status !== 'PAID' || !tx.payment_date || tx.payment_date.slice(0, 7) !== chaveMes) return;
+      const mapa = tx.type === 'RECEIVABLE' ? entradasPorCategoria : saidasPorCategoria;
+      mapa[tx.category_name] = (mapa[tx.category_name] || 0) + tx.final_amount;
+    });
+    const paraLista = (mapa: Record<string, number>) =>
+      Object.entries(mapa).map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor);
+    const entradas = paraLista(entradasPorCategoria);
+    const saidas = paraLista(saidasPorCategoria);
+    const totalEntradas = entradas.reduce((s, i) => s + i.valor, 0);
+    const totalSaidas = saidas.reduce((s, i) => s + i.valor, 0);
+    return { rotuloMes, entradas, saidas, totalEntradas, totalSaidas, resultado: totalEntradas - totalSaidas };
+  }, [transactions]);
+
+  const contratosAtivos = useMemo(() => contracts.filter(c => c.status === 'ACTIVE'), [contracts]);
+  const ordensConcluidas = useMemo(() => serviceOrders.filter(os => os.status === 'COMPLETED'), [serviceOrders]);
 
   // Category Distribution Data
   const revenueByCategoryData = useMemo(() => {
     const map: Record<string, number> = {};
-    receivables.forEach(r => {
+    receivables.filter(r => r.status !== 'CANCELLED').forEach(r => {
       map[r.category_name] = (map[r.category_name] || 0) + r.final_amount;
     });
     const colors = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#06b6d4', '#ec4899'];
@@ -247,7 +266,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
 
   const expenseByCategoryData = useMemo(() => {
     const map: Record<string, number> = {};
-    payables.forEach(p => {
+    payables.filter(p => p.status !== 'CANCELLED').forEach(p => {
       map[p.category_name] = (map[p.category_name] || 0) + p.final_amount;
     });
     const colors = ['#ef4444', '#f97316', '#eab308', '#6366f1', '#14b8a6', '#a855f7'];
@@ -369,6 +388,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
   };
 
   const copyPixToClipboard = (text: string) => {
+    if (!text.trim()) return;
     navigator.clipboard.writeText(text);
     setCopiedPix(true);
     setTimeout(() => setCopiedPix(false), 2500);
@@ -413,7 +433,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
         {/* Saldo Atual */}
         <div className="bg-superficie p-3.5 rounded-xl border border-borda relative overflow-hidden group hover:border-marca-escura transition">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Saldo em Caixa</span>
+            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Recebido − Pago (no sistema)</span>
             <div className="w-6 h-6 rounded-lg bg-marca-suave border border-marca-borda flex items-center justify-center">
               <DollarSign className="w-3.5 h-3.5 text-marca-escura" />
             </div>
@@ -422,11 +442,8 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             <div className="text-lg font-bold text-marca-escura tracking-tight">
               {formatCurrency(cashFlowSummary.current_balance)}
             </div>
-            <div className="mt-0.5 flex items-center space-x-1 text-[11px] text-tinta-2">
-              <span className="text-marca-escura font-semibold flex items-center">
-                <ArrowUpRight className="w-3 h-3" /> +14.2%
-              </span>
-              <span>vs. ant.</span>
+            <div className="mt-0.5 text-[11px] text-tinta-2">
+              Sem saldo de abertura cadastrado — não é o saldo da conta.
             </div>
           </div>
         </div>
@@ -473,7 +490,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
           className="bg-superficie p-3.5 rounded-xl border border-borda hover:border-marca-escura transition cursor-pointer group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Conciliação</span>
+            <span className="text-[11px] font-semibold text-tinta-2 uppercase tracking-wider">Conferência manual</span>
             <div className="w-6 h-6 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center">
               <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
             </div>
@@ -481,10 +498,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
           <div className="mt-1.5">
             <div className="text-lg font-bold text-teal-700 tracking-tight flex items-center space-x-1.5">
               <span>{cashFlowSummary.reconciled_count || 0}</span>
-              <span className="text-xs text-tinta-2 font-normal">/ {transactions.length} auditados</span>
+              <span className="text-xs text-tinta-2 font-normal">/ {transactions.length} títulos</span>
             </div>
             <div className="mt-0.5 text-[11px] text-amber-700 truncate">
-              {cashFlowSummary.pending_reconciliation_count || 0} pendentes de extrato
+              {cashFlowSummary.pending_reconciliation_count || 0} pendentes de conferência
             </div>
           </div>
         </div>
@@ -581,7 +598,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            <span>Conciliação Bancária ({cashFlowSummary.pending_reconciliation_count || 0} pendentes)</span>
+            <span>Conferência manual ({cashFlowSummary.pending_reconciliation_count || 0} pendentes)</span>
           </button>
 
           <button
@@ -605,7 +622,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             }`}
           >
             <PieChartIcon className="w-4 h-4" />
-            <span>DRE Gerencial SST</span>
+            <span>Resumo de caixa do mês</span>
           </button>
 
           <button
@@ -660,10 +677,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
               <div>
                 <h3 className="text-base font-bold text-tinta flex items-center space-x-2">
                   <BarChart3 className="w-4 h-4 text-marca-escura" />
-                  <span>Evolução do Fluxo de Caixa (Realizado vs. Projetado)</span>
+                  <span>Caixa realizado — últimos 6 meses</span>
                 </h3>
                 <p className="text-xs text-tinta-2">
-                  Histórico de entradas/saídas e projeção de liquidez para os próximos períodos de SST.
+                  Entradas e saídas dos títulos baixados, pela data de pagamento. Meses sem baixa aparecem zerados; não há projeção.
                 </p>
               </div>
 
@@ -676,13 +693,14 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                   <div className="w-3 h-3 rounded-sm bg-rose-500" />
                   <span className="text-tinta">Saídas (Custos/Despesas)</span>
                 </div>
-                <div className="flex items-center space-x-1.5">
-                  <div className="w-3 h-3 rounded-sm bg-teal-400" />
-                  <span className="text-tinta">Saldo Caixa</span>
-                </div>
               </div>
             </div>
 
+            {semCaixaRealizado ? (
+              <div className="h-[280px] w-full flex items-center justify-center text-center text-xs text-tinta-2 px-6">
+                Sem títulos baixados nos últimos 6 meses. Quando houver recebimento ou pagamento baixado com data, ele aparece aqui.
+              </div>
+            ) : (
             <div className="h-[280px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={cashFlowTimelineData}>
@@ -712,6 +730,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                 </AreaChart>
               </ResponsiveContainer>
             </div>
+            )}
           </div>
 
           {/* Breakdown Charts Grid */}
@@ -720,10 +739,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             <div className="bg-superficie p-5 rounded-2xl border border-borda">
               <h4 className="text-sm font-bold text-tinta mb-1 flex items-center space-x-2">
                 <TrendingUp className="w-4 h-4 text-marca-escura" />
-                <span>Origem das Receitas por Serviço SST</span>
+                <span>Títulos a receber por categoria</span>
               </h4>
               <p className="text-xs text-tinta-2 mb-4">
-                Composição do faturamento entre programas regulatórios, exames e mensalidades.
+                Soma dos títulos lançados (todos os períodos, exceto cancelados) — não é faturamento do mês.
               </p>
 
               <div className="h-[220px] w-full">
@@ -750,6 +769,9 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                 </ResponsiveContainer>
               </div>
 
+              {revenueByCategoryData.length === 0 && (
+                <p className="text-xs text-tinta-2">Sem títulos a receber lançados.</p>
+              )}
               <div className="grid grid-cols-2 gap-2 mt-2">
                 {revenueByCategoryData.map((item, idx) => (
                   <div key={idx} className="flex items-center space-x-2 text-[11px]">
@@ -765,10 +787,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             <div className="bg-superficie p-5 rounded-2xl border border-borda">
               <h4 className="text-sm font-bold text-tinta mb-1 flex items-center space-x-2">
                 <TrendingDown className="w-4 h-4 text-rose-700" />
-                <span>Distribuição de Custos Operacionais & Despesas</span>
+                <span>Títulos a pagar por categoria</span>
               </h4>
               <p className="text-xs text-tinta-2 mb-4">
-                Honorários médicos, clínicas credenciadas, metrologia RBC e infraestrutura.
+                Soma dos títulos lançados (todos os períodos, exceto cancelados).
               </p>
 
               <div className="h-[220px] w-full">
@@ -795,6 +817,9 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                 </ResponsiveContainer>
               </div>
 
+              {expenseByCategoryData.length === 0 && (
+                <p className="text-xs text-tinta-2">Sem títulos a pagar lançados.</p>
+              )}
               <div className="grid grid-cols-2 gap-2 mt-2">
                 {expenseByCategoryData.map((item, idx) => (
                   <div key={idx} className="flex items-center space-x-2 text-[11px]">
@@ -837,14 +862,14 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
 
             <div className="p-4 rounded-xl bg-superficie border border-borda hover:border-teal-500/50 transition cursor-pointer" onClick={() => setActiveTab('dre')}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-tinta">Margem de Lucro SST</span>
+                <span className="text-xs font-bold text-tinta">Resumo de caixa do mês</span>
                 <ChevronRight className="w-4 h-4 text-teal-700" />
               </div>
               <p className="text-xs text-tinta-2">
-                DRE Gerencial detalhado com apuração de margem por contrato.
+                Recebido e pago no mês, por categoria dos títulos baixados.
               </p>
               <div className="mt-3 text-sm font-bold text-teal-700">
-                Margem Operacional ~48.5%
+                {formatCurrency(resumoCaixaMes.resultado)} no mês (recebido − pago)
               </div>
             </div>
           </div>
@@ -884,7 +909,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                 <thead>
                   <tr className="border-b border-borda bg-fundo text-[11px] font-bold text-tinta-2 uppercase tracking-wider">
                     <th className="py-3.5 px-4">Status / Baixa</th>
-                    <th className="py-3.5 px-4">Conciliação</th>
+                    <th className="py-3.5 px-4">Conferência manual</th>
                     <th className="py-3.5 px-4">Título / Descrição</th>
                     <th className="py-3.5 px-4">{activeTab === 'receivables' ? 'Cliente' : 'Fornecedor / Credenciado'}</th>
                     <th className="py-3.5 px-4">Categoria SST</th>
@@ -938,15 +963,16 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                               <button
                                 onClick={() => {
                                   if (!isPaid) {
-                                    markTransactionAsPaidOrReceived(tx.id, { auto_reconcile: true });
-                                    showNotification(`✅ Título "${tx.title}" marcado como ${tx.type === 'RECEIVABLE' ? 'RECEBIDO' : 'PAGO'} e conciliado!`);
+                                    markTransactionAsPaidOrReceived(tx.id, { auto_reconcile: false });
+                                    showNotification(`✅ Título "${tx.title}" marcado como ${tx.type === 'RECEIVABLE' ? 'RECEBIDO' : 'PAGO'}. A conferência manual continua pendente.`);
                                   } else {
                                     updateTransaction(tx.id, {
                                       status: 'PENDING',
                                       payment_date: undefined,
                                       reconciliation_status: 'PENDING_RECONCILIATION',
                                       reconciled_at: undefined,
-                                      reconciled_by: undefined
+                                      reconciled_by: undefined,
+                                      reconciliation_ref: undefined
                                     });
                                     showNotification(`↩️ Título "${tx.title}" reaberto como PENDENTE.`);
                                   }
@@ -966,17 +992,17 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                               <button
                                 onClick={() => setSelectedTxForReconciliation(tx)}
                                 className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-teal-500/10 text-teal-800 border border-teal-500/30 hover:bg-teal-500/20 transition"
-                                title="Conciliado com extrato. Clique para ver detalhes"
+                                title="Conferência manual registrada. Clique para ver detalhes"
                               >
                                 <CheckCheck className="w-3 h-3 text-teal-700" />
-                                <span>Conciliado</span>
+                                <span>Conferido manualmente</span>
                               </button>
                             )}
                             {reconStatus === 'PENDING_RECONCILIATION' && (
                               <button
                                 onClick={() => setSelectedTxForReconciliation(tx)}
                                 className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/10 text-amber-800 border border-amber-500/30 hover:bg-amber-500/20 transition"
-                                title="Pendente de conciliação bancária. Clique para conciliar"
+                                title="Pendente de conferência manual. Clique para registrar"
                               >
                                 <Clock className="w-3 h-3 text-amber-700" />
                                 <span>Pendente</span>
@@ -986,7 +1012,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                               <button
                                 onClick={() => setSelectedTxForReconciliation(tx)}
                                 className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-500/10 text-rose-800 border border-rose-500/30 hover:bg-rose-500/20 transition"
-                                title="Divergência de valor identificada no extrato"
+                                title="Divergência registrada na conferência manual"
                               >
                                 <AlertTriangle className="w-3 h-3 text-rose-700" />
                                 <span>Divergência</span>
@@ -997,12 +1023,12 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                                 onClick={() => setSelectedTxForReconciliation(tx)}
                                 className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-superficie-2 text-tinta-2 border border-borda hover:bg-superficie-3 transition"
                               >
-                                <span>Não conciliado</span>
+                                <span>Não conferido</span>
                               </button>
                             )}
-                            {tx.reconciled_at && (
+                            {tx.reconciliation_ref && (
                               <div className="text-[11px] text-tinta-2 font-mono mt-0.5">
-                                Ref: {tx.reconciliation_ref || 'OK'}
+                                Ref. informada: {tx.reconciliation_ref}
                               </div>
                             )}
                           </td>
@@ -1089,7 +1115,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                               <button
                                 onClick={() => setSelectedTxForReconciliation(tx)}
                                 className="p-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 transition"
-                                title="Conciliar com Extrato Bancário"
+                                title="Registrar conferência manual"
                               >
                                 <ShieldCheck className="w-3.5 h-3.5" />
                               </button>
@@ -1151,15 +1177,15 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
           onOpenReconcileModal={(tx) => setSelectedTxForReconciliation(tx)}
           onQuickReconcile={(id) => {
             reconcileTransaction(id);
-            showNotification('✅ Título conciliado com sucesso com extrato bancário!');
+            showNotification('✅ Conferência manual registrada. O status de pagamento do título não foi alterado.');
           }}
           onBatchReconcile={(ids) => {
             const count = batchReconcileTransactions(ids);
-            showNotification(`🚀 ${count} títulos conciliados em lote com sucesso!`);
+            showNotification(`✅ Conferência manual registrada para ${count} título(s). Nenhum título foi baixado por isso.`);
           }}
           onUnreconcile={(id, reason) => {
             unreconcileTransaction(id, reason);
-            showNotification('↩️ Conciliação estornada.');
+            showNotification('↩️ Conferência manual estornada.');
           }}
         />
       )}
@@ -1177,162 +1203,67 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
           onOpenReminderModal={(tx) => setSelectedTxForReminder(tx)}
           onOpenSettlementModal={(tx) => handleOpenSettlement(tx)}
           onMarkAsPaidOrReceived={(id) => {
-            markTransactionAsPaidOrReceived(id, { auto_reconcile: true });
-            showNotification('💰 Título liquidado e conciliado com sucesso!');
+            markTransactionAsPaidOrReceived(id, { auto_reconcile: false });
+            showNotification('💰 Título liquidado. A conferência manual continua pendente.');
           }}
         />
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 4: DRE GERENCIAL DE SST */}
+      {/* TAB 4: RESUMO DE CAIXA DO MES (substitui o DRE por percentuais) */}
       {/* ========================================================================= */}
       {activeTab === 'dre' && (
         <div className="space-y-6">
           <div className="bg-superficie p-6 rounded-2xl border border-borda">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-4 border-b border-borda">
-              <div>
-                <h3 className="text-lg font-bold text-tinta flex items-center space-x-2">
-                  <PieChartIcon className="w-5 h-5 text-teal-700" />
-                  <span>Demonstrativo do Resultado do Exercício (DRE Gerencial SST)</span>
-                </h3>
-                <p className="text-xs text-tinta-2">
-                  Visão contábil e de rentabilidade para consultoria de Segurança e Medicina do Trabalho.
-                </p>
+            <div className="mb-6 pb-4 border-b border-borda">
+              <h3 className="text-lg font-bold text-tinta flex items-center space-x-2">
+                <PieChartIcon className="w-5 h-5 text-teal-700" />
+                <span>Resumo de caixa por categoria — {resumoCaixaMes.rotuloMes}</span>
+              </h3>
+              <p className="text-xs text-tinta-2 mt-1">
+                Só títulos baixados com data de pagamento neste mês, agrupados pela categoria do título.
+                Não é DRE nem demonstrativo contábil: não apura imposto, margem nem lucro.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs sm:text-sm">
+              <div className="space-y-2">
+                <div className="p-3.5 rounded-xl bg-superficie-2 border border-borda flex items-center justify-between font-bold text-tinta">
+                  <span>Recebido no mês</span>
+                  <span className="font-mono text-marca-escura text-base">{formatCurrency(resumoCaixaMes.totalEntradas)}</span>
+                </div>
+                {resumoCaixaMes.entradas.length === 0 ? (
+                  <p className="text-xs text-tinta-2 px-1">Nenhum recebimento baixado neste mês.</p>
+                ) : resumoCaixaMes.entradas.map(item => (
+                  <div key={item.nome} className="flex justify-between px-3 py-1.5 text-xs text-tinta-2">
+                    <span>• {item.nome}:</span>
+                    <span className="text-tinta font-mono">{formatCurrency(item.valor)}</span>
+                  </div>
+                ))}
               </div>
 
-              <div className="flex items-center space-x-2">
-                <button 
-                  onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-xl bg-superficie-2 hover:bg-superficie-3 text-tinta text-xs font-semibold flex items-center space-x-1.5 border border-borda transition"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Imprimir DRE</span>
-                </button>
+              <div className="space-y-2">
+                <div className="p-3.5 rounded-xl bg-superficie-2 border border-borda flex items-center justify-between font-bold text-tinta">
+                  <span>Pago no mês</span>
+                  <span className="font-mono text-rose-700 text-base">{formatCurrency(resumoCaixaMes.totalSaidas)}</span>
+                </div>
+                {resumoCaixaMes.saidas.length === 0 ? (
+                  <p className="text-xs text-tinta-2 px-1">Nenhum pagamento baixado neste mês.</p>
+                ) : resumoCaixaMes.saidas.map(item => (
+                  <div key={item.nome} className="flex justify-between px-3 py-1.5 text-xs text-tinta-2">
+                    <span>• {item.nome}:</span>
+                    <span className="text-tinta font-mono">{formatCurrency(item.valor)}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* DRE Structured Table */}
-            <div className="space-y-3 font-sans text-xs sm:text-sm">
-              {/* (+) Receita Bruta */}
-              <div className="p-3.5 rounded-xl bg-superficie-2 border border-borda flex items-center justify-between font-bold text-tinta">
-                <div className="flex items-center space-x-2">
-                  <span className="text-marca-escura font-mono">(+)</span>
-                  <span>RECEITA OPERACIONAL BRUTA DE SST</span>
-                </div>
-                <span className="font-mono text-marca-escura text-base">{formatCurrency(cashFlowSummary.total_receivable_month * 1.05)}</span>
+            <div className="mt-6 bg-superficie p-4 rounded-xl border border-borda flex items-center justify-between font-bold text-tinta">
+              <div>
+                <div className="text-sm font-bold text-marca-escura">Resultado de caixa do mês (recebido − pago)</div>
+                <span className="text-[11px] text-tinta-2 font-normal">Diferença entre baixas do mês; sem saldo de abertura, não é saldo em conta nem lucro.</span>
               </div>
-
-              <div className="pl-6 pr-4 space-y-1.5 text-xs text-tinta-2 border-l-2 border-marca-escura my-2">
-                <div className="flex justify-between">
-                  <span>• Mensalidades de Gestão SST & eSocial (MRR):</span>
-                  <span className="text-tinta font-mono">{formatCurrency(cashFlowSummary.total_receivable_month * 0.45)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>• Elaboração e Renovação de Programas (PGR / PCMSO / AET):</span>
-                  <span className="text-tinta font-mono">{formatCurrency(cashFlowSummary.total_receivable_month * 0.30)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>• Laudos Técnicos Ambientais (LTCAT / Insalubridade / Periculosidade):</span>
-                  <span className="text-tinta font-mono">{formatCurrency(cashFlowSummary.total_receivable_month * 0.15)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>• Treinamentos Normativos (NR-35, NR-33, NR-10, CIPA):</span>
-                  <span className="text-tinta font-mono">{formatCurrency(cashFlowSummary.total_receivable_month * 0.10)}</span>
-                </div>
-              </div>
-
-              {/* (-) Deduções */}
-              <div className="p-3 rounded-xl bg-superficie border border-borda flex items-center justify-between text-tinta font-semibold">
-                <div className="flex items-center space-x-2">
-                  <span className="text-rose-700 font-mono">(-)</span>
-                  <span>Deduções da Receita Bruta (Impostos & Descontos Incondicionais)</span>
-                </div>
-                <span className="font-mono text-rose-700">{formatCurrency(cashFlowSummary.total_receivable_month * 0.08)}</span>
-              </div>
-
-              {/* (=) Receita Líquida */}
-              <div className="p-3.5 rounded-xl bg-superficie-2 border border-borda flex items-center justify-between font-bold text-tinta">
-                <div className="flex items-center space-x-2">
-                  <span className="text-teal-700 font-mono">(=)</span>
-                  <span>RECEITA OPERACIONAL LÍQUIDA</span>
-                </div>
-                <span className="font-mono text-teal-700 text-base">{formatCurrency(cashFlowSummary.total_receivable_month * 0.97)}</span>
-              </div>
-
-              {/* (-) Custos Diretos SST */}
-              <div className="p-3 rounded-xl bg-superficie border border-borda flex items-center justify-between text-tinta font-semibold">
-                <div className="flex items-center space-x-2">
-                  <span className="text-rose-700 font-mono">(-)</span>
-                  <span>CUSTOS DIRETOS DOS SERVIÇOS DE SST (CPV)</span>
-                </div>
-                <span className="font-mono text-rose-700">{formatCurrency(cashFlowSummary.total_payable_month * 0.55)}</span>
-              </div>
-
-              <div className="pl-6 pr-4 space-y-1.5 text-xs text-tinta-2 border-l-2 border-rose-500/30 my-2">
-                <div className="flex justify-between">
-                  <span>• Honorários Médicos (Médico Coordenador & Examinadores PCMSO):</span>
-                  <span className="text-tinta font-mono">{formatCurrency(cashFlowSummary.total_payable_month * 0.25)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>• Clínicas Credenciadas & Exames Complementares (Audiometria/Lab):</span>
-                  <span className="text-tinta font-mono">{formatCurrency(cashFlowSummary.total_payable_month * 0.18)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>• Calibração RBC de Aparelhos de Medição (Ruído/Luz/Vibração):</span>
-                  <span className="text-tinta font-mono">{formatCurrency(cashFlowSummary.total_payable_month * 0.08)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>• Honorários de Engenharia e Peritos de Campo:</span>
-                  <span className="text-tinta font-mono">{formatCurrency(cashFlowSummary.total_payable_month * 0.04)}</span>
-                </div>
-              </div>
-
-              {/* (=) Margem de Contribuição */}
-              <div className="p-3.5 rounded-xl bg-superficie-2 border border-borda flex items-center justify-between font-bold text-tinta">
-                <div className="flex items-center space-x-2">
-                  <span className="text-marca-escura font-mono">(=)</span>
-                  <span>MARGEM DE CONTRIBUIÇÃO BRUTA</span>
-                </div>
-                <span className="font-mono text-marca-escura text-base">{formatCurrency(cashFlowSummary.total_receivable_month * 0.97 - cashFlowSummary.total_payable_month * 0.55)}</span>
-              </div>
-
-              {/* (-) Despesas Fixas & Administrativas */}
-              <div className="p-3 rounded-xl bg-superficie border border-borda flex items-center justify-between text-tinta font-semibold">
-                <div className="flex items-center space-x-2">
-                  <span className="text-rose-700 font-mono">(-)</span>
-                  <span>DESPESAS OPERACIONAIS FIXAS & ADMINISTRATIVAS</span>
-                </div>
-                <span className="font-mono text-rose-700">{formatCurrency(cashFlowSummary.total_payable_month * 0.45)}</span>
-              </div>
-
-              <div className="pl-6 pr-4 space-y-1.5 text-xs text-tinta-2 border-l-2 border-amber-500/30 my-2">
-                <div className="flex justify-between">
-                  <span>• Software SaaS, Servidores Nuvem & Assinaturas Digitais eSocial:</span>
-                  <span className="text-tinta font-mono">{formatCurrency(890)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>• Aluguel, Condomínio e Instalações Sede Consultoria:</span>
-                  <span className="text-tinta font-mono">{formatCurrency(4200)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>• Impostos Simples Nacional / ISSQN:</span>
-                  <span className="text-tinta font-mono">{formatCurrency(2940)}</span>
-                </div>
-              </div>
-
-              {/* (=) Lucro Operacional Líquido */}
-              <div className="bg-superficie p-4 rounded-xl border border-borda flex items-center justify-between font-bold text-tinta shadow-sm">
-                <div>
-                  <div className="text-sm font-bold text-marca-escura flex items-center space-x-2">
-                    <CheckCircle2 className="w-4 h-4 text-marca-escura" />
-                    <span>LUCRO LÍQUIDO OPERACIONAL (EBITDA GERENCIAL)</span>
-                  </div>
-                  <span className="text-[11px] text-tinta-2 font-normal">Resultado disponível para reinvestimento ou distribuição</span>
-                </div>
-                <span className="font-mono text-xl text-marca-escura">
-                  {formatCurrency((cashFlowSummary.total_receivable_month * 0.97) - cashFlowSummary.total_payable_month)}
-                </span>
-              </div>
+              <span className="font-mono text-xl text-marca-escura">{formatCurrency(resumoCaixaMes.resultado)}</span>
             </div>
           </div>
         </div>
@@ -1349,10 +1280,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
               <div>
                 <h3 className="text-base font-bold text-tinta flex items-center space-x-2">
                   <FileSignature className="w-4 h-4 text-teal-700" />
-                  <span>Contratos Ativos & Recorrência (MRR)</span>
+                  <span>Contratos ativos</span>
                 </h3>
                 <p className="text-xs text-tinta-2">
-                  Dispare faturamentos mensais com 1 clique para gerar boletos e títulos a receber.
+                  Lança em Contas a Receber as parcelas do plano de pagamento que ainda faltam. Nenhum boleto é gerado.
                 </p>
               </div>
 
@@ -1361,12 +1292,15 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                 className="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition active:scale-95 touch-manipulation"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Gerar Faturamento do Mês</span>
+                <span>Lançar parcelas que faltam</span>
               </button>
             </div>
 
+            {contratosAtivos.length === 0 && (
+              <p className="text-xs text-tinta-2">Nenhum contrato ativo.</p>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {contracts.map(contract => {
+              {contratosAtivos.map(contract => {
                 const clientObj = clients.find(c => c.id === contract.client_id);
                 const clientName = clientObj?.trade_name || clientObj?.legal_name || 'Cliente PrevSafe';
                 return (
@@ -1417,18 +1351,22 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
               <div>
                 <h3 className="text-base font-bold text-tinta flex items-center space-x-2">
                   <Briefcase className="w-4 h-4 text-marca-escura" />
-                  <span>Ordens de Serviço Concluídas (Prontas para Faturamento)</span>
+                  <span>Ordens de serviço concluídas</span>
                 </h3>
                 <p className="text-xs text-tinta-2">
-                  Converta serviços entregues e laudos homologados em cobranças imediatas.
+                  A OS não tem valor cadastrado, então o faturamento direto está desarmado: nenhum título é criado a partir daqui.
                 </p>
               </div>
             </div>
 
+            {ordensConcluidas.length === 0 && (
+              <p className="text-xs text-tinta-2">Nenhuma ordem de serviço concluída.</p>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {serviceOrders.map(os => {
+              {ordensConcluidas.map(os => {
                 const clientObj = clients.find(c => c.id === os.client_id);
                 const clientName = clientObj?.trade_name || clientObj?.legal_name || 'Cliente PrevSafe';
+                const jaTemTitulo = transactions.some(tx => tx.service_order_id === os.id && tx.status !== 'CANCELLED');
                 return (
                   <div key={os.id} className="p-4 rounded-xl bg-superficie border border-borda hover:border-marca-escura transition flex flex-col justify-between">
                     <div>
@@ -1449,18 +1387,23 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
 
                     <div className="mt-4 pt-3 border-t border-borda flex items-center justify-between">
                       <div>
-                        <span className="text-[11px] text-tinta-2 uppercase font-semibold">Serviço Técnico</span>
-                        <div className="font-bold text-sm text-marca-escura font-mono">
-                          {formatCurrency(3500)}
+                        <span className="text-[11px] text-tinta-2 uppercase font-semibold">Valor do serviço</span>
+                        <div className="font-bold text-sm text-tinta-2">
+                          valor não informado
                         </div>
+                        {jaTemTitulo && (
+                          <div className="text-[11px] text-tinta-2 mt-0.5">Já existe título vinculado a esta OS.</div>
+                        )}
                       </div>
 
+                      {/* Fase 0: desarmado. A OS nao tem campo de valor; criar
+                          titulo aqui exigiria inventar preco (era R$ 2.500 no
+                          contexto, exibindo R$ 3.500). O clique so explica. */}
                       <button
-                        onClick={() => {
-                          const tx = generateReceivableFromServiceOrder(os.id);
-                          if (tx) showNotification(`Recebível gerado com sucesso a partir da OS ${os.os_number}!`);
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-marca-suave hover:bg-marca-borda text-marca-escura text-xs font-semibold transition"
+                        onClick={() => showNotification(jaTemTitulo
+                          ? `A OS ${os.os_number} já tem título em Contas a Receber; nenhum novo título foi criado.`
+                          : `A OS ${os.os_number} não tem valor cadastrado, então nenhum título foi criado. Lance a receita em "Nova receita" com o valor conferido.`)}
+                        className="px-2.5 py-1.5 rounded-lg bg-superficie-2 hover:bg-superficie-3 text-tinta text-xs font-semibold border border-borda transition"
                       >
                         Faturar OS
                       </button>
@@ -1753,10 +1696,10 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
               </div>
 
               <div>
-                <label className="block text-tinta font-medium mb-1">Notas de Conciliação / Autenticação</label>
+                <label className="block text-tinta font-medium mb-1">Notas da baixa</label>
                 <input
                   type="text"
-                  placeholder="Ex: Comprovante TED Itaú Autenticação 988412..."
+                  placeholder="Ex.: autenticação do comprovante, se houver"
                   value={settlementNotes}
                   onChange={(e) => setSettlementNotes(e.target.value)}
                   className="w-full bg-fundo border border-borda rounded-xl px-3 py-2 text-tinta placeholder-tinta-3 focus:outline-none focus:border-marca-escura"
@@ -1801,7 +1744,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
             <div className="p-4 border-b border-borda bg-fundo flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <ShieldCheck className="w-5 h-5 text-marca-escura" />
-                <span className="text-sm font-bold text-tinta">Comprovante / Recibo de Prestação de Serviços SST</span>
+                <span className="text-sm font-bold text-tinta">{selectedTxForReceipt.status === 'PAID' ? 'Recibo (título baixado)' : 'Cobrança (título ainda não baixado)'}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <button
@@ -1827,7 +1770,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                   <div className="text-tinta-2 text-[11px]">{[organization.email, organization.phone].filter(Boolean).join(' • ')}</div>
                 </div>
                 <div className="text-right font-mono">
-                  <div className="text-xs font-bold text-marca-escura">{selectedTxForReceipt.document_number || 'FAT-2026-0091'}</div>
+                  <div className="text-xs font-bold text-marca-escura">{selectedTxForReceipt.document_number || 'sem número'}</div>
                   <div className="text-[11px] text-tinta-2">Emissão: {formatDate(selectedTxForReceipt.created_at)}</div>
                   <div className="text-[11px] text-tinta-2">Vencimento: {formatDate(selectedTxForReceipt.due_date)}</div>
                 </div>
@@ -1837,7 +1780,7 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
               <div className="p-3.5 rounded-xl bg-superficie border border-borda space-y-1">
                 <div className="text-[11px] text-tinta-2 uppercase font-semibold">Tomador dos Serviços (Cliente)</div>
                 <div className="font-bold text-sm text-tinta">{selectedTxForReceipt.client_name}</div>
-                <div className="text-tinta-2 text-[11px]">Unidade / Contrato: Gestão Integrada de Segurança e Saúde Ocupacional</div>
+                <div className="text-tinta-2 text-[11px]">Categoria: {selectedTxForReceipt.category_name}</div>
               </div>
 
               {/* Service Description */}
@@ -1854,32 +1797,45 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
-              {/* PIX Payment / Barcode Area */}
-              <div className="p-4 rounded-xl bg-superficie border border-borda flex flex-col sm:flex-row items-center gap-4">
-                <div className="w-20 h-20 bg-white rounded-lg flex items-center justify-center p-1 shrink-0">
-                  <QrCode className="w-16 h-16 text-slate-900" />
+              {/* Codigo Pix/boleto: so existe se estiver gravado no titulo.
+                  Sem codigo, sem QR decorativo e copiar desabilitado. */}
+              <div className="p-4 rounded-xl bg-superficie border border-borda space-y-2">
+                <div className="text-xs font-bold text-tinta flex items-center space-x-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-marca-escura" />
+                  <span>Código Pix / boleto informado no título</span>
                 </div>
-                <div className="flex-1 space-y-1 text-center sm:text-left">
-                  <div className="text-xs font-bold text-tinta flex items-center justify-center sm:justify-start space-x-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-marca-escura" />
-                    <span>Pagamento Instantâneo via PIX</span>
-                  </div>
-                  <p className="text-[11px] text-tinta-2 font-mono truncate max-w-[320px]">
-                    {selectedTxForReceipt.barcode_or_pix || 'Chave PIX não informada nesta cobrança'}
-                  </p>
-                  <button
-                    onClick={() => copyPixToClipboard(selectedTxForReceipt.barcode_or_pix || '')}
-                    className="mt-1 px-3 py-1 rounded-lg bg-marca-suave hover:bg-marca-borda text-marca-escura text-[11px] font-semibold flex items-center space-x-1.5 transition mx-auto sm:mx-0"
-                  >
-                    <Copy className="w-3 h-3" />
-                    <span>{copiedPix ? 'Chave Copiada!' : 'Copiar Chave Pix / Código'}</span>
-                  </button>
-                </div>
+                {selectedTxForReceipt.barcode_or_pix ? (
+                  <>
+                    <p className="text-[11px] text-tinta-2 font-mono break-all">
+                      {selectedTxForReceipt.barcode_or_pix}
+                    </p>
+                    <button
+                      onClick={() => copyPixToClipboard(selectedTxForReceipt.barcode_or_pix || '')}
+                      className="px-3 py-1 rounded-lg bg-marca-suave hover:bg-marca-borda text-marca-escura text-[11px] font-semibold flex items-center space-x-1.5 transition"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>{copiedPix ? 'Código copiado!' : 'Copiar código'}</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[11px] text-tinta-2">
+                      Sem código Pix ou boleto informado nesta cobrança. Nenhum QR Code é gerado aqui.
+                    </p>
+                    <button
+                      disabled
+                      className="px-3 py-1 rounded-lg bg-superficie-2 text-tinta-2 text-[11px] font-semibold flex items-center space-x-1.5 cursor-not-allowed"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>Copiar código</span>
+                    </button>
+                  </>
+                )}
               </div>
 
               {/* Footer */}
               <div className="pt-3 border-t border-borda text-[11px] text-tinta-2 text-center">
-                Documento emitido eletronicamente pela plataforma PrevSafe SST. Válido para prestação de contas fiscais e contratuais.
+                Documento interno gerado pela plataforma PrevSafe SST a partir do título lançado. Não é nota fiscal nem comprovante fiscal.
               </div>
             </div>
           </div>
@@ -1894,12 +1850,12 @@ export const FinancialView: React.FC<FinancialViewProps> = ({ onNavigate }) => {
           onClose={() => setSelectedTxForReconciliation(null)}
           onReconcile={(id, options) => {
             reconcileTransaction(id, options);
-            showNotification(`✅ Conciliação bancária do título confirmada! (Ref: ${options.reconciliation_ref || 'OK'})`);
+            showNotification(options.reconciliation_ref ? `✅ Conferência manual registrada (ref. informada: ${options.reconciliation_ref}).` : '✅ Conferência manual registrada, sem referência informada.');
             setSelectedTxForReconciliation(null);
           }}
           onUnreconcile={(id, reason) => {
             unreconcileTransaction(id, reason);
-            showNotification('↩️ Conciliação estornada.');
+            showNotification('↩️ Conferência manual estornada.');
             setSelectedTxForReconciliation(null);
           }}
         />
